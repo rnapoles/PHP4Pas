@@ -9,15 +9,27 @@ uses
   PhpExt.Core.Registry, PhpExt.Zend.Abi;
 
 type
+  /// A zero-terminated zend_function_entry array and the buffers it points to.
+  TFunctionTable = class
+  private
+    FFunctions: array of TZendFunctionEntry;
+    FArgInfos: array of array of TZendArgInfo;
+    procedure Build(Index: Integer; Definition: TFunctionDefinition;
+      Handler: TZifHandler; Flags: Cardinal);
+  public
+    /// The definitions must outlive the table.
+    constructor Create(const Definitions: array of TFunctionDefinition;
+      Handler: TZifHandler; Flags: Cardinal);
+    function First: PZendFunctionEntry;
+  end;
+
   /// Owns every buffer referenced by the engine; keep it alive until unload.
   TPhpModule = class
   private
     FName, FVersion, FBuildId: AnsiString;
     FRegistry: TFunctionRegistry;
-    FFunctions: array of TZendFunctionEntry;
-    FArgInfos: array of array of TZendArgInfo;
+    FTable: TFunctionTable;
     FEntry: TZendModuleEntry;
-    procedure BuildFunction(Index: Integer; Handler: TZifHandler);
   public
     /// Takes ownership of Registry.
     constructor Create(const Name, Version: AnsiString;
@@ -32,39 +44,24 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
 
-constructor TPhpModule.Create(const Name, Version: AnsiString;
-  Registry: TFunctionRegistry; Handler: TZifHandler);
+constructor TFunctionTable.Create(const Definitions: array of TFunctionDefinition;
+  Handler: TZifHandler; Flags: Cardinal);
 var
   I: Integer;
 begin
   inherited Create;
-  FRegistry := Registry;
-  FName := Name;
-  FVersion := Version;
-  FBuildId := AnsiString('API' + IntToStr(PhpModuleApi) + PhpThreadTag + PhpBuildSystem);
-
-  SetLength(FFunctions, Registry.Count + 1); { last entry stays zeroed }
-  SetLength(FArgInfos, Registry.Count);
+  SetLength(FFunctions, Length(Definitions) + 1); { last entry stays zeroed }
+  SetLength(FArgInfos, Length(Definitions));
   FillChar(FFunctions[0], Length(FFunctions) * SizeOf(TZendFunctionEntry), 0);
-  for I := 0 to Registry.Count - 1 do
-    BuildFunction(I, Handler);
-
-  FillChar(FEntry, SizeOf(FEntry), 0);
-  FEntry.Size := SizeOf(FEntry);
-  FEntry.ZendApi := PhpModuleApi;
-  FEntry.Zts := PhpZts;
-  FEntry.Name := PAnsiChar(FName);
-  FEntry.Functions := @FFunctions[0];
-  FEntry.Version := PAnsiChar(FVersion);
-  FEntry.BuildId := PAnsiChar(FBuildId);
+  for I := 0 to High(Definitions) do
+    Build(I, Definitions[I], Handler, Flags);
 end;
 
-procedure TPhpModule.BuildFunction(Index: Integer; Handler: TZifHandler);
+procedure TFunctionTable.Build(Index: Integer; Definition: TFunctionDefinition;
+  Handler: TZifHandler; Flags: Cardinal);
 var
-  Definition: TFunctionDefinition;
   I: Integer;
 begin
-  Definition := FRegistry[Index];
   SetLength(FArgInfos[Index], Length(Definition.Params) + 1);
   FillChar(FArgInfos[Index][0], Length(FArgInfos[Index]) * SizeOf(TZendArgInfo), 0);
   FArgInfos[Index][0].Name := Pointer(NativeUInt(Length(Definition.Params)));
@@ -75,10 +72,43 @@ begin
   FFunctions[Index].Handler := Handler;
   FFunctions[Index].ArgInfo := @FArgInfos[Index][0];
   FFunctions[Index].NumArgs := Cardinal(Length(Definition.Params));
+  FFunctions[Index].Flags := Flags;
+end;
+
+function TFunctionTable.First: PZendFunctionEntry;
+begin
+  Result := @FFunctions[0];
+end;
+
+constructor TPhpModule.Create(const Name, Version: AnsiString;
+  Registry: TFunctionRegistry; Handler: TZifHandler);
+var
+  Definitions: array of TFunctionDefinition;
+  I: Integer;
+begin
+  inherited Create;
+  FRegistry := Registry;
+  FName := Name;
+  FVersion := Version;
+  FBuildId := AnsiString('API' + IntToStr(PhpModuleApi) + PhpThreadTag + PhpBuildSystem);
+  SetLength(Definitions, Registry.Count);
+  for I := 0 to Registry.Count - 1 do
+    Definitions[I] := Registry[I];
+  FTable := TFunctionTable.Create(Definitions, Handler, 0);
+
+  FillChar(FEntry, SizeOf(FEntry), 0);
+  FEntry.Size := SizeOf(FEntry);
+  FEntry.ZendApi := PhpModuleApi;
+  FEntry.Zts := PhpZts;
+  FEntry.Name := PAnsiChar(FName);
+  FEntry.Functions := FTable.First;
+  FEntry.Version := PAnsiChar(FVersion);
+  FEntry.BuildId := PAnsiChar(FBuildId);
 end;
 
 destructor TPhpModule.Destroy;
 begin
+  FTable.Free;
   FRegistry.Free;
   inherited;
 end;

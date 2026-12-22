@@ -9,6 +9,10 @@ uses
   PhpExt.Core.DynamicArray in '../src/core/PhpExt.Core.DynamicArray.pas',
   PhpExt.Core.Types in '../src/core/PhpExt.Core.Types.pas',
   PhpExt.Core.Registry in '../src/core/PhpExt.Core.Registry.pas',
+  PhpExt.Core.Classes in '../src/core/PhpExt.Core.Classes.pas',
+  PhpExt.Zend.Objects in '../src/zend/PhpExt.Zend.Objects.pas',
+  PhpExt.Zend.Classes in '../src/zend/PhpExt.Zend.Classes.pas',
+  Sample.Counter in 'Sample.Counter.pas',
   PhpExt.Zend.Abi in '../src/zend/PhpExt.Zend.Abi.pas',
   PhpExt.Zend.Api in '../src/zend/PhpExt.Zend.Api.pas',
   PhpExt.Zend.Marshal in '../src/zend/PhpExt.Zend.Marshal.pas',
@@ -23,6 +27,7 @@ uses
 
 var
   GModule: TPhpModule = nil;
+  GClasses: TClassRegistry = nil;
   { PHP dereferences the result of get_module without a nil check. An entry with
     API number 0 makes it report an incompatible module instead of crashing. }
   GRejected: TZendModuleEntry;
@@ -30,6 +35,7 @@ var
 function get_module: PZendModuleEntry; cdecl;
 var
   Api: TZendApi;
+  ClassApi: TZendClassApi;
   Registry: TFunctionRegistry;
 begin
   FillChar(GRejected, SizeOf(GRejected), 0);
@@ -39,7 +45,7 @@ begin
   try
     if GModule = nil then
     begin
-      if not LoadZendApi(Api) then
+      if not (LoadZendApi(Api) and LoadZendClassApi(ClassApi)) then
         Exit;
       Registry := TFunctionRegistry.Create;
       try
@@ -50,6 +56,10 @@ begin
         raise;
       end;
       ConfigureDispatcher(Api, GModule.Registry);
+      GClasses := TClassRegistry.Create;
+      RegisterSampleClasses(GClasses);
+      ConfigureMethods(ClassApi, GClasses);
+      AttachClasses(GModule.Entry, ClassApi, GClasses, PhpDispatch);
     end;
     Result := GModule.Entry;
   except

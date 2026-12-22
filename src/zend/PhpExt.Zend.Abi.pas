@@ -40,7 +40,17 @@ const
   IS_LONG = 4;
   IS_STRING = 6;
   IS_ARRAY = 7;
+  IS_OBJECT = 8;
   IS_REFERENCE = 10;
+  ZendAccPublic = 1;
+  ZendAccPrivate = 4;
+
+  { offsets in zend_class_entry, measured with offsetof on each php-src branch }
+  ClassNameOffset = 8;
+  ClassBufferSize = 1024; { larger than sizeof(zend_class_entry) }
+  ClassFunctionsOffset = {$IF DEFINED(PHP80)}440{$ELSEIF DEFINED(PHP81)}472
+    {$ELSEIF DEFINED(PHP82)}480{$ELSEIF DEFINED(PHP83)}488{$ELSE}504{$IFEND};
+  ClassHandlersOffset = {$IF DEFINED(PHP83) OR DEFINED(PHP84)}360{$ELSE}0{$IFEND};
   ZvalTypeMask = $FF;
   ZvalStringRefcounted = IS_STRING or (1 shl 8);
   { refcounted and collectable }
@@ -80,6 +90,7 @@ type
     Kind: array[0..3] of Byte;
     Flags: Cardinal;
     FunctionName: PZendString;
+    Scope: Pointer; { declaring class, nil for plain functions }
   end;
   PZendFunctionHead = ^TZendFunctionHead;
 

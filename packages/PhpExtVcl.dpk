@@ -1,0 +1,15 @@
+package PhpExtVcl;
+
+{ Run- and design-time package. Build and install from the Delphi IDE. }
+
+requires
+  rtl;
+
+contains
+  PhpExt.Core.Registry in '..\src  PhpExt.Embed.Contracts in '..\srcmbed\PhpExt.Embed.Contracts.pas',
+  PhpExt.Embed.TempFile in '..\srcmbed\PhpExt.Embed.TempFile.pas',
+  PhpExt.Embed.Loader in '..\srcmbed\PhpExt.Embed.Loader.pas',
+  PhpExt.Embed.Script in '..\srcmbed\PhpExt.Embed.Script.pas',
+  PhpExt.Embed.Runtime in '..\srcmbed\PhpExt.Embed.Runtime.pas',
+  PhpExt.Components in '..\src  PhpExt.Components.Register in '..\src  PhpExt.Core.Types in '..\src
+end.

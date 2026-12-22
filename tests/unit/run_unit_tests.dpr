@@ -5,6 +5,9 @@ program run_unit_tests;
 
 uses
   TestKit,
+  ClassRegistryTests in 'ClassRegistryTests.pas',
+  ScriptBootstrapTests in 'ScriptBootstrapTests.pas',
+  ScriptComponentTests in 'ScriptComponentTests.pas',
   SafeMathAddTests in 'SafeMathAddTests.pas',
   SafeMathSizeTests in 'SafeMathSizeTests.pas',
   DynamicArrayTests in 'DynamicArrayTests.pas',

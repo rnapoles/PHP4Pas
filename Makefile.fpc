@@ -8,7 +8,7 @@ ZTS     ?= 0
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
 OUT     := build/win64-fpc
 EXT     := $(OUT)/php_pas_sample.dll
-FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fisrc
+FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fisrc
 
 .PHONY: all dirs test test-unit test-integration clean
 
@@ -27,6 +27,11 @@ test-integration: all
 	$(PHP) tests/integration/run.php $(EXT)
 
 test: test-unit test-integration
+
+# PHP_LIB must be a shared embed build (php8embed.dll).
+test-embed: dirs
+	$(FPC) $(FLAGS) -Futests/embed -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/embed/run_embed_tests.dpr
+	build\win64-fpc\tests\run_embed_tests.exe $(PHP_LIB)
 
 clean:
 	if exist build\win64-fpc rmdir /s /q build\win64-fpc

@@ -1,0 +1,10 @@
+# Embedding and component tests (PHP 8.3 with the embed SAPI).
+FROM ubuntu:24.04
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends fpc lazarus libphp-embed php-dev make xvfb xauth \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY . .
+RUN useradd -m tester && chown -R tester /app
+USER tester
+CMD ["make", "test-embed", "lazarus"]

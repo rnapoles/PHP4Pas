@@ -8,3 +8,11 @@ services:
     network_mode: none
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  embed:
+    build:
+      context: .
+      dockerfile: Dockerfile.embed
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

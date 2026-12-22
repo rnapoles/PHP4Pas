@@ -9,9 +9,10 @@ ZTS_DEF    := $(shell $(PHP) -r 'echo PHP_ZTS ? "-dPHPZTS" : "";')
 
 OUT   := build/linux
 EXT   := $(OUT)/pas_sample.so
-FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fisrc
+PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
+FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fisrc
 
-.PHONY: all test test-unit test-integration clean
+.PHONY: all test test-unit test-integration test-embed lazarus clean
 
 all: $(EXT)
 
@@ -28,6 +29,19 @@ test-integration: $(EXT)
 	$(PHP) tests/integration/run.php $(EXT)
 
 test: test-unit test-integration
+
+# Needs the embed SAPI (Ubuntu: libphp-embed).
+test-embed:
+	@mkdir -p $(OUT)/embed
+	$(FPC) $(FLAGS) -gl -Futests/embed -Futests/support -FU$(OUT)/embed -FE$(OUT)/embed tests/embed/run_embed_tests.dpr
+	$(OUT)/embed/run_embed_tests $(PHP_LIB)
+
+# Builds the component package and demo, then runs the demo headless.
+lazarus:
+	lazbuild --add-package-link packages/phpext_lcl.lpk
+	lazbuild packages/phpext_lcl.lpk
+	lazbuild demo/phpdemo.lpi
+	xvfb-run -a build/lazarus/phpdemo $(PHP_LIB) --selftest
 
 clean:
 	rm -rf build

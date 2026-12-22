@@ -7,10 +7,13 @@ unit PhpExt.Zend.Dispatch;
 interface
 
 uses
-  PhpExt.Core.Registry, PhpExt.Zend.Abi, PhpExt.Zend.Api;
+  PhpExt.Core.Registry, PhpExt.Core.Classes, PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
 /// The registry must outlive the module and must not change after this call.
 procedure ConfigureDispatcher(const Api: TZendApi; Registry: TFunctionRegistry);
+
+/// Optional: enables method calls on registered classes.
+procedure ConfigureMethods(const Api: TZendClassApi; Classes: TClassRegistry);
 
 procedure PhpDispatch(ExecuteData: PZendExecuteData; ReturnValue: PZval); cdecl;
 
@@ -18,11 +21,13 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Zend.Marshal;
+  PhpExt.Core.Types, PhpExt.Zend.Marshal, PhpExt.Zend.Objects;
 
 var
   GApi: TZendApi;
   GRegistry: TFunctionRegistry;
+  GClassApi: TZendClassApi;
+  GClasses: TClassRegistry;
 
 type
   TOutcome = record
@@ -36,6 +41,50 @@ begin
   GRegistry := Registry;
 end;
 
+procedure ConfigureMethods(const Api: TZendClassApi; Classes: TClassRegistry);
+begin
+  GClassApi := Api;
+  GClasses := Classes;
+end;
+
+procedure CheckArity(Definition: TFunctionDefinition; const Args: IArgumentList);
+begin
+  if Args.Count <> Length(Definition.Params) then
+    raise EPhpArgument.CreateFmt('%s() expects exactly %d argument(s), %d given',
+      [string(Definition.Name), Length(Definition.Params), Args.Count]);
+end;
+
+function CallFunction(ExecuteData: PZendExecuteData;
+  const Args: IArgumentList): TPhpValue;
+var
+  Definition: TFunctionDefinition;
+begin
+  Definition := GRegistry.Find(ZendStringToRaw(ExecuteData.Func.FunctionName));
+  if Definition = nil then
+    raise EPhpExtension.Create('Unknown function');
+  CheckArity(Definition, Args);
+  Result := Definition.Handler(Args);
+end;
+
+function CallMethod(ExecuteData: PZendExecuteData;
+  const Args: IArgumentList): TPhpValue;
+var
+  Owner: TClassDefinition;
+  Method: TMethodDefinition;
+begin
+  Owner := nil;
+  if GClasses <> nil then
+    Owner := GClasses.FindByEntry(ExecuteData.Func.Scope);
+  if Owner = nil then
+    raise EPhpExtension.Create('Unknown class');
+  Method := Owner.FindMethod(ZendStringToRaw(ExecuteData.Func.FunctionName));
+  if (Method = nil) or ((ExecuteData.This.TypeInfo and ZvalTypeMask) <> IS_OBJECT) then
+    raise EPhpExtension.Create('Unknown method');
+  CheckArity(Method.Signature, Args);
+  Result := Method.Handler(
+    CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr), Args);
+end;
+
 function CheckResult(const Value: TPhpValue): TPhpValue;
 begin
   if (Length(Value.Str) > MaxStringBytes) or (Length(Value.Items) > MaxArrayItems) then
@@ -46,20 +95,16 @@ end;
 { No Pascal exception may unwind into the C engine. }
 function Invoke(ExecuteData: PZendExecuteData): TOutcome;
 var
-  Definition: TFunctionDefinition;
   Args: IArgumentList;
 begin
   Result.Value := TPhpValue.Null;
   Result.Error := '';
   try
-    Definition := GRegistry.Find(ZendStringToRaw(ExecuteData.Func.FunctionName));
-    if Definition = nil then
-      raise EPhpExtension.Create('Unknown function');
     Args := CreateArgumentList(GApi, ExecuteData);
-    if Args.Count <> Length(Definition.Params) then
-      raise EPhpArgument.CreateFmt('%s() expects exactly %d argument(s), %d given',
-        [string(Definition.Name), Length(Definition.Params), Args.Count]);
-    Result.Value := CheckResult(Definition.Handler(Args));
+    if ExecuteData.Func.Scope = nil then
+      Result.Value := CheckResult(CallFunction(ExecuteData, Args))
+    else
+      Result.Value := CheckResult(CallMethod(ExecuteData, Args));
   except
     on E: EPhpExtension do
       Result.Error := AnsiString(E.Message);

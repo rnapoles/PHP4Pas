@@ -20,6 +20,23 @@ type
     Throw: function(ClassEntry: Pointer; Message: PAnsiChar; Code: Int64): Pointer; cdecl;
   end;
 
+  TZendClassApi = record
+    InternString: function(Text: PAnsiChar; Len: NativeUInt; Permanent: ByteBool): PZendString; cdecl;
+    StdHandlers: Pointer;
+    RegisterClass: function(Template, Parent: Pointer): Pointer; cdecl;
+    DeclareNull: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Access: Integer); cdecl;
+    DeclareLong: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64; Access: Integer); cdecl;
+    DeclareString: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
+      Value: PAnsiChar; ValueLen: NativeUInt; Access: Integer); cdecl;
+    UpdateLong: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64); cdecl;
+    UpdateString: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
+      Value: PAnsiChar; ValueLen: NativeUInt); cdecl;
+    ReadProperty: function(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
+      Silent: ByteBool; Buffer: PZval): PZval; cdecl;
+  end;
+
+function LoadZendClassApi(out Api: TZendClassApi): Boolean;
+
 /// Returns False unless every symbol was found.
 function LoadZendApi(out Api: TZendApi): Boolean;
 
@@ -66,6 +83,30 @@ begin
   Result := Assigned(Api.Alloc) and Assigned(Api.NewArray) and
     Assigned(Api.ArrayAddLong) and Assigned(Api.HashReset) and
     Assigned(Api.HashCurrent) and Assigned(Api.HashNext) and Assigned(Api.Throw);
+end;
+
+function LoadZendClassApi(out Api: TZendClassApi): Boolean;
+var
+  Variable: Pointer;
+begin
+  { zend_string_init_interned is an exported function pointer variable }
+  Variable := Resolve('zend_string_init_interned', 0);
+  if Variable = nil then
+    Exit(False);
+  Move(Variable^, Api, SizeOf(Pointer)); { InternString is the first field }
+  Api.StdHandlers := Resolve('std_object_handlers', 0);
+  @Api.RegisterClass := Resolve('zend_register_internal_class_ex', 16);
+  @Api.DeclareNull := Resolve('zend_declare_property_null', 32);
+  @Api.DeclareLong := Resolve('zend_declare_property_long', 40);
+  @Api.DeclareString := Resolve('zend_declare_property_stringl', 48);
+  @Api.UpdateLong := Resolve('zend_update_property_long', 40);
+  @Api.UpdateString := Resolve('zend_update_property_stringl', 48);
+  @Api.ReadProperty := Resolve('zend_read_property', 48);
+  Result := Assigned(Api.InternString) and (Api.StdHandlers <> nil) and
+    Assigned(Api.RegisterClass) and Assigned(Api.DeclareNull) and
+    Assigned(Api.DeclareLong) and Assigned(Api.DeclareString) and
+    Assigned(Api.UpdateLong) and Assigned(Api.UpdateString) and
+    Assigned(Api.ReadProperty);
 end;
 
 end.
