@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <General>
+      <Flags><MainUnitHasCreateFormStatements Value="False"/><MainUnitHasTitleStatement Value="False"/></Flags>
+      <SessionStorage Value="InProjectDir"/>
+      <Title Value="pas_sample"/>
+    </General>
+    <Units><Unit><Filename Value="pas_sample.dpr"/><IsPartOfProject Value="True"/></Unit></Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <Target><Filename Value="../build/lazarus/pas_sample.so" ApplyConventions="False"/></Target>
+    <SearchPaths>
+      <IncludeFiles Value="../src"/>
+      <OtherUnitFiles Value="../src/core;../src/zend"/>
+      <UnitOutputDirectory Value="../build/lazarus/units"/>
+    </SearchPaths>
+    <CodeGeneration>
+      <RelocatableUnit Value="True"/>
+      <Checks><RangeChecks Value="True"/><OverflowChecks Value="True"/></Checks>
+    </CodeGeneration>
+    <Other><CustomOptions Value="-dPHP83"/></Other>
+  </CompilerOptions>
+</CONFIG>

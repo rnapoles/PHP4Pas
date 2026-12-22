@@ -1,0 +1,10 @@
+services:
+  test:
+    build:
+      context: .
+      args:
+        PHP_VERSION: "${PHP_VERSION:-8.3}"
+    command: ["make", "test"]
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

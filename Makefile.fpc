@@ -1,0 +1,32 @@
+# FPC (x86_64) on Windows, with GNU make:  mingw32-make -f Makefile.fpc test PHP_DEF=PHP83
+# Set ZTS=1 for a thread-safe PHP build.
+FPC     ?= fpc
+PHP     ?= php
+PHP_DEF ?= PHP83
+ZTS     ?= 0
+
+ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
+OUT     := build/win64-fpc
+EXT     := $(OUT)/php_pas_sample.dll
+FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fisrc
+
+.PHONY: all dirs test test-unit test-integration clean
+
+all: dirs
+	$(FPC) $(FLAGS) -Fusample -FU$(OUT)/units -FE$(OUT) -ophp_pas_sample.dll sample/pas_sample.dpr
+
+dirs:
+	if not exist build\win64-fpc\units mkdir build\win64-fpc\units
+	if not exist build\win64-fpc\tests mkdir build\win64-fpc\tests
+
+test-unit: dirs
+	$(FPC) $(FLAGS) -Futests/unit -Futests/support -Fusample -FU$(OUT)/tests -FE$(OUT)/tests tests/unit/run_unit_tests.dpr
+	build\win64-fpc\tests\run_unit_tests.exe
+
+test-integration: all
+	$(PHP) tests/integration/run.php $(EXT)
+
+test: test-unit test-integration
+
+clean:
+	if exist build\win64-fpc rmdir /s /q build\win64-fpc

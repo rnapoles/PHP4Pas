@@ -1,0 +1,6 @@
+*.o
+*.ppu
+*.dll
+*.so
+*.exe
+build/

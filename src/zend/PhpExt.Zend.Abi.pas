@@ -1,0 +1,140 @@
+/// Binary layout of the Zend structures used (PHP 8.0 - 8.4, 64-bit).
+unit PhpExt.Zend.Abi;
+
+{$I ../PhpExt.inc}
+
+{$IFNDEF CPU64BITS}{$IFNDEF CPU64}
+  {$MESSAGE FATAL 'Only 64-bit targets are supported'}
+{$ENDIF}{$ENDIF}
+
+interface
+
+const
+{$IF DEFINED(PHP80)}
+  PhpModuleApi = 20200930;
+{$ELSEIF DEFINED(PHP81)}
+  PhpModuleApi = 20210902;
+{$ELSEIF DEFINED(PHP82)}
+  PhpModuleApi = 20220829;
+{$ELSEIF DEFINED(PHP83)}
+  PhpModuleApi = 20230831;
+{$ELSEIF DEFINED(PHP84)}
+  PhpModuleApi = 20240924;
+{$ELSE}
+  {$MESSAGE FATAL 'Define one of PHP80, PHP81, PHP82, PHP83, PHP84'}
+{$IFEND}
+
+  PhpZts = {$IFDEF PHPZTS}1{$ELSE}0{$ENDIF};
+  PhpThreadTag = {$IFDEF PHPZTS}',TS'{$ELSE}',NTS'{$ENDIF};
+  { Official Windows builds append the Visual Studio toolset. }
+{$IFDEF MSWINDOWS}
+  PhpBuildSystem = {$IFDEF PHP84}',VS17'{$ELSE}',VS16'{$ENDIF};
+{$ELSE}
+  PhpBuildSystem = '';
+{$ENDIF}
+
+  IS_UNDEF = 0;
+  IS_NULL = 1;
+  IS_FALSE = 2;
+  IS_TRUE = 3;
+  IS_LONG = 4;
+  IS_STRING = 6;
+  IS_ARRAY = 7;
+  IS_REFERENCE = 10;
+  ZvalTypeMask = $FF;
+  ZvalStringRefcounted = IS_STRING or (1 shl 8);
+  { refcounted and collectable }
+  ZvalArrayRefcounted = IS_ARRAY or (3 shl 8);
+  ZendStringGcInfo = IS_STRING or (1 shl 4); { not cycle-collectable }
+  ZendSuccess = 0;
+
+type
+  TZval = record
+    Value: record
+      case Byte of
+        0: (Lval: Int64);
+        1: (Ptr: Pointer);
+    end;
+    TypeInfo: Cardinal;
+    Extra: Cardinal; { u2: argument count in execute_data.This }
+  end;
+  PZval = ^TZval;
+
+  TZendString = record
+    RefCount: Cardinal;
+    TypeInfo: Cardinal;
+    Hash: UInt64;
+    Len: NativeUInt;
+    Val: array[0..0] of Byte;
+  end;
+  PZendString = ^TZendString;
+
+  TZendReference = record
+    Gc: UInt64;
+    Val: TZval;
+  end;
+  PZendReference = ^TZendReference;
+
+  { Leading fields of zend_internal_function. }
+  TZendFunctionHead = record
+    Kind: array[0..3] of Byte;
+    Flags: Cardinal;
+    FunctionName: PZendString;
+  end;
+  PZendFunctionHead = ^TZendFunctionHead;
+
+  TZendExecuteData = record
+    Opline, Call, ReturnValue: Pointer;
+    Func: PZendFunctionHead;
+    This: TZval;
+    PrevExecuteData, SymbolTable, RunTimeCache, ExtraNamedParams: Pointer;
+  end;
+  PZendExecuteData = ^TZendExecuteData;
+
+  TZifHandler = procedure(ExecuteData: PZendExecuteData; ReturnValue: PZval); cdecl;
+
+  TZendArgInfo = record
+    Name: Pointer; { entry 0 stores the required argument count here }
+    TypePtr: Pointer;
+    TypeMask: Cardinal;
+    DefaultValue: PAnsiChar;
+  end;
+  PZendArgInfo = ^TZendArgInfo;
+
+  TZendFunctionEntry = record
+    FName: PAnsiChar;
+    Handler: TZifHandler;
+    ArgInfo: PZendArgInfo;
+    NumArgs: Cardinal;
+    Flags: Cardinal;
+{$IFDEF PHP84}
+    FramelessInfos: Pointer;
+    DocComment: PAnsiChar;
+{$ENDIF}
+  end;
+  PZendFunctionEntry = ^TZendFunctionEntry;
+
+  TZendModuleEntry = record
+    Size: Word;
+    ZendApi: Cardinal;
+    ZendDebug: Byte;
+    Zts: Byte;
+    IniEntry, Deps: Pointer;
+    Name: PAnsiChar;
+    Functions: PZendFunctionEntry;
+    ModuleStartup, ModuleShutdown, RequestStartup, RequestShutdown: Pointer;
+    InfoFunc: Pointer;
+    Version: PAnsiChar;
+    GlobalsSize: NativeUInt;
+    GlobalsPtr, GlobalsCtor, GlobalsDtor, PostDeactivate: Pointer;
+    ModuleStarted: Integer;
+    ModuleType: Byte;
+    Handle: Pointer;
+    ModuleNumber: Integer;
+    BuildId: PAnsiChar;
+  end;
+  PZendModuleEntry = ^TZendModuleEntry;
+
+implementation
+
+end.

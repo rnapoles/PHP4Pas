@@ -1,0 +1,23 @@
+program run_unit_tests;
+
+{$I ../../src/PhpExt.inc}
+{$IFDEF MSWINDOWS}{$APPTYPE CONSOLE}{$ENDIF}
+
+uses
+  TestKit,
+  SafeMathAddTests in 'SafeMathAddTests.pas',
+  SafeMathSizeTests in 'SafeMathSizeTests.pas',
+  DynamicArrayTests in 'DynamicArrayTests.pas',
+  RegistryTests in 'RegistryTests.pas',
+  AddFeatureTests in 'AddFeatureTests.pas',
+  ReverseFeatureTests in 'ReverseFeatureTests.pas',
+  GreetFeatureTests in 'GreetFeatureTests.pas',
+  SumFeatureTests in 'SumFeatureTests.pas',
+  FibonacciFeatureTests in 'FibonacciFeatureTests.pas',
+  ModuleEntryTests in 'ModuleEntryTests.pas',
+  MarshalTests in 'MarshalTests.pas';
+
+begin
+  if RunTests <> 0 then
+    Halt(1);
+end.

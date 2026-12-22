@@ -1,0 +1,34 @@
+# Delphi 13 (dcc64) on Windows. Run from a RAD Studio command prompt:
+#   make -f Makefile.delphi -DPHP_DEF=PHP83 test
+# Add -DZTS for a thread-safe PHP build.
+
+!ifndef PHP_DEF
+PHP_DEF = PHP83
+!endif
+!ifdef ZTS
+ZTS_DEF = -DPHPZTS
+!endif
+
+DCC   = dcc64
+PHP   = php
+OUT   = build\win64-delphi
+FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
+
+all: dirs
+	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
+	copy /Y $(OUT)\pas_sample.dll $(OUT)\php_pas_sample.dll
+
+dirs:
+	if not exist $(OUT)\units mkdir $(OUT)\units
+
+test-unit: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\unit\run_unit_tests.dpr
+	$(OUT)\run_unit_tests.exe
+
+test-integration: all
+	$(PHP) tests\integration\run.php $(OUT)\php_pas_sample.dll
+
+test: test-unit test-integration
+
+clean:
+	if exist $(OUT) rmdir /s /q $(OUT)
