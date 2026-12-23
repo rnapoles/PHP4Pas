@@ -1,0 +1,66 @@
+# Delphi 13 (dcc64) on Windows, built with mingw32-make:
+#   mingw32-make -f Makefile-mingw32.delphi test
+# Run from a RAD Studio command prompt (it sets BDS), or pass DCC=...
+SHELL := cmd.exe
+
+ifdef BDS
+DCC ?= "$(BDS)\bin\dcc64.exe"
+else
+DCC ?= dcc64
+endif
+PHP ?= php
+
+# Version, thread safety and paths come from the PHP on PATH.
+PHP_DEF ?= $(shell $(PHP) -r "echo 'PHP', PHP_MAJOR_VERSION, PHP_MINOR_VERSION;")
+ZTS     ?= $(shell $(PHP) -r "echo (int) PHP_ZTS;")
+PHP_BIN ?= $(shell $(PHP) -r "echo PHP_BINARY;")
+PHP_LIB ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.dll' : 'php8.dll';")
+
+ZTS_DEF := $(if $(filter 1,$(ZTS)),-DPHPZTS)
+OUT     := build\win64-delphi
+EXT     := $(OUT)\php_pas_sample.dll
+UNITS   := src\core;src\zend;src\embed;src\components;src\engine;sample;sample\cli;tests\unit;tests\support;tests\engine;tests\process
+FLAGS   := -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc "-U$(UNITS)" -NSSystem;Winapi -N0$(OUT)\units
+
+.PHONY: all dirs cli pepatch test test-unit test-integration test-process test-engine test-cli test-pepatch clean
+
+all: dirs pepatch
+	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
+	copy /Y $(OUT)\pas_sample.dll $(EXT)
+	$(OUT)\pepatch.exe $(EXT) "$(PHP_LIB)"
+
+dirs:
+	if not exist $(OUT)\units mkdir $(OUT)\units
+
+pepatch: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
+
+cli: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) sample\cli\phprun.dpr
+
+test: test-unit test-integration test-process
+
+test-unit: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\unit\run_unit_tests.dpr
+	$(OUT)\run_unit_tests.exe
+
+test-integration: all
+	$(PHP) tests\integration\run.php $(EXT)
+
+test-process: cli
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\process\run_process_tests.dpr
+	$(OUT)\run_process_tests.exe "$(PHP_BIN)"
+	$(PHP) tests\cli\run.php $(OUT)\phprun.exe "$(PHP_BIN)"
+
+test-engine: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\engine\run_engine_tests.dpr
+	$(OUT)\run_engine_tests.exe "$(PHP_LIB)"
+
+test-cli: cli
+	$(PHP) tests\cli\run.php $(OUT)\phprun.exe "$(PHP_LIB)"
+
+test-pepatch: pepatch
+	$(PHP) tests\tools\test_pepatch.php $(OUT)\pepatch.exe
+
+clean:
+	if exist $(OUT) rmdir /s /q $(OUT)

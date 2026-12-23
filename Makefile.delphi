@@ -14,11 +14,16 @@ PHP   = php
 !ifndef PHP_BIN
 PHP_BIN = C:\php\php.exe
 !endif
+!ifndef PHP_LIB
+PHP_LIB = C:\php\php8ts.dll
+!endif
 OUT   = build\win64-delphi
 FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;src\engine;tests\engine;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
 
 all: dirs
 	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
+	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
+	$(OUT)\pepatch.exe $(OUT)\pas_sample.dll $(PHP_LIB)
 	copy /Y $(OUT)\pas_sample.dll $(OUT)\php_pas_sample.dll
 
 dirs:
@@ -39,9 +44,6 @@ test-process: cli
 	$(PHP) tests\cli\run.php $(OUT)\phprun.exe $(PHP_BIN)
 
 # In-process engines: PHP_LIB is php8ts.dll or php8.dll next to php.exe.
-!ifndef PHP_LIB
-PHP_LIB = C:\php\php8ts.dll
-!endif
 
 test-engine: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\engine\run_engine_tests.dpr

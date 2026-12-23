@@ -1,10 +1,10 @@
-# FPC (x86_64) on Windows, with GNU make:  mingw32-make -f Makefile.fpc test PHP_DEF=PHP83
-# Set ZTS=1 for a thread-safe PHP build.
+# FPC (x86_64) on Windows, with GNU make:  mingw32-make -f Makefile.fpc test
 SHELL   := cmd.exe
 FPC     ?= fpc
 PHP     ?= php
-PHP_DEF ?= PHP83
-ZTS     ?= 0
+# Version and thread safety come from the PHP that will load the extension.
+PHP_DEF ?= $(shell $(PHP) -r "echo 'PHP', PHP_MAJOR_VERSION, PHP_MINOR_VERSION;")
+ZTS     ?= $(shell $(PHP) -r "echo (int) PHP_ZTS;")
 PHP_BIN ?= $(shell $(PHP) -r "echo PHP_BINARY;")
 
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
@@ -14,8 +14,13 @@ FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/
 
 .PHONY: all dirs test test-unit test-integration clean
 
+# Windows PHP rejects modules whose PE linker version differs from its own.
+PHP_DLL ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.dll' : 'php8.dll';")
+
 all: dirs
 	$(FPC) $(FLAGS) -Fusample -FU$(OUT)/units -FE$(OUT) -ophp_pas_sample.dll sample/pas_sample.dpr
+	$(FPC) -FU$(OUT)/units -FE$(OUT) tools/pepatch.dpr
+	build\win64-fpc\pepatch.exe $(EXT) "$(PHP_DLL)"
 
 dirs:
 	if not exist build\win64-fpc\units mkdir build\win64-fpc\units

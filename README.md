@@ -209,10 +209,19 @@ never starts PHP at design time.
 - Argument and return types are strict; Pascal exceptions never reach the engine.
 - No variadic (format string) engine functions are called.
 
-
 ## Not ported yet
 
 PHP4Applications, the web request components (GET/POST/session emulation),
 Class constants and the project wizard.
 See `docs/AUDIT.md`.
 
+## Windows extension builds
+
+PHP on Windows refuses a DLL whose PE linker version differs from its own
+("linked with 8.0, but the core is linked with 14.44"). All three Windows
+makefiles run `tools/pepatch.dpr` after the build to copy the version from
+`php8ts.dll` or `php8.dll`.
+
+    mingw32-make -f Makefile-mingw32.delphi test    (detects PHP_DEF and ZTS)
+    mingw32-make -f Makefile.fpc test               (detects PHP_DEF and ZTS)
+    make -f Makefile.delphi -DPHP_DEF=PHP84 -DZTS -DPHP_LIB=C:\php\php8ts.dll test
