@@ -8,43 +8,51 @@ interface
 uses
   PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
-/// Strict: no type juggling. Index is zero based.
-function CreateArgumentList(const Api: TZendApi;
-  ExecuteData: PZendExecuteData): IArgumentList;
+type
+  TPhpValues = array of TPhpValue;
+  TPresence = array of Boolean;
 
+/// Copies at most Declared + 1 arguments; one extra is enough to reject a call.
+procedure ReadArguments(const Api: TZendApi; ExecuteData: PZendExecuteData;
+  Declared: Integer; out Values: TPhpValues; out Present: TPresence);
+
+/// Raises when a value is too large or too deep to hand to the engine.
+procedure ValidateValue(const Value: TPhpValue);
+
+/// Target must not hold a value that still needs releasing.
 procedure WriteValue(const Api: TZendApi; Target: PZval; const Value: TPhpValue);
+
+procedure WriteReferences(const Api: TZendApi; ExecuteData: PZendExecuteData;
+  const Args: IArgumentList);
 
 function ZendStringToRaw(Source: PZendString): RawByteString;
 
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.SafeMath, PhpExt.Core.DynamicArray;
+  PhpExt.Core.SafeMath, PhpExt.Core.Arrays;
 
 const
   { sizeof(zend_execute_data) rounded up to whole zval slots }
   CallFrameSlots = (SizeOf(TZendExecuteData) + SizeOf(TZval) - 1) div SizeOf(TZval);
 
 type
-  TArgumentList = class(TInterfacedObject, IArgumentList)
-  private
-    FApi: TZendApi;
-    FData: PZendExecuteData;
-    function Fetch(Index: Integer; Expected: Cardinal; const TypeName: string): PZval;
-  public
-    constructor Create(const Api: TZendApi; Data: PZendExecuteData);
-    function Count: Integer;
-    function AsInt(Index: Integer): Int64;
-    function AsString(Index: Integer): RawByteString;
-    function AsIntArray(Index: Integer): TInt64Array;
+  { limits shared by all parts of one value, so nesting cannot multiply them }
+  TBudget = record
+    Items, Bytes: Int64;
   end;
 
-function Deref(Value: PZval): PZval;
+procedure NewBudget(out Budget: TBudget);
 begin
-  Result := Value;
-  if (Result.TypeInfo and ZvalTypeMask) = IS_REFERENCE then
-    Result := @PZendReference(Result.Value.Ptr).Val;
+  Budget.Items := MaxArrayItems;
+  Budget.Bytes := MaxStringBytes;
+end;
+
+procedure Spend(var Remaining: Int64; Amount: Int64);
+begin
+  if Amount > Remaining then
+    raise EPhpArgument.Create('Value exceeds the size limit');
+  Dec(Remaining, Amount);
 end;
 
 function ZendStringToRaw(Source: PZendString): RawByteString;
@@ -59,74 +67,122 @@ begin
     Move(Source.Val, Pointer(Result)^, Source.Len);
 end;
 
-constructor TArgumentList.Create(const Api: TZendApi; Data: PZendExecuteData);
+function ReadString(Source: PZendString; var Budget: TBudget): RawByteString;
 begin
-  inherited Create;
-  FApi := Api;
-  FData := Data;
+  Result := ZendStringToRaw(Source);
+  Spend(Budget.Bytes, Length(Result));
 end;
 
-function TArgumentList.Count: Integer;
+function ArgumentSlot(ExecuteData: PZendExecuteData; Index: Integer): PZval;
 begin
-  Result := Integer(FData.This.Extra);
-end;
-
-function TArgumentList.Fetch(Index: Integer; Expected: Cardinal;
-  const TypeName: string): PZval;
-begin
-  if (Index < 0) or (Index >= Count) then
-    raise EPhpArgument.CreateFmt('Argument #%d is missing', [Index + 1]);
-  Result := PZval(FData);
+  Result := PZval(ExecuteData);
   Inc(Result, CallFrameSlots + Index);
-  Result := Deref(Result);
-  if (Result.TypeInfo and ZvalTypeMask) <> Expected then
-    raise EPhpArgument.CreateFmt('Argument #%d must be of type %s',
-      [Index + 1, TypeName]);
 end;
 
-function TArgumentList.AsInt(Index: Integer): Int64;
-begin
-  Result := Fetch(Index, IS_LONG, 'int').Value.Lval;
-end;
+function ReadValue(const Api: TZendApi; Source: PZval; Depth: Integer;
+  var Budget: TBudget): TPhpValue; forward;
 
-function TArgumentList.AsString(Index: Integer): RawByteString;
-begin
-  Result := ZendStringToRaw(Fetch(Index, IS_STRING, 'string').Value.Ptr);
-end;
-
-function TArgumentList.AsIntArray(Index: Integer): TInt64Array;
+function ReadArray(const Api: TZendApi; Table: Pointer; Depth: Integer;
+  var Budget: TBudget): IPhpArray;
 var
-  Table: Pointer;
   Position: Cardinal;
   Item: PZval;
-  List: TSafeArray<Int64>;
-  I: Integer;
+  StrKey: PZendString;
+  IntKey: Int64;
+  Value: TPhpValue;
 begin
-  Table := Fetch(Index, IS_ARRAY, 'array').Value.Ptr;
-  Result := nil;
-  List.Init(MaxArrayItems);
+  if Depth > MaxArrayDepth then
+    raise EPhpArgument.Create('Array is nested too deeply');
+  Result := NewPhpArray;
   Position := 0;
-  FApi.HashReset(Table, Position);
-  Item := FApi.HashCurrent(Table, Position);
+  Api.HashReset(Table, Position);
+  Item := Api.HashCurrent(Table, Position);
   while Item <> nil do
   begin
-    Item := Deref(Item);
-    if (Item.TypeInfo and ZvalTypeMask) <> IS_LONG then
-      raise EPhpArgument.CreateFmt('Argument #%d must contain only int',
-        [Index + 1]);
-    List.Push(Item.Value.Lval);
-    FApi.HashNext(Table, Position);
-    Item := FApi.HashCurrent(Table, Position);
+    Spend(Budget.Items, 1);
+    Value := ReadValue(Api, Item, Depth, Budget);
+    StrKey := nil;
+    IntKey := 0;
+    if Api.CurrentKey(Table, StrKey, IntKey, Position) = HashKeyIsString then
+      Result.PutStr(ReadString(StrKey, Budget), Value)
+    else
+      Result.PutInt(IntKey, Value);
+    Api.HashNext(Table, Position);
+    Item := Api.HashCurrent(Table, Position);
   end;
-  SetLength(Result, List.Count);
-  for I := 0 to List.Count - 1 do
-    Result[I] := List.Get(I);
 end;
 
-function CreateArgumentList(const Api: TZendApi;
-  ExecuteData: PZendExecuteData): IArgumentList;
+function ReadValue(const Api: TZendApi; Source: PZval; Depth: Integer;
+  var Budget: TBudget): TPhpValue;
 begin
-  Result := TArgumentList.Create(Api, ExecuteData);
+  if (Source.TypeInfo and ZvalTypeMask) = IS_REFERENCE then
+    Source := @PZendReference(Source.Value.Ptr).Val;
+  case Source.TypeInfo and ZvalTypeMask of
+    IS_NULL: Result := TPhpValue.Null;
+    IS_FALSE: Result := TPhpValue.FromBool(False);
+    IS_TRUE: Result := TPhpValue.FromBool(True);
+    IS_LONG: Result := TPhpValue.FromInt(Source.Value.Lval);
+    IS_DOUBLE: Result := TPhpValue.FromFloat(Source.Value.Dval);
+    IS_STRING: Result := TPhpValue.FromString(ReadString(Source.Value.Ptr, Budget));
+    IS_ARRAY: Result := TPhpValue.FromArray(
+      ReadArray(Api, Source.Value.Ptr, Depth + 1, Budget));
+  else
+    raise EPhpArgument.Create('Objects and resources are not supported');
+  end;
+end;
+
+procedure ReadArguments(const Api: TZendApi; ExecuteData: PZendExecuteData;
+  Declared: Integer; out Values: TPhpValues; out Present: TPresence);
+var
+  Budget: TBudget;
+  Slot: PZval;
+  I, Count: Integer;
+begin
+  Count := Integer(ExecuteData.This.Extra);
+  if Count > Declared then
+    Count := Declared + 1;
+  SetLength(Values, Count);
+  SetLength(Present, Count);
+  NewBudget(Budget);
+  for I := 0 to Count - 1 do
+  begin
+    Values[I] := TPhpValue.Null;
+    Present[I] := False;
+    if I >= Declared then
+      Continue;
+    Slot := ArgumentSlot(ExecuteData, I);
+    Present[I] := (Slot.TypeInfo and ZvalTypeMask) <> IS_UNDEF;
+    if Present[I] then
+      Values[I] := ReadValue(Api, Slot, 0, Budget);
+  end;
+end;
+
+procedure Measure(const Value: TPhpValue; Depth: Integer; var Budget: TBudget);
+var
+  I: Integer;
+  Key: TPhpKey;
+begin
+  if Value.Kind = pvString then
+    Spend(Budget.Bytes, Length(Value.Str));
+  if (Value.Kind <> pvArray) or (Value.Arr = nil) then
+    Exit;
+  if Depth >= MaxArrayDepth then
+    raise EPhpExtension.Create('Array is nested too deeply');
+  Spend(Budget.Items, Value.Arr.Count);
+  for I := 0 to Value.Arr.Count - 1 do
+  begin
+    Key := Value.Arr.Key(I);
+    Spend(Budget.Bytes, Length(Key.Str));
+    Measure(Value.Arr.Value(I), Depth + 1, Budget);
+  end;
+end;
+
+procedure ValidateValue(const Value: TPhpValue);
+var
+  Budget: TBudget;
+begin
+  NewBudget(Budget);
+  Measure(Value, 0, Budget);
 end;
 
 procedure WriteString(const Api: TZendApi; Target: PZval; const Value: RawByteString);
@@ -152,9 +208,28 @@ begin
   Target.TypeInfo := ZvalStringRefcounted;
 end;
 
-procedure WriteValue(const Api: TZendApi; Target: PZval; const Value: TPhpValue);
+procedure WriteArray(const Api: TZendApi; Target: PZval; const Source: IPhpArray);
 var
   I: Integer;
+  Key: TPhpKey;
+  Item: TZval;
+begin
+  Target.Value.Ptr := Api.NewArray(Cardinal(Source.Count));
+  Target.TypeInfo := ZvalArrayRefcounted;
+  for I := 0 to Source.Count - 1 do
+  begin
+    Key := Source.Key(I);
+    FillChar(Item, SizeOf(Item), 0);
+    WriteValue(Api, @Item, Source.Value(I));
+    { the table takes over the reference held by Item }
+    if Key.IsString then
+      Api.PutString(Target.Value.Ptr, PAnsiChar(Key.Str), Length(Key.Str), @Item)
+    else
+      Api.PutIndex(Target.Value.Ptr, Key.Int, @Item);
+  end;
+end;
+
+procedure WriteValue(const Api: TZendApi; Target: PZval; const Value: TPhpValue);
 begin
   case Value.Kind of
     pvBool:
@@ -167,17 +242,51 @@ begin
         Target.Value.Lval := Value.Int;
         Target.TypeInfo := IS_LONG;
       end;
+    pvFloat:
+      begin
+        Target.Value.Dval := Value.Float;
+        Target.TypeInfo := IS_DOUBLE;
+      end;
     pvString:
       WriteString(Api, Target, Value.Str);
-    pvIntArray:
-      begin
-        Target.Value.Ptr := Api.NewArray(Cardinal(Length(Value.Items)));
-        Target.TypeInfo := ZvalArrayRefcounted;
-        for I := 0 to High(Value.Items) do
-          Api.ArrayAddLong(Target, Value.Items[I]);
-      end;
+    pvArray:
+      if Value.Arr = nil then
+        WriteArray(Api, Target, NewPhpArray)
+      else
+        WriteArray(Api, Target, Value.Arr);
   else
     Target.TypeInfo := IS_NULL;
+  end;
+end;
+
+procedure WriteReferences(const Api: TZendApi; ExecuteData: PZendExecuteData;
+  const Args: IArgumentList);
+var
+  I: Integer;
+  Value: TPhpValue;
+  Slot: PZval;
+  Ref: PZendReference;
+  Fresh, Old: TZval;
+begin
+  for I := 0 to Args.Count - 1 do
+  begin
+    if not Args.TryGetRef(I, Value) then
+      Continue;
+    Slot := ArgumentSlot(ExecuteData, I);
+    if (Slot.TypeInfo and ZvalTypeMask) <> IS_REFERENCE then
+      Continue;
+    Ref := Slot.Value.Ptr;
+    FillChar(Fresh, SizeOf(Fresh), 0);
+    WriteValue(Api, @Fresh, Value);
+    if Ref.Sources <> nil then
+      Api.AssignTypedRef(Ref, @Fresh) { enforces the property type }
+    else
+    begin
+      Old := Ref.Val;
+      Ref.Val.Value := Fresh.Value;
+      Ref.Val.TypeInfo := Fresh.TypeInfo;
+      Api.PtrDtor(@Old); { last: it may run a destructor }
+    end;
   end;
 end;
 

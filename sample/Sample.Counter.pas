@@ -17,7 +17,7 @@ function CounterValue(const Self: IPhpObject; const Args: IArgumentList): TPhpVa
 implementation
 
 uses
-  PhpExt.Core.SafeMath;
+  PhpExt.Core.SafeMath, PhpExt.Core.Signature;
 
 const
   ValueProperty = 'value';
@@ -49,9 +49,11 @@ var
 begin
   Counter := Classes.Add('PasCounter');
   Counter.AddProperty(ValueProperty, TPhpValue.FromInt(0));
-  Counter.AddMethod('__construct', ['start'], CounterConstruct);
-  Counter.AddMethod('increment', ['by'], CounterIncrement);
-  Counter.AddMethod('value', [], CounterValue);
+  Counter.AddMethod('__construct',
+    [Param('start', ptInt).WithDefault(TPhpValue.FromInt(0))], ptNone, CounterConstruct);
+  Counter.AddMethod('increment',
+    [Param('by', ptInt).WithDefault(TPhpValue.FromInt(1))], ptInt, CounterIncrement);
+  Counter.AddMethod('value', [], ptInt, CounterValue);
 end;
 
 end.

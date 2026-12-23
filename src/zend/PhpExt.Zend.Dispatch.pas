@@ -21,19 +21,14 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Zend.Marshal, PhpExt.Zend.Objects;
+  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments,
+  PhpExt.Zend.Marshal, PhpExt.Zend.Objects;
 
 var
   GApi: TZendApi;
   GRegistry: TFunctionRegistry;
   GClassApi: TZendClassApi;
   GClasses: TClassRegistry;
-
-type
-  TOutcome = record
-    Value: TPhpValue;
-    Error: AnsiString;
-  end;
 
 procedure ConfigureDispatcher(const Api: TZendApi; Registry: TFunctionRegistry);
 begin
@@ -47,27 +42,58 @@ begin
   GClasses := Classes;
 end;
 
-procedure CheckArity(Definition: TFunctionDefinition; const Args: IArgumentList);
+type
+  TOutcome = record
+    Value: TPhpValue;
+    Args: IArgumentList;
+    Error: AnsiString;
+  end;
+
+function Bind(ExecuteData: PZendExecuteData; Signature: TPhpSignature): IArgumentList;
+var
+  Passed: TPhpValues;
+  Present: TPresence;
 begin
-  if Args.Count <> Length(Definition.Params) then
-    raise EPhpArgument.CreateFmt('%s() expects exactly %d argument(s), %d given',
-      [string(Definition.Name), Length(Definition.Params), Args.Count]);
+  ReadArguments(GApi, ExecuteData, Signature.Count, Passed, Present);
+  Result := BindArguments(Signature, Passed, Present);
 end;
 
-function CallFunction(ExecuteData: PZendExecuteData;
-  const Args: IArgumentList): TPhpValue;
+{ The declared return type is visible through reflection, so enforce it. }
+function CheckReturn(Signature: TPhpSignature; const Value: TPhpValue): TPhpValue;
+begin
+  ValidateValue(Value);
+  Result := Value;
+  if (Signature.Returns = ptVoid) and (Value.Kind <> pvNull) then
+    raise EPhpExtension.Create('A void function returned a value');
+  if not Accepts(Signature.Returns, Signature.ReturnNullable, Value) then
+    raise EPhpExtension.Create('Function returned an unexpected type');
+  { a float return type must produce a float zval }
+  if (Signature.Returns = ptFloat) and (Value.Kind = pvInt) then
+    Result := TPhpValue.FromFloat(Value.Int);
+end;
+
+procedure CheckReferences(const Args: IArgumentList);
+var
+  I: Integer;
+  Value: TPhpValue;
+begin
+  for I := 0 to Args.Count - 1 do
+    if Args.TryGetRef(I, Value) then
+      ValidateValue(Value);
+end;
+
+procedure CallFunction(ExecuteData: PZendExecuteData; var Outcome: TOutcome);
 var
   Definition: TFunctionDefinition;
 begin
   Definition := GRegistry.Find(ZendStringToRaw(ExecuteData.Func.FunctionName));
   if Definition = nil then
     raise EPhpExtension.Create('Unknown function');
-  CheckArity(Definition, Args);
-  Result := Definition.Handler(Args);
+  Outcome.Args := Bind(ExecuteData, Definition.Signature);
+  Outcome.Value := CheckReturn(Definition.Signature, Definition.Handler(Outcome.Args));
 end;
 
-function CallMethod(ExecuteData: PZendExecuteData;
-  const Args: IArgumentList): TPhpValue;
+procedure CallMethod(ExecuteData: PZendExecuteData; var Outcome: TOutcome);
 var
   Owner: TClassDefinition;
   Method: TMethodDefinition;
@@ -80,31 +106,24 @@ begin
   Method := Owner.FindMethod(ZendStringToRaw(ExecuteData.Func.FunctionName));
   if (Method = nil) or ((ExecuteData.This.TypeInfo and ZvalTypeMask) <> IS_OBJECT) then
     raise EPhpExtension.Create('Unknown method');
-  CheckArity(Method.Signature, Args);
-  Result := Method.Handler(
-    CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr), Args);
-end;
-
-function CheckResult(const Value: TPhpValue): TPhpValue;
-begin
-  if (Length(Value.Str) > MaxStringBytes) or (Length(Value.Items) > MaxArrayItems) then
-    raise EPhpExtension.Create('Result exceeds the size limit');
-  Result := Value;
+  Outcome.Args := Bind(ExecuteData, Method.Signature);
+  Outcome.Value := CheckReturn(Method.Signature, Method.Handler(
+    CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr),
+    Outcome.Args));
 end;
 
 { No Pascal exception may unwind into the C engine. }
 function Invoke(ExecuteData: PZendExecuteData): TOutcome;
-var
-  Args: IArgumentList;
 begin
   Result.Value := TPhpValue.Null;
+  Result.Args := nil;
   Result.Error := '';
   try
-    Args := CreateArgumentList(GApi, ExecuteData);
     if ExecuteData.Func.Scope = nil then
-      Result.Value := CheckResult(CallFunction(ExecuteData, Args))
+      CallFunction(ExecuteData, Result)
     else
-      Result.Value := CheckResult(CallMethod(ExecuteData, Args));
+      CallMethod(ExecuteData, Result);
+    CheckReferences(Result.Args);
   except
     on E: EPhpExtension do
       Result.Error := AnsiString(E.Message);
@@ -124,7 +143,10 @@ begin
   if Outcome.Error <> '' then
     GApi.Throw(nil, PAnsiChar(Outcome.Error), 0)
   else
+  begin
+    WriteReferences(GApi, ExecuteData, Outcome.Args);
     WriteValue(GApi, ReturnValue, Outcome.Value);
+  end;
 end;
 
 end.

@@ -8,7 +8,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Registry;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Registry;
 
 function Dummy(const Args: IArgumentList): TPhpValue;
 begin
@@ -20,8 +20,8 @@ var R: TFunctionRegistry;
 begin
   R := TFunctionRegistry.Create;
   try
-    R.Add('f', [], Dummy);
-    R.Add('F', [], Dummy);
+    R.Add('f', [], ptMixed, Dummy);
+    R.Add('F', [], ptMixed, Dummy);
   finally
     R.Free;
   end;
@@ -32,7 +32,7 @@ var R: TFunctionRegistry;
 begin
   R := TFunctionRegistry.Create;
   try
-    R.Add('my_func', [], Dummy);
+    R.Add('my_func', [], ptMixed, Dummy);
     Check(R.Find('MY_FUNC') <> nil, 'not found');
   finally
     R.Free;

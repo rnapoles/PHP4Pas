@@ -27,7 +27,7 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.NetEncoding{$ELSE}base64{$ENDIF},
-  PhpExt.Core.Registry, PhpExt.Embed.TempFile;
+  PhpExt.Core.Signature, PhpExt.Embed.TempFile;
 
 function EncodeBase64(const Value: RawByteString): RawByteString;
 {$IFDEF FPC}

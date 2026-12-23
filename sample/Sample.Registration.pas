@@ -14,16 +14,29 @@ procedure RegisterSampleClasses(Classes: TClassRegistry);
 implementation
 
 uses
+  PhpExt.Core.Types, PhpExt.Core.Signature,
+  Sample.Average, Sample.Describe, Sample.Swap,
   Sample.Add, Sample.Reverse, Sample.Greet, Sample.Sum, Sample.Fibonacci,
   Sample.Counter;
 
 procedure RegisterSampleFunctions(Registry: TFunctionRegistry);
 begin
-  Registry.Add('pas_add', ['a', 'b'], PasAdd);
-  Registry.Add('pas_reverse', ['text'], PasReverse);
-  Registry.Add('pas_greet', ['name'], PasGreet);
-  Registry.Add('pas_sum', ['numbers'], PasSum);
-  Registry.Add('pas_fibonacci', ['count'], PasFibonacci);
+  Registry.Add('pas_add', [Param('a', ptInt), Param('b', ptInt)], ptInt, PasAdd);
+  Registry.Add('pas_reverse', [Param('text', ptString)], ptString, PasReverse);
+  Registry.Add('pas_greet',
+    [Param('name', ptString).WithDefault(TPhpValue.Null),
+     Param('shout', ptBool).WithDefault(TPhpValue.FromBool(False))],
+    ptString, PasGreet);
+  Registry.Add('pas_sum', [Param('numbers', ptArray)], ptInt, PasSum);
+  Registry.Add('pas_fibonacci', [Param('count', ptInt)], ptArray, PasFibonacci);
+  Registry.Add('pas_average', [Param('numbers', ptArray)], ptFloat, PasAverage, True);
+  Registry.Add('pas_scale',
+    [Param('value', ptFloat),
+     Param('factor', ptFloat).WithDefault(TPhpValue.FromFloat(2))],
+    ptFloat, PasScale);
+  Registry.Add('pas_describe', [Param('data', ptArray)], ptArray, PasDescribe);
+  Registry.Add('pas_swap',
+    [Param('a', ptMixed).AsByRef, Param('b', ptMixed).AsByRef], ptVoid, PasSwap);
 end;
 
 procedure RegisterSampleClasses(Classes: TClassRegistry);

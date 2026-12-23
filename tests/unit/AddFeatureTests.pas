@@ -7,16 +7,16 @@ interface
 implementation
 
 uses
-  TestKit, FakeArguments, PhpExt.Core.Types, Sample.Add;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Add;
 
 procedure Adds;
 begin
-  CheckEquals(5, PasAdd(IntArgs([2, 3])).Int);
+  CheckEquals(5, PasAdd(Args([TPhpValue.FromInt(2), TPhpValue.FromInt(3)])).Int);
 end;
 
 procedure Overflowing;
 begin
-  PasAdd(IntArgs([High(Int64), 1]));
+  PasAdd(Args([TPhpValue.FromInt(High(Int64)), TPhpValue.FromInt(1)]));
 end;
 
 procedure ReportsOverflow;

@@ -1,0 +1,33 @@
+unit ValueLimitTests;
+
+{$I ../../src/PhpExt.inc}
+
+interface
+
+implementation
+
+uses
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Arrays, PhpExt.Zend.Marshal;
+
+procedure TooDeep;
+var A, B: IPhpArray; I: Integer;
+begin
+  A := NewPhpArray;
+  for I := 1 to MaxArrayDepth + 1 do
+  begin
+    B := NewPhpArray;
+    B.Append(TPhpValue.FromArray(A));
+    A := B;
+  end;
+  ValidateValue(TPhpValue.FromArray(A));
+end;
+
+procedure RejectsDeepArrays;
+begin
+  CheckRaises(TooDeep, EPhpExtension);
+end;
+
+initialization
+  Test('a result nested too deeply is rejected', RejectsDeepArrays);
+
+end.

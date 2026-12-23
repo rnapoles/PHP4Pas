@@ -7,7 +7,7 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Classes;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Classes;
 
 function Dummy(const Self: IPhpObject; const Args: IArgumentList): TPhpValue;
 begin
@@ -37,7 +37,7 @@ begin
   R := TClassRegistry.Create;
   try
     C := R.Add('A');
-    C.AddMethod('doIt', [], Dummy);
+    C.AddMethod('doIt', [], ptMixed, Dummy);
     Check(C.FindMethod('DOIT') <> nil, 'not found');
   finally
     R.Free;

@@ -23,5 +23,4 @@ begin
   Runtime := nil;
   if Failed <> 0 then
     Halt(1);
-  Writeln('== Ok ==');
 end.

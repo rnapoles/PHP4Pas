@@ -38,10 +38,24 @@ const
   IS_FALSE = 2;
   IS_TRUE = 3;
   IS_LONG = 4;
+  IS_DOUBLE = 5;
   IS_STRING = 6;
   IS_ARRAY = 7;
   IS_OBJECT = 8;
   IS_REFERENCE = 10;
+  { zend_type masks used in arginfo }
+  MayBeNull = 1 shl IS_NULL;
+  MayBeBool = (1 shl IS_FALSE) or (1 shl IS_TRUE);
+  MayBeLong = 1 shl IS_LONG;
+  MayBeDouble = 1 shl IS_DOUBLE;
+  MayBeString = 1 shl IS_STRING;
+  MayBeArray = 1 shl IS_ARRAY;
+  MayBeVoid = 1 shl 14;
+  MayBeAny = $3FE;
+  ArgByReference = 1 shl 25;
+
+  HashKeyIsString = 1;
+  HashKeyIsLong = 2;
   ZendAccPublic = 1;
   ZendAccPrivate = 4;
 
@@ -64,6 +78,7 @@ type
       case Byte of
         0: (Lval: Int64);
         1: (Ptr: Pointer);
+        2: (Dval: Double);
     end;
     TypeInfo: Cardinal;
     Extra: Cardinal; { u2: argument count in execute_data.This }
@@ -82,6 +97,7 @@ type
   TZendReference = record
     Gc: UInt64;
     Val: TZval;
+    Sources: Pointer; { non-nil when bound to a typed property }
   end;
   PZendReference = ^TZendReference;
 

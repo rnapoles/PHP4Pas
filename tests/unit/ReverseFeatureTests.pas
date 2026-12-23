@@ -7,11 +7,11 @@ interface
 implementation
 
 uses
-  TestKit, FakeArguments, Sample.Reverse;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Reverse;
 
 procedure ReversesBinaryData;
 begin
-  CheckEquals(RawByteString('c'#0'a'), PasReverse(StringArgs('a'#0'c')).Str);
+  CheckEquals(RawByteString('c'#0'a'), PasReverse(Args([TPhpValue.FromString('a'#0'c')])).Str);
 end;
 
 initialization

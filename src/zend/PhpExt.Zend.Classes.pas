@@ -16,7 +16,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Registry, PhpExt.Zend.Module;
+  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Zend.Module;
 
 var
   GApi: TZendClassApi;
@@ -43,7 +43,7 @@ end;
 procedure RegisterOne(Definition: TClassDefinition);
 var
   Buffer: array[0..ClassBufferSize - 1] of Byte;
-  Signatures: array of TFunctionDefinition;
+  Signatures: array of TPhpSignature;
   Table: TFunctionTable;
   Item: TPropertyDefinition;
   I: Integer;

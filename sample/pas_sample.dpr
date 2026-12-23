@@ -8,6 +8,9 @@ uses
   PhpExt.Core.SafeMath in '../src/core/PhpExt.Core.SafeMath.pas',
   PhpExt.Core.DynamicArray in '../src/core/PhpExt.Core.DynamicArray.pas',
   PhpExt.Core.Types in '../src/core/PhpExt.Core.Types.pas',
+  PhpExt.Core.Arrays in '../src/core/PhpExt.Core.Arrays.pas',
+  PhpExt.Core.Signature in '../src/core/PhpExt.Core.Signature.pas',
+  PhpExt.Core.Arguments in '../src/core/PhpExt.Core.Arguments.pas',
   PhpExt.Core.Registry in '../src/core/PhpExt.Core.Registry.pas',
   PhpExt.Core.Classes in '../src/core/PhpExt.Core.Classes.pas',
   PhpExt.Zend.Objects in '../src/zend/PhpExt.Zend.Objects.pas',
@@ -23,6 +26,9 @@ uses
   Sample.Greet in 'Sample.Greet.pas',
   Sample.Sum in 'Sample.Sum.pas',
   Sample.Fibonacci in 'Sample.Fibonacci.pas',
+  Sample.Average in 'Sample.Average.pas',
+  Sample.Describe in 'Sample.Describe.pas',
+  Sample.Swap in 'Sample.Swap.pas',
   Sample.Registration in 'Sample.Registration.pas';
 
 var

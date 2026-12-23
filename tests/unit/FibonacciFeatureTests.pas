@@ -7,18 +7,18 @@ interface
 implementation
 
 uses
-  TestKit, FakeArguments, PhpExt.Core.Types, Sample.Fibonacci;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Fibonacci;
 
 procedure LargestTerm;
 var V: TPhpValue;
 begin
-  V := PasFibonacci(IntArgs([93]));
-  CheckEquals(7540113804746346429, V.Items[92]);
+  V := PasFibonacci(Args([TPhpValue.FromInt(93)]));
+  CheckEquals(7540113804746346429, V.Arr.Value(92).Int);
 end;
 
 procedure TooMany;
 begin
-  PasFibonacci(IntArgs([94]));
+  PasFibonacci(Args([TPhpValue.FromInt(94)]));
 end;
 
 procedure RejectsLargeCount;

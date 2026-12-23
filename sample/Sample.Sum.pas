@@ -17,12 +17,17 @@ uses
 
 function PasSum(const Args: IArgumentList): TPhpValue;
 var
-  Item, Total, Next: Int64;
+  Total, Next: Int64;
+  Numbers: IPhpArray;
+  I: Integer;
 begin
   Total := 0;
-  for Item in Args.AsIntArray(0) do
+  Numbers := Args.AsArray(0);
+  for I := 0 to Numbers.Count - 1 do
   begin
-    if not TryAddInt64(Total, Item, Next) then
+    if Numbers.Value(I).Kind <> pvInt then
+      raise EPhpArgument.Create('The array must contain only int');
+    if not TryAddInt64(Total, Numbers.Value(I).Int, Next) then
       raise EPhpArgument.Create('Integer overflow');
     Total := Next;
   end;

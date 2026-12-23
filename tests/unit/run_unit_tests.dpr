@@ -5,6 +5,12 @@ program run_unit_tests;
 
 uses
   TestKit,
+  ArrayKeyTests in 'ArrayKeyTests.pas',
+  SignatureTests in 'SignatureTests.pas',
+  ArgumentBindingTests in 'ArgumentBindingTests.pas',
+  ValueLimitTests in 'ValueLimitTests.pas',
+  AverageFeatureTests in 'AverageFeatureTests.pas',
+  SwapFeatureTests in 'SwapFeatureTests.pas',
   ClassRegistryTests in 'ClassRegistryTests.pas',
   ScriptBootstrapTests in 'ScriptBootstrapTests.pas',
   ScriptComponentTests in 'ScriptComponentTests.pas',

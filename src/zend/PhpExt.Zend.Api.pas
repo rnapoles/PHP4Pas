@@ -13,7 +13,12 @@ type
   TZendApi = record
     Alloc: function(Size: NativeUInt): Pointer; cdecl;
     NewArray: function(Size: Cardinal): Pointer; cdecl;
-    ArrayAddLong: procedure(Value: PZval; Item: Int64); cdecl;
+    PutIndex: function(Table: Pointer; Index: Int64; Value: PZval): PZval; cdecl;
+    PutString: function(Table: Pointer; Key: PAnsiChar; Len: NativeUInt; Value: PZval): PZval; cdecl;
+    CurrentKey: function(Table: Pointer; var StrKey: PZendString; var IntKey: Int64;
+      var Position: Cardinal): Integer; cdecl;
+    PtrDtor: procedure(Value: PZval); cdecl;
+    AssignTypedRef: function(Ref: PZendReference; Value: PZval): Integer; cdecl;
     HashReset: procedure(Table: Pointer; var Position: Cardinal); cdecl;
     HashCurrent: function(Table: Pointer; var Position: Cardinal): PZval; cdecl;
     HashNext: function(Table: Pointer; var Position: Cardinal): Integer; cdecl;
@@ -75,13 +80,19 @@ function LoadZendApi(out Api: TZendApi): Boolean;
 begin
   @Api.Alloc := Resolve('_emalloc', 8);
   @Api.NewArray := Resolve('_zend_new_array', 8);
-  @Api.ArrayAddLong := Resolve('add_next_index_long', 16);
+  @Api.PutIndex := Resolve('zend_hash_index_update', 24);
+  @Api.PutString := Resolve('zend_hash_str_update', 32);
+  @Api.CurrentKey := Resolve('zend_hash_get_current_key_ex', 32);
+  @Api.PtrDtor := Resolve('zval_ptr_dtor', 8);
+  @Api.AssignTypedRef := Resolve('zend_try_assign_typed_ref_zval', 16);
   @Api.HashReset := Resolve('zend_hash_internal_pointer_reset_ex', 16);
   @Api.HashCurrent := Resolve('zend_hash_get_current_data_ex', 16);
   @Api.HashNext := Resolve('zend_hash_move_forward_ex', 16);
   @Api.Throw := Resolve('zend_throw_exception', 24);
   Result := Assigned(Api.Alloc) and Assigned(Api.NewArray) and
-    Assigned(Api.ArrayAddLong) and Assigned(Api.HashReset) and
+    Assigned(Api.PutIndex) and Assigned(Api.PutString) and
+    Assigned(Api.CurrentKey) and Assigned(Api.PtrDtor) and
+    Assigned(Api.AssignTypedRef) and Assigned(Api.HashReset) and
     Assigned(Api.HashCurrent) and Assigned(Api.HashNext) and Assigned(Api.Throw);
 end;
 

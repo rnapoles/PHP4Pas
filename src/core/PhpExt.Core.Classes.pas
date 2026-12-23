@@ -8,7 +8,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Registry;
+  PhpExt.Core.Types, PhpExt.Core.Signature;
 
 type
   IPhpObject = interface
@@ -23,7 +23,7 @@ type
 
   TMethodDefinition = class
   public
-    Signature: TFunctionDefinition;
+    Signature: TPhpSignature;
     Handler: TPhpMethod;
     destructor Destroy; override;
   end;
@@ -44,7 +44,8 @@ type
     destructor Destroy; override;
     procedure AddProperty(const AName: RawByteString; const Default: TPhpValue);
     procedure AddMethod(const AName: RawByteString;
-      const Params: array of RawByteString; Handler: TPhpMethod);
+      const Params: array of TPhpParam; Returns: TPhpType; Handler: TPhpMethod;
+      ReturnNullable: Boolean = False);
     function FindMethod(const AName: RawByteString): TMethodDefinition;
     property Name: RawByteString read FName;
     property Methods: TObjectList<TMethodDefinition> read FMethods;
@@ -108,25 +109,25 @@ begin
 end;
 
 procedure TClassDefinition.AddMethod(const AName: RawByteString;
-  const Params: array of RawByteString; Handler: TPhpMethod);
+  const Params: array of TPhpParam; Returns: TPhpType; Handler: TPhpMethod;
+  ReturnNullable: Boolean);
 var
   Method: TMethodDefinition;
-  I: Integer;
 begin
-  if not IsValidPhpIdentifier(AName) or (FindMethod(AName) <> nil) then
-    raise EPhpExtension.Create('Invalid or duplicate method name');
+  if FindMethod(AName) <> nil then
+    raise EPhpExtension.Create('Duplicate method name');
   if not Assigned(Handler) then
     raise EPhpExtension.Create('Method handler is required');
-  for I := 0 to High(Params) do
-    if not IsValidPhpIdentifier(Params[I]) then
-      raise EPhpExtension.Create('Invalid parameter name');
+  if SameText(string(AName), '__construct') and (Returns <> ptNone) then
+    raise EPhpExtension.Create('A constructor cannot declare a return type');
   Method := TMethodDefinition.Create;
-  Method.Handler := Handler;
-  Method.Signature := TFunctionDefinition.Create;
-  Method.Signature.Name := AName;
-  SetLength(Method.Signature.Params, Length(Params));
-  for I := 0 to High(Params) do
-    Method.Signature.Params[I] := Params[I];
+  try
+    Method.Signature := TPhpSignature.Create(AName, Params, Returns, ReturnNullable);
+    Method.Handler := Handler;
+  except
+    Method.Free;
+    raise;
+  end;
   FMethods.Add(Method);
 end;
 

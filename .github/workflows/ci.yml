@@ -1,0 +1,68 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux-fpc:
+    name: Linux FPC, PHP ${{ matrix.php }} ${{ matrix.ts }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3', '8.4']
+        ts: [cli, zts]
+    container: php:${{ matrix.php }}-${{ matrix.ts }}-bookworm
+    steps:
+      - name: Install FPC
+        run: apt-get update && apt-get install -y --no-install-recommends fpc make
+      - uses: actions/checkout@v4
+      - run: make test
+
+  linux-embed:
+    name: Embedding and LCL components
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose run --rm --build embed
+
+  windows-fpc:
+    name: Windows FPC, PHP ${{ matrix.php }} ${{ matrix.ts }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.0', '8.1', '8.2', '8.3', '8.4']
+        ts: [nts, ts]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+        env:
+          phpts: ${{ matrix.ts }}
+      - name: Install FPC (bundled with Lazarus)
+        run: choco install lazarus --no-progress -y
+      - name: Test
+        shell: pwsh
+        run: |
+          $fpc = (Get-ChildItem C:\lazarus\fpc\*\bin\x86_64-win64\fpc.exe | Select-Object -First 1).FullName
+          $def = 'PHP' + ('${{ matrix.php }}' -replace '\.', '')
+          $zts = if ('${{ matrix.ts }}' -eq 'ts') { 1 } else { 0 }
+          mingw32-make -f Makefile.fpc test "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts"
+
+  # Delphi is licensed: needs your own runner labelled "delphi" with dcc64,
+  # make (from RAD Studio) and PHP on PATH. Enable with the repository
+  # variable DELPHI_CI=true.
+  windows-delphi:
+    name: Windows Delphi
+    if: vars.DELPHI_CI == 'true' && github.event_name == 'push'
+    runs-on: [self-hosted, windows, delphi]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        shell: cmd
+        run: |
+          call "%BDS%\bin\rsvars.bat"
+          "%BDS%\bin\make.exe" -f Makefile.delphi -DPHP_DEF=%PHP_DEF% test

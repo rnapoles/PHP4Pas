@@ -1,4 +1,4 @@
-/// Declares the functions an extension exposes and validates the declarations.
+/// The functions an extension exposes.
 unit PhpExt.Core.Registry;
 
 {$I ../PhpExt.inc}
@@ -6,16 +6,15 @@ unit PhpExt.Core.Registry;
 interface
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
-  PhpExt.Core.Types;
+  PhpExt.Core.Types, PhpExt.Core.Signature;
 
 type
   TFunctionDefinition = class
   public
-    Name: RawByteString;
-    Params: TArray<RawByteString>;
+    Signature: TPhpSignature;
     Handler: TPhpFunction;
+    destructor Destroy; override;
   end;
 
   TFunctionRegistry = class
@@ -26,27 +25,23 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    /// All declared parameters are required.
-    procedure Add(const Name: RawByteString; const Params: array of RawByteString;
-      Handler: TPhpFunction);
+    procedure Add(const Name: RawByteString; const Params: array of TPhpParam;
+      Returns: TPhpType; Handler: TPhpFunction; ReturnNullable: Boolean = False);
     /// Case-insensitive, like PHP. Returns nil when unknown.
     function Find(const Name: RawByteString): TFunctionDefinition;
     property Count: Integer read GetCount;
     property Items[Index: Integer]: TFunctionDefinition read GetItem; default;
   end;
 
-function IsValidPhpIdentifier(const Name: RawByteString): Boolean;
-
 implementation
 
-function IsValidPhpIdentifier(const Name: RawByteString): Boolean;
-var
-  I: Integer;
+uses
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
+
+destructor TFunctionDefinition.Destroy;
 begin
-  Result := (Length(Name) > 0) and (Length(Name) <= 64) and
-    not (Name[1] in ['0'..'9']);
-  for I := 1 to Length(Name) do
-    Result := Result and (Name[I] in ['a'..'z', 'A'..'Z', '0'..'9', '_']);
+  Signature.Free;
+  inherited;
 end;
 
 constructor TFunctionRegistry.Create;
@@ -62,26 +57,23 @@ begin
 end;
 
 procedure TFunctionRegistry.Add(const Name: RawByteString;
-  const Params: array of RawByteString; Handler: TPhpFunction);
+  const Params: array of TPhpParam; Returns: TPhpType; Handler: TPhpFunction;
+  ReturnNullable: Boolean);
 var
   Item: TFunctionDefinition;
-  I: Integer;
 begin
-  if not IsValidPhpIdentifier(Name) then
-    raise EPhpExtension.Create('Invalid function name');
   if Find(Name) <> nil then
     raise EPhpExtension.Create('Duplicate function name');
   if not Assigned(Handler) then
     raise EPhpExtension.Create('Function handler is required');
-  for I := 0 to High(Params) do
-    if not IsValidPhpIdentifier(Params[I]) then
-      raise EPhpExtension.Create('Invalid parameter name');
   Item := TFunctionDefinition.Create;
-  Item.Name := Name;
-  Item.Handler := Handler;
-  SetLength(Item.Params, Length(Params));
-  for I := 0 to High(Params) do
-    Item.Params[I] := Params[I];
+  try
+    Item.Signature := TPhpSignature.Create(Name, Params, Returns, ReturnNullable);
+    Item.Handler := Handler;
+  except
+    Item.Free;
+    raise;
+  end;
   FItems.Add(Item);
 end;
 
@@ -91,7 +83,7 @@ var
 begin
   Result := nil;
   for Item in FItems do
-    if SameText(string(Item.Name), string(Name)) then
+    if SameText(string(Item.Signature.Name), string(Name)) then
       Exit(Item);
 end;
 

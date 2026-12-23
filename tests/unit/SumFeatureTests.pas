@@ -7,11 +7,11 @@ interface
 implementation
 
 uses
-  TestKit, FakeArguments, Sample.Sum;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Sum;
 
 procedure Sums;
 begin
-  CheckEquals(6, PasSum(ArrayArgs([1, 2, 3])).Int);
+  CheckEquals(6, PasSum(Args([IntList([1, 2, 3])])).Int);
 end;
 
 initialization

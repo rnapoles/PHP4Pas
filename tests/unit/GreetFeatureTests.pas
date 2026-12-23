@@ -7,11 +7,11 @@ interface
 implementation
 
 uses
-  TestKit, FakeArguments, Sample.Greet;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Greet;
 
 procedure Greets;
 begin
-  CheckEquals(RawByteString('Hello, Ana!'), PasGreet(StringArgs('Ana')).Str);
+  CheckEquals(RawByteString('Hello, Ana!'), PasGreet(Args([TPhpValue.FromString('Ana'), TPhpValue.FromBool(False)])).Str);
 end;
 
 initialization

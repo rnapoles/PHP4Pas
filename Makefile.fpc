@@ -1,5 +1,6 @@
 # FPC (x86_64) on Windows, with GNU make:  mingw32-make -f Makefile.fpc test PHP_DEF=PHP83
 # Set ZTS=1 for a thread-safe PHP build.
+SHELL   := cmd.exe
 FPC     ?= fpc
 PHP     ?= php
 PHP_DEF ?= PHP83
