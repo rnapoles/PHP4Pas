@@ -136,6 +136,14 @@ begin
     ApplyLimits(Engine, Options.Limits);
     Engine.Active := True;
     Script.Engine := Engine;
+
+    {
+    if Assigned(Engine.Runtime) then
+      WriteLn((Engine.Runtime as TObject).ClassName)
+    else
+      WriteLn('Engine.Runtime is nil');
+    }
+
     if Options.LintOnly then
       Script.CheckSyntax
     else

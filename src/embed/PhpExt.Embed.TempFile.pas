@@ -25,7 +25,11 @@ uses
 function TempDirectory: string;
 {$IFDEF MSWINDOWS}
 begin
+  {$IFNDEF FPC}
+  Result := System.SysUtils.GetEnvironmentVariable('TEMP'); { per-user directory };
+  {$ELSE}
   Result := SysUtils.GetEnvironmentVariable('TEMP'); { per-user directory }
+  {$ENDIF}
   if Result = '' then
     raise EPhpEmbed.Create('TEMP is not set');
   Result := IncludeTrailingPathDelimiter(Result);
