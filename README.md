@@ -215,3 +215,4 @@ never starts PHP at design time.
 PHP4Applications, the web request components (GET/POST/session emulation),
 Class constants and the project wizard.
 See `docs/AUDIT.md`.
+
