@@ -5,4 +5,6 @@
 *.so
 *.exe
 *.bak
+*.lps
 build/
+backup/

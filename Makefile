@@ -43,5 +43,11 @@ lazarus:
 	lazbuild demo/phpdemo.lpi
 	xvfb-run -a build/lazarus/phpdemo $(PHP_LIB) --selftest
 
+lazarus-cli:
+	lazbuild --add-package-link packages/phpext_lcl.lpk
+	lazbuild packages/phpext_lcl.lpk
+	lazbuild sample/embed/demo1.lpi
+	build/embed/demo1 $(PHP_LIB)
+
 clean:
 	rm -rf build
