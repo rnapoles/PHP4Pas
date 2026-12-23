@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts, PhpExt.Core.Limits;
 
 type
   { pbAuto: a .dll or .so is loaded in process (pbScript), anything else is run
@@ -23,7 +23,13 @@ type
     FBackend: TPhpBackend;
     FSettings: TStrings;
     FTimeoutMs: Cardinal;
+    FTimeoutSeconds, FMemoryLimitMB: Integer;
+    FOpenBaseDirs, FDisabled: TStrings;
+    FBlockProcesses, FAllowOverrides: Boolean;
     procedure SetSettings(Value: TStrings);
+    procedure SetOpenBaseDirs(Value: TStrings);
+    procedure SetDisabled(Value: TStrings);
+    function Limits: TScriptLimits;
     function CreateRuntime: IPhpRuntime;
     procedure SetActive(Value: Boolean);
   protected
@@ -38,9 +44,16 @@ type
     property LibraryPath: string read FLibraryPath write FLibraryPath;
     property Active: Boolean read FActive write SetActive default False;
     property Backend: TPhpBackend read FBackend write FBackend default pbAuto;
-    { the next two apply to the process backend }
+    { extra php.ini lines; TimeoutMs applies to the process backend only }
     property IniSettings: TStrings read FSettings write SetSettings;
     property TimeoutMs: Cardinal read FTimeoutMs write FTimeoutMs default 30000;
+    { limits; set them before Active. They are not a full sandbox }
+    property TimeoutSeconds: Integer read FTimeoutSeconds write FTimeoutSeconds default 0;
+    property MemoryLimitMB: Integer read FMemoryLimitMB write FMemoryLimitMB default 0;
+    property OpenBaseDirs: TStrings read FOpenBaseDirs write SetOpenBaseDirs;
+    property DisabledFunctions: TStrings read FDisabled write SetDisabled;
+    property BlockProcesses: Boolean read FBlockProcesses write FBlockProcesses default False;
+    property AllowScriptOverrides: Boolean read FAllowOverrides write FAllowOverrides default False;
   end;
 
   TPhpScript = class(TComponent)
@@ -78,7 +91,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime;
+  PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
+  PhpExt.Embed.TempFile;
 
 function IsSharedLibrary(const Path: string): Boolean;
 var
@@ -93,6 +107,8 @@ constructor TPhpEngine.Create(AOwner: TComponent);
 begin
   inherited;
   FSettings := TStringList.Create;
+  FOpenBaseDirs := TStringList.Create;
+  FDisabled := TStringList.Create;
   FTimeoutMs := DefaultTimeoutMs;
 end;
 
@@ -100,6 +116,8 @@ destructor TPhpEngine.Destroy;
 begin
   FRuntime := nil;
   FSettings.Free;
+  FOpenBaseDirs.Free;
+  FDisabled.Free;
   inherited;
 end;
 
@@ -108,14 +126,57 @@ begin
   FSettings.Assign(Value);
 end;
 
-function TPhpEngine.CreateRuntime: IPhpRuntime;
+procedure TPhpEngine.SetOpenBaseDirs(Value: TStrings);
 begin
-  if (FBackend = pbScript) or ((FBackend = pbAuto) and IsSharedLibrary(FLibraryPath)) then
-    Result := TPhpScriptEngine.Create(FLibraryPath)
-  else if FBackend = pbEval then
-    Result := TPhpEvalEngine.Create(FLibraryPath)
-  else
-    Result := TPhpProcessRuntime.Create(FLibraryPath, FSettings, FTimeoutMs);
+  FOpenBaseDirs.Assign(Value);
+end;
+
+procedure TPhpEngine.SetDisabled(Value: TStrings);
+begin
+  FDisabled.Assign(Value);
+end;
+
+function TPhpEngine.Limits: TScriptLimits;
+var
+  I: Integer;
+begin
+  Result := TScriptLimits.None;
+  Result.TimeoutSeconds := FTimeoutSeconds;
+  Result.MemoryLimitMB := FMemoryLimitMB;
+  Result.BlockProcesses := FBlockProcesses;
+  Result.AllowScriptOverrides := FAllowOverrides;
+  SetLength(Result.OpenBaseDirs, FOpenBaseDirs.Count);
+  for I := 0 to FOpenBaseDirs.Count - 1 do
+    Result.OpenBaseDirs[I] := FOpenBaseDirs[I];
+  SetLength(Result.DisabledFunctions, FDisabled.Count);
+  for I := 0 to FDisabled.Count - 1 do
+    Result.DisabledFunctions[I] := FDisabled[I];
+end;
+
+function TPhpEngine.CreateRuntime: IPhpRuntime;
+var
+  Settings: TStrings;
+  WallClockMs: Int64;
+begin
+  Settings := TStringList.Create;
+  try
+    Settings.Assign(FSettings);
+    AddLimitSettings(Limits, ScriptDirectory, Settings);
+    if (FBackend = pbScript) or ((FBackend = pbAuto) and IsSharedLibrary(FLibraryPath)) then
+      Result := TPhpScriptEngine.Create(FLibraryPath, Settings)
+    else if FBackend = pbEval then
+      Result := TPhpEvalEngine.Create(FLibraryPath, Settings)
+    else
+    begin
+      { a child process can also be stopped by wall clock time }
+      WallClockMs := FTimeoutMs;
+      if (FTimeoutSeconds > 0) and (Int64(FTimeoutSeconds) * 1000 < WallClockMs) then
+        WallClockMs := Int64(FTimeoutSeconds) * 1000;
+      Result := TPhpProcessRuntime.Create(FLibraryPath, Settings, Cardinal(WallClockMs));
+    end;
+  finally
+    Settings.Free;
+  end;
 end;
 
 procedure TPhpEngine.SetActive(Value: Boolean);

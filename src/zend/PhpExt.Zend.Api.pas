@@ -26,7 +26,7 @@ type
   end;
 
   TZendClassApi = record
-    InternString: function(Text: PAnsiChar; Len: NativeUInt; Permanent: ByteBool): PZendString; cdecl;
+    InternString: function(Text: PAnsiChar; Len: NativeUInt; Permanent: Boolean): PZendString; cdecl;
     StdHandlers: Pointer;
     RegisterClass: function(Template, Parent: Pointer): Pointer; cdecl;
     DeclareNull: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Access: Integer); cdecl;
@@ -37,10 +37,29 @@ type
     UpdateString: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
       Value: PAnsiChar; ValueLen: NativeUInt); cdecl;
     ReadProperty: function(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
-      Silent: ByteBool; Buffer: PZval): PZval; cdecl;
+      Silent: Boolean; Buffer: PZval): PZval; cdecl;
   end;
 
 function LoadZendClassApi(out Api: TZendClassApi): Boolean;
+
+type
+  TZendConfigApi = record
+    BoolConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: Boolean;
+      Flags, ModuleNumber: Integer); cdecl;
+    LongConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: Int64;
+      Flags, ModuleNumber: Integer); cdecl;
+    DoubleConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: Double;
+      Flags, ModuleNumber: Integer); cdecl;
+    StringConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: PAnsiChar;
+      ValueLen: NativeUInt; Flags, ModuleNumber: Integer); cdecl;
+    RegisterIni: function(Defs: Pointer; ModuleNumber, Kind: Integer): Integer; cdecl;
+    UnregisterIni: procedure(ModuleNumber, Kind: Integer); cdecl;
+    RegisterIniLegacy: function(Defs: Pointer; ModuleNumber: Integer): Integer; cdecl; { 8.0 }
+    UnregisterIniLegacy: procedure(ModuleNumber: Integer); cdecl;                     { 8.0 }
+    IniString: function(Name: PAnsiChar; Len: NativeUInt; Original: Integer): PAnsiChar; cdecl;
+  end;
+
+function LoadZendConfigApi(out Api: TZendConfigApi): Boolean;
 
 /// Returns False unless every symbol was found.
 function LoadZendApi(out Api: TZendApi): Boolean;
@@ -118,6 +137,26 @@ begin
     Assigned(Api.DeclareLong) and Assigned(Api.DeclareString) and
     Assigned(Api.UpdateLong) and Assigned(Api.UpdateString) and
     Assigned(Api.ReadProperty);
+end;
+
+function LoadZendConfigApi(out Api: TZendConfigApi): Boolean;
+var
+  Ini: Boolean;
+begin
+  @Api.BoolConstant := Resolve('zend_register_bool_constant', 40);
+  @Api.LongConstant := Resolve('zend_register_long_constant', 40);
+  @Api.DoubleConstant := Resolve('zend_register_double_constant', 40);
+  @Api.StringConstant := Resolve('zend_register_stringl_constant', 48);
+  @Api.RegisterIni := Resolve('zend_register_ini_entries_ex', 24);
+  @Api.UnregisterIni := Resolve('zend_unregister_ini_entries_ex', 16);
+  @Api.RegisterIniLegacy := Resolve('zend_register_ini_entries', 16);
+  @Api.UnregisterIniLegacy := Resolve('zend_unregister_ini_entries', 8);
+  @Api.IniString := Resolve('zend_ini_string', 24);
+  Ini := (Assigned(Api.RegisterIni) and Assigned(Api.UnregisterIni)) or
+    (Assigned(Api.RegisterIniLegacy) and Assigned(Api.UnregisterIniLegacy));
+  Result := Ini and Assigned(Api.BoolConstant) and Assigned(Api.LongConstant) and
+    Assigned(Api.DoubleConstant) and Assigned(Api.StringConstant) and
+    Assigned(Api.IniString);
 end;
 
 end.

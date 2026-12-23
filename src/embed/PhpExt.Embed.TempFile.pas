@@ -7,6 +7,9 @@ interface
 
 function CreatePrivateFile(const Content: RawByteString): string;
 
+/// Directory of the temporary scripts, created once, accessible to this user.
+function ScriptDirectory: string;
+
 implementation
 
 uses
@@ -33,6 +36,33 @@ begin
 end;
 {$ENDIF}
 
+function NewName: string;
+var
+  Guid: TGUID;
+begin
+  if CreateGUID(Guid) <> 0 then
+    raise EPhpEmbed.Create('Cannot create a file name');
+  Result := 'php-' + Copy(GUIDToString(Guid), 2, 36);
+end;
+
+var
+  GDirectory: string = '';
+
+function ScriptDirectory: string;
+var
+  Name: string;
+begin
+  if GDirectory = '' then
+  begin
+    Name := TempDirectory + NewName;
+    { creation fails if the name exists, so nobody can prepare it for us }
+    if {$IFDEF MSWINDOWS}not CreateDir(Name){$ELSE}FpMkdir(Name, &700) <> 0{$ENDIF} then
+      raise EPhpEmbed.Create('Cannot create the script directory');
+    GDirectory := IncludeTrailingPathDelimiter(Name);
+  end;
+  Result := GDirectory;
+end;
+
 { Fails when the name already exists, so planted files and links are refused. }
 function OpenExclusive(const Name: string): THandle;
 begin
@@ -46,13 +76,10 @@ end;
 
 function CreatePrivateFile(const Content: RawByteString): string;
 var
-  Guid: TGUID;
   Handle: THandle;
   Stream: THandleStream;
 begin
-  if CreateGUID(Guid) <> 0 then
-    raise EPhpEmbed.Create('Cannot create a file name');
-  Result := TempDirectory + 'php-' + Copy(GUIDToString(Guid), 2, 36) + '.php';
+  Result := ScriptDirectory + NewName + '.php';
   Handle := OpenExclusive(Result);
   if Handle = THandle(-1) then
     raise EPhpEmbed.Create('Cannot create a temporary file');
@@ -68,5 +95,11 @@ begin
     FileClose(Handle);
   end;
 end;
+
+initialization
+
+finalization
+  if GDirectory <> '' then
+    RemoveDir(ExcludeTrailingPathDelimiter(GDirectory)); { only when empty }
 
 end.

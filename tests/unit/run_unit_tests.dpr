@@ -5,6 +5,10 @@ program run_unit_tests;
 
 uses
   TestKit,
+  LimitSettingsTests in 'LimitSettingsTests.pas',
+  QuantityTests in 'QuantityTests.pas',
+  IniRegistryTests in 'IniRegistryTests.pas',
+  ConstantRegistryTests in 'ConstantRegistryTests.pas',
   EvalSourceTests in 'EvalSourceTests.pas',
   ArgumentQuotingTests in 'ArgumentQuotingTests.pas',
   BackendSelectionTests in 'BackendSelectionTests.pas',

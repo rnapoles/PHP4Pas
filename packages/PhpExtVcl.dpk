@@ -6,6 +6,8 @@ requires
   rtl;
 
 contains
+  PhpExt.Core.Settings in '..\src\core\PhpExt.Core.Settings.pas',
+  PhpExt.Core.Limits in '..\src\core\PhpExt.Core.Limits.pas',
   PhpExt.Engine.Api in '..\src\engine\PhpExt.Engine.Api.pas',
   PhpExt.Engine.Bailout in '..\src\engine\PhpExt.Engine.Bailout.pas',
   PhpExt.Engine.Host in '..\src\engine\PhpExt.Engine.Host.pas',

@@ -8,9 +8,9 @@ interface
 uses
   PhpExt.Core.Classes, PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
-/// Classes must outlive the module.
-procedure AttachClasses(Entry: PZendModuleEntry; const Api: TZendClassApi;
-  Classes: TClassRegistry; Handler: TZifHandler);
+/// Call during module startup. Classes must outlive the module.
+procedure RegisterClasses(const Api: TZendClassApi; Classes: TClassRegistry;
+  Handler: TZifHandler);
 
 implementation
 
@@ -20,7 +20,6 @@ uses
 
 var
   GApi: TZendClassApi;
-  GClasses: TClassRegistry;
   GHandler: TZifHandler;
   GTables: TObjectList<TFunctionTable>;
 
@@ -66,26 +65,15 @@ begin
     DeclareProperty(Definition.Entry, Item);
 end;
 
-function ModuleStartup(Kind, ModuleNumber: Integer): Integer; cdecl;
+procedure RegisterClasses(const Api: TZendClassApi; Classes: TClassRegistry;
+  Handler: TZifHandler);
 var
   Definition: TClassDefinition;
 begin
-  Result := ZendSuccess;
-  try
-    for Definition in GClasses.Items do
-      RegisterOne(Definition);
-  except
-    Result := -1;
-  end;
-end;
-
-procedure AttachClasses(Entry: PZendModuleEntry; const Api: TZendClassApi;
-  Classes: TClassRegistry; Handler: TZifHandler);
-begin
   GApi := Api;
-  GClasses := Classes;
   GHandler := Handler;
-  Entry.ModuleStartup := @ModuleStartup;
+  for Definition in Classes.Items do
+    RegisterOne(Definition);
 end;
 
 initialization

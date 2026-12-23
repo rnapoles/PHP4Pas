@@ -6,6 +6,7 @@ unit PhpExt.Engine.Base;
 interface
 
 uses
+  {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts, PhpExt.Engine.Host;
 
 const
@@ -18,7 +19,8 @@ type
   protected
     property Host: IPhpHost read FHost;
   public
-    constructor Create(const LibraryPath: string);
+    /// Settings holds name=value php.ini lines; nil means none.
+    constructor Create(const LibraryPath: string; Settings: TStrings = nil);
     function RunFile(const FileName: string): TPhpRunResult; virtual; abstract;
     /// Compiles without executing (php_lint_script).
     function CheckSyntax(const FileName: string): TPhpRunResult;
@@ -52,10 +54,30 @@ begin
   PLintCall(Data).Api.DestroyFileHandle(@PLintCall(Data).Handle);
 end;
 
-constructor TPhpEngineBase.Create(const LibraryPath: string);
+function ToIniText(Settings: TStrings): RawByteString;
+var
+  I: Integer;
+  Line: string;
+begin
+  Result := '';
+  if Settings = nil then
+    Exit;
+  for I := 0 to Settings.Count - 1 do
+  begin
+    Line := Settings[I];
+    if Line = '' then
+      Continue;
+    if (Pos(#10, Line) > 0) or (Pos(#13, Line) > 0) or (Pos(#0, Line) > 0) or
+       (Pos('=', Line) < 2) then
+      raise EPhpEmbed.Create('A setting must be one name=value line');
+    Result := Result + UTF8Encode(Line) + #10;
+  end;
+end;
+
+constructor TPhpEngineBase.Create(const LibraryPath: string; Settings: TStrings);
 begin
   inherited Create;
-  FHost := AcquirePhpHost(LibraryPath);
+  FHost := AcquirePhpHost(LibraryPath, ToIniText(Settings));
 end;
 
 function TPhpEngineBase.CheckSyntax(const FileName: string): TPhpRunResult;

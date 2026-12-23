@@ -15,7 +15,7 @@ uses
 {$IFDEF MSWINDOWS}
   {$IFNDEF FPC}Winapi.Windows{$ELSE}Windows{$ENDIF},
 {$ENDIF}
-  PhpExt.Components, CommandLine;
+  PhpExt.Components, PhpExt.Core.Limits, CommandLine;
 
 const
   ExitSuccess = 0;
@@ -52,23 +52,71 @@ type
     First: Integer; { index of the library argument }
     Backend: TPhpBackend;
     LintOnly: Boolean;
+    Limits: TScriptLimits;
   end;
+
+{ True for --name=value, which returns the value. }
+function Takes(const Option, Name: string; out Value: string): Boolean;
+begin
+  Result := Copy(Option, 1, Length(Name) + 1) = Name + '=';
+  Value := Copy(Option, Length(Name) + 2, MaxInt);
+end;
+
+procedure ApplyOption(var Options: TOptions; const Option: string);
+var
+  Value: string;
+  Count: Integer;
+begin
+  if Option = '--eval' then
+    Options.Backend := pbEval
+  else if Option = '--lint' then
+    Options.LintOnly := True
+  else if Option = '--no-exec' then
+    Options.Limits.BlockProcesses := True
+  else if Takes(Option, '--timeout', Value) then
+    Options.Limits.TimeoutSeconds := StrToInt(Value)
+  else if Takes(Option, '--memory', Value) then
+    Options.Limits.MemoryLimitMB := StrToInt(Value)
+  else if Takes(Option, '--basedir', Value) then
+  begin
+    Count := Length(Options.Limits.OpenBaseDirs);
+    SetLength(Options.Limits.OpenBaseDirs, Count + 1);
+    Options.Limits.OpenBaseDirs[Count] := Value;
+  end
+  else if Takes(Option, '--disable', Value) then { one function per option }
+  begin
+    Count := Length(Options.Limits.DisabledFunctions);
+    SetLength(Options.Limits.DisabledFunctions, Count + 1);
+    Options.Limits.DisabledFunctions[Count] := Value;
+  end
+  else
+    raise Exception.Create('Unknown option ' + Option);
+end;
 
 function ParseOptions: TOptions;
 begin
   Result.First := 1;
   Result.Backend := pbAuto;
   Result.LintOnly := False;
+  Result.Limits := TScriptLimits.None;
   while Copy(Argument(Result.First), 1, 2) = '--' do
   begin
-    if Argument(Result.First) = '--eval' then
-      Result.Backend := pbEval
-    else if Argument(Result.First) = '--lint' then
-      Result.LintOnly := True
-    else
-      raise Exception.Create('Unknown option ' + Argument(Result.First));
+    ApplyOption(Result, Argument(Result.First));
     Inc(Result.First);
   end;
+end;
+
+procedure ApplyLimits(Engine: TPhpEngine; const Limits: TScriptLimits);
+var
+  Item: string;
+begin
+  Engine.TimeoutSeconds := Limits.TimeoutSeconds;
+  Engine.MemoryLimitMB := Limits.MemoryLimitMB;
+  Engine.BlockProcesses := Limits.BlockProcesses;
+  for Item in Limits.OpenBaseDirs do
+    Engine.OpenBaseDirs.Add(Item);
+  for Item in Limits.DisabledFunctions do
+    Engine.DisabledFunctions.Add(Item);
 end;
 
 function Execute(const Options: TOptions): Integer;
@@ -85,6 +133,7 @@ begin
       Script.Variables.Add(Argument(I));
     Engine.LibraryPath := Argument(Options.First);
     Engine.Backend := Options.Backend;
+    ApplyLimits(Engine, Options.Limits);
     Engine.Active := True;
     Script.Engine := Engine;
     if Options.LintOnly then
@@ -109,8 +158,9 @@ begin
     Options := ParseOptions;
     if ParamCount < Options.First + 1 then
     begin
-      WriteLn(ErrOutput, 'Usage: phprun [--eval] [--lint] <php.exe | PHP library> ' +
-        '<script.php> [name=value ...]');
+      WriteLn(ErrOutput, 'Usage: phprun [--eval] [--lint] [--timeout=S] [--memory=MB] ' +
+        '[--basedir=DIR] [--disable=FUNCTION] [--no-exec] ' +
+        '<php.exe | PHP library> <script.php> [name=value ...]');
       Exit(ExitHostError);
     end;
     Result := Execute(Options);

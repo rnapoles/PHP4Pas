@@ -22,7 +22,9 @@ type
   end;
 
 /// All engines share one host. PHP cannot be restarted once it was released.
-function AcquirePhpHost(const LibraryPath: string): IPhpHost;
+/// Settings are php.ini lines; they can only be chosen when PHP starts.
+function AcquirePhpHost(const LibraryPath: string;
+  const Settings: RawByteString = ''): IPhpHost;
 
 implementation
 
@@ -44,6 +46,7 @@ const
   SfSendHeader = 13;
   SfReadCookies = 15;
   SfLogMessage = 17;
+  SfIniEntries = 32; { offset 256, equal for 8.0 - 8.4 }
   SapiSlots = 128; { larger than the struct }
 
 type
@@ -51,6 +54,7 @@ type
   private
     FApi: TZendApi;
     FPath: string;
+    FSettings, FIniEntries: RawByteString;
     FModule: array[0..SapiSlots - 1] of Pointer;
     FThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
     FRunning: Boolean;
@@ -60,7 +64,7 @@ type
     function Globals: PByte;
     function CurrentThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
   public
-    constructor Create(const LibraryPath: string);
+    constructor Create(const LibraryPath: string; const Settings: RawByteString);
     destructor Destroy; override;
     function Api: TZendApi;
     function Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
@@ -103,22 +107,18 @@ begin
   Result := nil;
 end;
 
-{ eval keeps these settings independent of the sapi struct layout per version }
-procedure ApplySettings(Data: Pointer);
-begin
-  TZendApi(Data^).EvalString(
-    'ini_set("display_errors","1");ini_set("html_errors","0");' +
-    'ini_set("log_errors","0");' +
-    { eval and lint run while PHP still considers the request starting up }
-    'ini_set("display_startup_errors","1");', nil, 'settings');
-end;
-
-constructor TPhpSapiHost.Create(const LibraryPath: string);
+constructor TPhpSapiHost.Create(const LibraryPath: string;
+  const Settings: RawByteString);
 begin
   inherited Create;
   if GStarted then
     raise EPhpEmbed.Create('PHP can be started only once per process');
   FPath := ExpandFileName(LibraryPath);
+  FSettings := Settings;
+  { max_input_time=-1 makes request startup arm max_execution_time for eval }
+  FIniEntries := 'display_errors=1'#10'display_startup_errors=1'#10 +
+    'html_errors=0'#10'log_errors=0'#10'max_input_time=-1'#10;
+  FIniEntries := FIniEntries + Settings;
   LoadZendApi(LibraryPath, FApi);
   Start;
 end;
@@ -157,6 +157,7 @@ begin
   FModule[SfLogMessage] := @IgnoreCallback;
 
   FApi.SapiStartup(@FModule);
+  FModule[SfIniEntries] := PAnsiChar(FIniEntries); { sapi_startup clears it }
   if FApi.ModuleStartup(@FModule, nil, 0) <> 0 then
     raise EPhpEmbed.Create('PHP module startup failed');
   CheckVersion; { the version string exists only after startup }
@@ -177,15 +178,11 @@ begin
 end;
 
 procedure TPhpSapiHost.BeginRequest;
-var
-  Frame: TZendFrame;
 begin
   FRunning := FApi.RequestStartup() = 0;
   if not FRunning then
     raise EPhpEmbed.Create('PHP request startup failed');
   zend_bind(FApi, PPointer(Globals + BailoutOffset));
-  zend_first_try(Frame, ApplySettings, @FApi);
-  zend_end_try(Frame);
   { request startup does not reset the status left by the previous script }
   PInteger(Globals + ExitStatusOffset)^ := 0;
   GOutput.Clear;
@@ -235,7 +232,8 @@ begin
   BeginRequest;
 end;
 
-function AcquirePhpHost(const LibraryPath: string): IPhpHost;
+function AcquirePhpHost(const LibraryPath: string;
+  const Settings: RawByteString): IPhpHost;
 var
   Host: TPhpSapiHost;
 begin
@@ -245,9 +243,11 @@ begin
     if not SameFileName(TPhpSapiHost(Result as TObject).FPath,
       ExpandFileName(LibraryPath)) then
       raise EPhpEmbed.Create('Another PHP library is already running');
+    if TPhpSapiHost(Result as TObject).FSettings <> Settings then
+      raise EPhpEmbed.Create('PHP is already running with other settings');
     Exit;
   end;
-  Host := TPhpSapiHost.Create(LibraryPath);
+  Host := TPhpSapiHost.Create(LibraryPath, Settings);
   Result := Host;
   GHost := Pointer(Result);
 end;

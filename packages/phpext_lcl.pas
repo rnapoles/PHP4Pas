@@ -14,7 +14,8 @@ uses
   PhpExt.Process.Launcher, PhpExt.Process.Runtime, PhpExt.Engine.Api, 
   PhpExt.Engine.Bailout, PhpExt.Engine.Host, PhpExt.Engine.Base, 
   PhpExt.Engine.Script, PhpExt.Engine.Source, PhpExt.Engine.Eval, 
-  LazarusPackageIntf;
+  PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.Settings, 
+  PhpExt.Core.Limits, LazarusPackageIntf;
 
 implementation
 

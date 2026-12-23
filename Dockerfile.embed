@@ -7,5 +7,6 @@ WORKDIR /app
 COPY . .
 RUN useradd -m tester && chown -R tester /app
 USER tester
-RUN make test-embed lazarus
+#RUN make test-embed lazarus
+RUN make test-engine test-cli lazarus
 CMD ["sleep", "infinity"]

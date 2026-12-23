@@ -11,8 +11,13 @@ uses
   PhpExt.Core.Arrays in '../src/core/PhpExt.Core.Arrays.pas',
   PhpExt.Core.Signature in '../src/core/PhpExt.Core.Signature.pas',
   PhpExt.Core.Arguments in '../src/core/PhpExt.Core.Arguments.pas',
+  PhpExt.Core.Constants in '../src/core/PhpExt.Core.Constants.pas',
+  PhpExt.Core.IniRegistry in '../src/core/PhpExt.Core.IniRegistry.pas',
+  PhpExt.Core.Settings in '../src/core/PhpExt.Core.Settings.pas',
   PhpExt.Core.Registry in '../src/core/PhpExt.Core.Registry.pas',
   PhpExt.Core.Classes in '../src/core/PhpExt.Core.Classes.pas',
+  PhpExt.Zend.Config in '../src/zend/PhpExt.Zend.Config.pas',
+  PhpExt.Zend.Lifecycle in '../src/zend/PhpExt.Zend.Lifecycle.pas',
   PhpExt.Zend.Objects in '../src/zend/PhpExt.Zend.Objects.pas',
   PhpExt.Zend.Classes in '../src/zend/PhpExt.Zend.Classes.pas',
   Sample.Counter in 'Sample.Counter.pas',
@@ -29,11 +34,14 @@ uses
   Sample.Average in 'Sample.Average.pas',
   Sample.Describe in 'Sample.Describe.pas',
   Sample.Swap in 'Sample.Swap.pas',
+  Sample.Configuration in 'Sample.Configuration.pas',
   Sample.Registration in 'Sample.Registration.pas';
 
 var
   GModule: TPhpModule = nil;
   GClasses: TClassRegistry = nil;
+  GConstants: TConstantRegistry = nil;
+  GSettings: TIniRegistry = nil;
   { PHP dereferences the result of get_module without a nil check. An entry with
     API number 0 makes it report an incompatible module instead of crashing. }
   GRejected: TZendModuleEntry;
@@ -42,6 +50,7 @@ function get_module: PZendModuleEntry; cdecl;
 var
   Api: TZendApi;
   ClassApi: TZendClassApi;
+  ConfigApi: TZendConfigApi;
   Registry: TFunctionRegistry;
 begin
   FillChar(GRejected, SizeOf(GRejected), 0);
@@ -51,7 +60,8 @@ begin
   try
     if GModule = nil then
     begin
-      if not (LoadZendApi(Api) and LoadZendClassApi(ClassApi)) then
+      if not (LoadZendApi(Api) and LoadZendClassApi(ClassApi) and
+        LoadZendConfigApi(ConfigApi)) then
         Exit;
       Registry := TFunctionRegistry.Create;
       try
@@ -65,7 +75,13 @@ begin
       GClasses := TClassRegistry.Create;
       RegisterSampleClasses(GClasses);
       ConfigureMethods(ClassApi, GClasses);
-      AttachClasses(GModule.Entry, ClassApi, GClasses, PhpDispatch);
+      GConstants := TConstantRegistry.Create;
+      DefineSampleConstants(GConstants);
+      GSettings := TIniRegistry.Create('pas_sample');
+      DefineSampleSettings(GSettings);
+      UseSettings(CreateSettingsReader(ConfigApi));
+      AttachLifecycle(GModule.Entry, ConfigApi, GConstants, GSettings,
+        ClassApi, GClasses, PhpDispatch);
     end;
     Result := GModule.Entry;
   except

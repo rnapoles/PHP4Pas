@@ -30,6 +30,10 @@
       <Item><Filename Value="../src/engine/PhpExt.Engine.Script.pas"/><UnitName Value="PhpExt.Engine.Script"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Source.pas"/><UnitName Value="PhpExt.Engine.Source"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Eval.pas"/><UnitName Value="PhpExt.Engine.Eval"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Constants.pas"/><UnitName Value="PhpExt.Core.Constants"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.IniRegistry.pas"/><UnitName Value="PhpExt.Core.IniRegistry"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Settings.pas"/><UnitName Value="PhpExt.Core.Settings"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Limits.pas"/><UnitName Value="PhpExt.Core.Limits"/></Item>
     </Files>
     <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>

@@ -5,10 +5,8 @@ function phprun(string $code, string ...$variables): array
     [, $binary, $library] = $_SERVER['argv'];
     $script = tempnam(sys_get_temp_dir(), 'cli');
     file_put_contents($script, $code);
-    $options = [];
-    while ($variables && str_starts_with($variables[0], '--')) {
-        $options[] = array_shift($variables);
-    }
+    $options = array_values(array_filter($variables, fn ($v) => str_starts_with($v, '--')));
+    $variables = array_values(array_diff($variables, $options));
     $process = proc_open([$binary, ...$options, $library, $script, ...$variables],
         [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     $output = stream_get_contents($pipes[1]);

@@ -28,11 +28,11 @@ type
     LintScript: function(Handle: Pointer): Integer; cdecl;
     EvalString: function(Code: PAnsiChar; RetVal: Pointer; Name: PAnsiChar): Integer; cdecl;
     EvalStringEx: function(Code: PAnsiChar; RetVal: Pointer; Name: PAnsiChar;
-      HandleExceptions: ByteBool): Integer; cdecl;
+      HandleExceptions: Boolean): Integer; cdecl;
     EvalStringL: function(Code: PAnsiChar; Len: NativeUInt; RetVal: Pointer;
       Name: PAnsiChar): Integer; cdecl;
     EvalStringLEx: function(Code: PAnsiChar; Len: NativeUInt; RetVal: Pointer;
-      Name: PAnsiChar; HandleExceptions: ByteBool): Integer; cdecl;
+      Name: PAnsiChar; HandleExceptions: Boolean): Integer; cdecl;
     PtrDtor: procedure(Value: Pointer); cdecl;
     Bailout: procedure(FileName: PAnsiChar; Line: Cardinal); cdecl;
     { C runtime setjmp: __sigsetjmp(buf, 0) or __intrinsic_setjmp(buf, nil) }
