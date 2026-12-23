@@ -12,7 +12,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fisrc
 
-.PHONY: all test test-unit test-integration test-embed lazarus clean
+.PHONY: all test test-unit test-integration test-embed cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -36,18 +36,20 @@ test-embed:
 	$(FPC) $(FLAGS) -gl -Futests/embed -Futests/support -FU$(OUT)/embed -FE$(OUT)/embed tests/embed/run_embed_tests.dpr
 	$(OUT)/embed/run_embed_tests $(PHP_LIB)
 
+# Console sample: TPhpScript without any GUI library.
+cli:
+	@mkdir -p $(OUT)/cli/units
+	$(FPC) $(FLAGS) -FU$(OUT)/cli/units -FE$(OUT)/cli sample/cli/phprun.dpr
+
+test-cli: cli
+	$(PHP) tests/cli/run.php $(OUT)/cli/phprun $(PHP_LIB)
+
 # Builds the component package and demo, then runs the demo headless.
 lazarus:
 	lazbuild --add-package-link packages/phpext_lcl.lpk
 	lazbuild packages/phpext_lcl.lpk
 	lazbuild demo/phpdemo.lpi
 	xvfb-run -a build/lazarus/phpdemo $(PHP_LIB) --selftest
-
-lazarus-cli:
-	lazbuild --add-package-link packages/phpext_lcl.lpk
-	lazbuild packages/phpext_lcl.lpk
-	lazbuild sample/embed/demo1.lpi
-	build/embed/demo1 $(PHP_LIB)
 
 clean:
 	rm -rf build
