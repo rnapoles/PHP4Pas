@@ -10,22 +10,36 @@ uses
   PhpExt.Embed.Contracts;
 
 type
+  { pbAuto: a .dll or .so is embedded, anything else is run as an executable }
+  TPhpBackend = (pbAuto, pbEmbed, pbProcess);
+
   TPhpEngine = class(TComponent)
   private
     FLibraryPath: string;
     FActive: Boolean;
     FStreamedActive: Boolean;
     FRuntime: IPhpRuntime;
+    FBackend: TPhpBackend;
+    FSettings: TStrings;
+    FTimeoutMs: Cardinal;
+    procedure SetSettings(Value: TStrings);
+    function CreateRuntime: IPhpRuntime;
     procedure SetActive(Value: Boolean);
   protected
     procedure Loaded; override;
   public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
     /// Replaces the embedded engine, for example with a test double.
     procedure UseRuntime(const Value: IPhpRuntime);
     property Runtime: IPhpRuntime read FRuntime;
   published
     property LibraryPath: string read FLibraryPath write FLibraryPath;
     property Active: Boolean read FActive write SetActive default False;
+    property Backend: TPhpBackend read FBackend write FBackend default pbAuto;
+    { the next two apply to the process backend }
+    property IniSettings: TStrings read FSettings write SetSettings;
+    property TimeoutMs: Cardinal read FTimeoutMs write FTimeoutMs default 30000;
   end;
 
   TPhpScript = class(TComponent)
@@ -55,10 +69,49 @@ type
     property OnExecuted: TNotifyEvent read FOnExecuted write FOnExecuted;
   end;
 
+function IsSharedLibrary(const Path: string): Boolean;
+
 implementation
 
 uses
-  PhpExt.Embed.Runtime, PhpExt.Embed.Script;
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Embed.Runtime, PhpExt.Embed.Script, PhpExt.Process.Runtime;
+
+function IsSharedLibrary(const Path: string): Boolean;
+var
+  Name: string;
+begin
+  Name := LowerCase(ExtractFileName(Path));
+  Result := (ExtractFileExt(Name) = '.dll') or (ExtractFileExt(Name) = '.so') or
+    (Pos('.so.', Name) > 0);
+end;
+
+constructor TPhpEngine.Create(AOwner: TComponent);
+begin
+  inherited;
+  FSettings := TStringList.Create;
+  FTimeoutMs := DefaultTimeoutMs;
+end;
+
+destructor TPhpEngine.Destroy;
+begin
+  FRuntime := nil;
+  FSettings.Free;
+  inherited;
+end;
+
+procedure TPhpEngine.SetSettings(Value: TStrings);
+begin
+  FSettings.Assign(Value);
+end;
+
+function TPhpEngine.CreateRuntime: IPhpRuntime;
+begin
+  if (FBackend = pbEmbed) or ((FBackend = pbAuto) and IsSharedLibrary(FLibraryPath)) then
+    Result := TEmbeddedPhp.Create(FLibraryPath)
+  else
+    Result := TPhpProcessRuntime.Create(FLibraryPath, FSettings, FTimeoutMs);
+end;
 
 procedure TPhpEngine.SetActive(Value: Boolean);
 begin
@@ -72,7 +125,7 @@ begin
   { The IDE must never start PHP inside its own process }
   if not (csDesigning in ComponentState) then
     if Value then
-      FRuntime := TEmbeddedPhp.Create(FLibraryPath)
+      FRuntime := CreateRuntime
     else
       FRuntime := nil;
   FActive := Value;

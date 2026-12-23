@@ -2,6 +2,7 @@
 FPC        ?= fpc
 PHP        ?= php
 PHP_CONFIG ?= php-config
+PHP_BIN    := $(shell $(PHP) -r 'echo PHP_BINARY;')
 
 PHP_VERNUM := $(shell $(PHP_CONFIG) --vernum)
 PHP_DEF    := PHP$(shell echo $(PHP_VERNUM) | awk '{printf "%d%d", $$1/10000, ($$1/100)%100}')
@@ -12,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fisrc
 
-.PHONY: all test test-unit test-integration test-embed cli test-cli lazarus clean
+.PHONY: all test test-process test-unit test-integration test-embed cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -28,7 +29,14 @@ test-unit:
 test-integration: $(EXT)
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration
+test: test-unit test-integration test-process
+
+# Process backend: needs only the php executable.
+test-process: cli
+	@mkdir -p $(OUT)/process
+	$(FPC) $(FLAGS) -gl -Futests/process -Futests/support -FU$(OUT)/process -FE$(OUT)/process tests/process/run_process_tests.dpr
+	$(OUT)/process/run_process_tests $(PHP_BIN)
+	$(PHP) tests/cli/run.php $(OUT)/cli/phprun $(PHP_BIN)
 
 # Needs the embed SAPI (Ubuntu: libphp-embed).
 test-embed:

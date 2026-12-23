@@ -6,6 +6,8 @@ requires
   rtl;
 
 contains
+  PhpExt.Process.Runtime in '..\src\embed\PhpExt.Process.Runtime.pas',
+  PhpExt.Process.Launcher in '..\src\embed\PhpExt.Process.Launcher.pas',
   PhpExt.Core.Signature in '..\src\core\PhpExt.Core.Signature.pas',
   PhpExt.Core.Arrays in '..\src\core\PhpExt.Core.Arrays.pas',
   PhpExt.Core.Registry in '..\src  PhpExt.Embed.Contracts in '..\srcmbed\PhpExt.Embed.Contracts.pas',

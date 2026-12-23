@@ -5,6 +5,8 @@ program run_unit_tests;
 
 uses
   TestKit,
+  ArgumentQuotingTests in 'ArgumentQuotingTests.pas',
+  BackendSelectionTests in 'BackendSelectionTests.pas',
   ArrayKeyTests in 'ArrayKeyTests.pas',
   SignatureTests in 'SignatureTests.pas',
   ArgumentBindingTests in 'ArgumentBindingTests.pas',

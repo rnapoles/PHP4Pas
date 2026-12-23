@@ -23,6 +23,8 @@
       <Item><Filename Value="../src/core/PhpExt.Core.Types.pas"/><UnitName Value="PhpExt.Core.Types"/></Item>
       <Item><Filename Value="../src/core/PhpExt.Core.Arrays.pas"/><UnitName Value="PhpExt.Core.Arrays"/></Item>
       <Item><Filename Value="../src/core/PhpExt.Core.Signature.pas"/><UnitName Value="PhpExt.Core.Signature"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Process.Launcher.pas"/><UnitName Value="PhpExt.Process.Launcher"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Process.Runtime.pas"/><UnitName Value="PhpExt.Process.Runtime"/></Item>
     </Files>
     <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>

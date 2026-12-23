@@ -11,8 +11,11 @@ ZTS_DEF = -DPHPZTS
 
 DCC   = dcc64
 PHP   = php
+!ifndef PHP_BIN
+PHP_BIN = C:\php\php.exe
+!endif
 OUT   = build\win64-delphi
-FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;tests\embed;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
+FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;tests\embed;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
 
 all: dirs
 	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
@@ -28,7 +31,12 @@ test-unit: dirs
 test-integration: all
 	$(PHP) tests\integration\run.php $(OUT)\php_pas_sample.dll
 
-test: test-unit test-integration
+test: test-unit test-integration test-process
+
+test-process: cli
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\process\run_process_tests.dpr
+	$(OUT)\run_process_tests.exe $(PHP_BIN)
+	$(PHP) tests\cli\run.php $(OUT)\phprun.exe $(PHP_BIN)
 
 # PHP_LIB must be a shared embed build (php8embed.dll).
 test-embed: dirs

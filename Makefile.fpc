@@ -5,6 +5,7 @@ FPC     ?= fpc
 PHP     ?= php
 PHP_DEF ?= PHP83
 ZTS     ?= 0
+PHP_BIN ?= $(shell $(PHP) -r "echo PHP_BINARY;")
 
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
 OUT     := build/win64-fpc
@@ -27,7 +28,13 @@ test-unit: dirs
 test-integration: all
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration
+test: test-unit test-integration test-process
+
+# Process backend: needs only php.exe.
+test-process: cli
+	$(FPC) $(FLAGS) -Futests/process -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/process/run_process_tests.dpr
+	build\win64-fpc\tests\run_process_tests.exe "$(PHP_BIN)"
+	$(PHP) tests/cli/run.php $(OUT)/phprun.exe "$(PHP_BIN)"
 
 # PHP_LIB must be a shared embed build (php8embed.dll).
 test-embed: dirs

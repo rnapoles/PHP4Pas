@@ -57,7 +57,9 @@ begin
   Result := dlsym(GLibrary, PAnsiChar(Name));
 {$ENDIF}
   if Result = nil then
-    raise EPhpEmbed.CreateFmt('PHP library lacks symbol %s', [string(Name)]);
+    raise EPhpEmbed.CreateFmt('PHP library lacks symbol %s. Official Windows ' +
+      'builds do not export the embed SAPI: use the path to php.exe instead',
+      [string(Name)]);
 end;
 
 procedure LoadEmbedApi(const LibraryPath: string; out Api: TEmbedApi);

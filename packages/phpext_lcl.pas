@@ -11,7 +11,8 @@ uses
   PhpExt.Core.Registry, PhpExt.Embed.Contracts, PhpExt.Embed.TempFile, 
   PhpExt.Embed.Loader, PhpExt.Embed.Script, PhpExt.Embed.Runtime, 
   PhpExt.Components, PhpExt.Components.Register, PhpExt.Core.Types, 
-  PhpExt.Core.Arrays, PhpExt.Core.Signature, LazarusPackageIntf;
+  PhpExt.Core.Arrays, PhpExt.Core.Signature, PhpExt.Process.Launcher, 
+  PhpExt.Process.Runtime, LazarusPackageIntf;
 
 implementation
 
