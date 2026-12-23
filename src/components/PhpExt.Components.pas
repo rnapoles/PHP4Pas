@@ -10,8 +10,9 @@ uses
   PhpExt.Embed.Contracts;
 
 type
-  { pbAuto: a .dll or .so is embedded, anything else is run as an executable }
-  TPhpBackend = (pbAuto, pbEmbed, pbProcess);
+  { pbAuto: a .dll or .so is loaded in process (pbScript), anything else is run
+    as an executable. pbScript uses php_execute_*, pbEval zend_eval_*. }
+  TPhpBackend = (pbAuto, pbScript, pbEval, pbProcess);
 
   TPhpEngine = class(TComponent)
   private
@@ -59,6 +60,8 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     procedure Execute;
+    /// Compiles Code without running it; messages are in Output.
+    function CheckSyntax: Boolean;
     property RawOutput: RawByteString read FRawOutput;
     property Output: string read GetOutput;
     property Succeeded: Boolean read FSucceeded;
@@ -75,7 +78,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Embed.Runtime, PhpExt.Embed.Script, PhpExt.Process.Runtime;
+  PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime;
 
 function IsSharedLibrary(const Path: string): Boolean;
 var
@@ -107,8 +110,10 @@ end;
 
 function TPhpEngine.CreateRuntime: IPhpRuntime;
 begin
-  if (FBackend = pbEmbed) or ((FBackend = pbAuto) and IsSharedLibrary(FLibraryPath)) then
-    Result := TEmbeddedPhp.Create(FLibraryPath)
+  if (FBackend = pbScript) or ((FBackend = pbAuto) and IsSharedLibrary(FLibraryPath)) then
+    Result := TPhpScriptEngine.Create(FLibraryPath)
+  else if FBackend = pbEval then
+    Result := TPhpEvalEngine.Create(FLibraryPath)
   else
     Result := TPhpProcessRuntime.Create(FLibraryPath, FSettings, FTimeoutMs);
 end;
@@ -193,6 +198,18 @@ begin
 {$ELSE}
   Result := UTF8ToString(FRawOutput);
 {$ENDIF}
+end;
+
+function TPhpScript.CheckSyntax: Boolean;
+var
+  Outcome: TPhpRunResult;
+begin
+  if (FEngine = nil) or not FEngine.Active then
+    raise EPhpEmbed.Create('An active TPhpEngine is required');
+  Outcome := CheckScript(FEngine.Runtime, UTF8Encode(FCode.Text));
+  FRawOutput := Outcome.Output;
+  FSucceeded := Outcome.Success;
+  Result := Outcome.Success;
 end;
 
 procedure TPhpScript.Execute;

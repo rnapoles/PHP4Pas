@@ -9,10 +9,12 @@ interface
 
 uses
   PhpExt.Core.Registry, PhpExt.Embed.Contracts, PhpExt.Embed.TempFile, 
-  PhpExt.Embed.Loader, PhpExt.Embed.Script, PhpExt.Embed.Runtime, 
-  PhpExt.Components, PhpExt.Components.Register, PhpExt.Core.Types, 
-  PhpExt.Core.Arrays, PhpExt.Core.Signature, PhpExt.Process.Launcher, 
-  PhpExt.Process.Runtime, LazarusPackageIntf;
+  PhpExt.Embed.Script, PhpExt.Components, PhpExt.Components.Register, 
+  PhpExt.Core.Types, PhpExt.Core.Arrays, PhpExt.Core.Signature, 
+  PhpExt.Process.Launcher, PhpExt.Process.Runtime, PhpExt.Engine.Api, 
+  PhpExt.Engine.Bailout, PhpExt.Engine.Host, PhpExt.Engine.Base, 
+  PhpExt.Engine.Script, PhpExt.Engine.Source, PhpExt.Engine.Eval, 
+  LazarusPackageIntf;
 
 implementation
 

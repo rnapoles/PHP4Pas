@@ -1,4 +1,4 @@
-# Embedding and component tests (PHP 8.3 with the embed SAPI).
+# In-process engine and component tests (PHP 8.3, libphp.so).
 FROM ubuntu:24.04
 RUN apt-get update \
  && apt-get install -y --no-install-recommends fpc lazarus libphp-embed php-dev make xvfb xauth \

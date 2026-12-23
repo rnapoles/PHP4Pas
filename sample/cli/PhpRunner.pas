@@ -15,7 +15,7 @@ uses
 {$IFDEF MSWINDOWS}
   {$IFNDEF FPC}Winapi.Windows{$ELSE}Windows{$ENDIF},
 {$ENDIF}
-  PhpExt.Components;
+  PhpExt.Components, CommandLine;
 
 const
   ExitSuccess = 0;
@@ -47,7 +47,31 @@ begin
   {$ENDIF}
 end;
 
-function Execute(const LibraryPath, FileName: string): Integer;
+type
+  TOptions = record
+    First: Integer; { index of the library argument }
+    Backend: TPhpBackend;
+    LintOnly: Boolean;
+  end;
+
+function ParseOptions: TOptions;
+begin
+  Result.First := 1;
+  Result.Backend := pbAuto;
+  Result.LintOnly := False;
+  while Copy(Argument(Result.First), 1, 2) = '--' do
+  begin
+    if Argument(Result.First) = '--eval' then
+      Result.Backend := pbEval
+    else if Argument(Result.First) = '--lint' then
+      Result.LintOnly := True
+    else
+      raise Exception.Create('Unknown option ' + Argument(Result.First));
+    Inc(Result.First);
+  end;
+end;
+
+function Execute(const Options: TOptions): Integer;
 var
   Engine: TPhpEngine;
   Script: TPhpScript;
@@ -56,13 +80,17 @@ begin
   Engine := TPhpEngine.Create(nil);
   try
     Script := TPhpScript.Create(Engine); { freed with the engine }
-    LoadCode(Script, FileName);
-    for I := 3 to ParamCount do
-      Script.Variables.Add(ParamStr(I));
-    Engine.LibraryPath := LibraryPath;
+    LoadCode(Script, Argument(Options.First + 1));
+    for I := Options.First + 2 to ParamCount do
+      Script.Variables.Add(Argument(I));
+    Engine.LibraryPath := Argument(Options.First);
+    Engine.Backend := Options.Backend;
     Engine.Active := True;
     Script.Engine := Engine;
-    Script.Execute;
+    if Options.LintOnly then
+      Script.CheckSyntax
+    else
+      Script.Execute;
     WriteOutput(Script.RawOutput);
     if Script.Succeeded then
       Result := ExitSuccess
@@ -74,14 +102,18 @@ begin
 end;
 
 function RunCommandLine: Integer;
+var
+  Options: TOptions;
 begin
-  if ParamCount < 2 then
-  begin
-    WriteLn(ErrOutput, 'Usage: phprun <php-embed-library> <script.php> [name=value ...]');
-    Exit(ExitHostError);
-  end;
   try
-    Result := Execute(ParamStr(1), ParamStr(2));
+    Options := ParseOptions;
+    if ParamCount < Options.First + 1 then
+    begin
+      WriteLn(ErrOutput, 'Usage: phprun [--eval] [--lint] <php.exe | PHP library> ' +
+        '<script.php> [name=value ...]');
+      Exit(ExitHostError);
+    end;
+    Result := Execute(Options);
   except
     on E: Exception do
     begin

@@ -15,7 +15,7 @@ PHP   = php
 PHP_BIN = C:\php\php.exe
 !endif
 OUT   = build\win64-delphi
-FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;tests\embed;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
+FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;src\engine;tests\engine;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
 
 all: dirs
 	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
@@ -38,10 +38,14 @@ test-process: cli
 	$(OUT)\run_process_tests.exe $(PHP_BIN)
 	$(PHP) tests\cli\run.php $(OUT)\phprun.exe $(PHP_BIN)
 
-# PHP_LIB must be a shared embed build (php8embed.dll).
-test-embed: dirs
-	$(DCC) $(FLAGS) -CC -E$(OUT) tests\embed\run_embed_tests.dpr
-	$(OUT)\run_embed_tests.exe $(PHP_LIB)
+# In-process engines: PHP_LIB is php8ts.dll or php8.dll next to php.exe.
+!ifndef PHP_LIB
+PHP_LIB = C:\php\php8ts.dll
+!endif
+
+test-engine: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\engine\run_engine_tests.dpr
+	$(OUT)\run_engine_tests.exe $(PHP_LIB)
 
 cli: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) sample\cli\phprun.dpr

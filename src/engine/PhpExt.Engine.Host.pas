@@ -1,0 +1,261 @@
+/// The process-wide PHP instance with its own minimal SAPI. PHP 8.1 - 8.4.
+unit PhpExt.Engine.Host;
+
+{$I ../PhpExt.inc}
+
+interface
+
+uses
+  {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
+  PhpExt.Embed.Contracts, PhpExt.Engine.Api, PhpExt.Engine.Bailout;
+
+const
+  MaxOutputBytes = 32 * 1024 * 1024;
+
+type
+  IPhpHost = interface
+    ['{B7C1D9E2-0A41-4C57-8F3B-55D2A6E91C04}']
+    function Api: TZendApi;
+    /// Runs Body then Cleanup in the current request, ends the request and
+    /// starts the next one. Success is False after a bailout or non-zero exit.
+    function Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
+  end;
+
+/// All engines share one host. PHP cannot be restarted once it was released.
+function AcquirePhpHost(const LibraryPath: string): IPhpHost;
+
+implementation
+
+uses
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF};
+
+const
+  { offsets in zend_executor_globals, equal for 8.1 - 8.4, NTS and ZTS }
+  BailoutOffset = 416;
+  ExitStatusOffset = 428;
+  { field indexes (pointer sized) in sapi_module_struct }
+  SfName = 0;
+  SfPrettyName = 1;
+  SfUbWrite = 6;
+  SfFlush = 7;
+  SfSapiError = 10;
+  SfSendHeaders = 12;
+  SfSendHeader = 13;
+  SfReadCookies = 15;
+  SfLogMessage = 17;
+  SapiSlots = 128; { larger than the struct }
+
+type
+  TPhpSapiHost = class(TInterfacedObject, IPhpHost)
+  private
+    FApi: TZendApi;
+    FPath: string;
+    FModule: array[0..SapiSlots - 1] of Pointer;
+    FThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
+    FRunning: Boolean;
+    procedure CheckVersion;
+    procedure Start;
+    procedure BeginRequest;
+    function Globals: PByte;
+    function CurrentThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
+  public
+    constructor Create(const LibraryPath: string);
+    destructor Destroy; override;
+    function Api: TZendApi;
+    function Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
+  end;
+
+var
+  GHost: Pointer = nil; { weak reference to the running host }
+  GStarted: Boolean = False;
+  GOutput: TMemoryStream = nil;
+
+{ ---- SAPI callbacks: nothing may unwind into C ---- }
+
+function WriteCallback(Text: PAnsiChar; Len: NativeUInt): NativeUInt; cdecl;
+var
+  Room: Int64;
+begin
+  Result := Len;
+  try
+    Room := MaxOutputBytes - GOutput.Size;
+    if Int64(Len) < Room then
+      Room := Int64(Len);
+    if Room > 0 then
+      GOutput.WriteBuffer(Text^, Integer(Room));
+  except
+    { the output is truncated }
+  end;
+end;
+
+procedure IgnoreCallback; cdecl;
+begin
+end;
+
+function HeadersSentCallback(Headers: Pointer): Integer; cdecl;
+begin
+  Result := 1; { SAPI_HEADER_SENT_SUCCESSFULLY }
+end;
+
+function NoCookiesCallback: PAnsiChar; cdecl;
+begin
+  Result := nil;
+end;
+
+{ eval keeps these settings independent of the sapi struct layout per version }
+procedure ApplySettings(Data: Pointer);
+begin
+  TZendApi(Data^).EvalString(
+    'ini_set("display_errors","1");ini_set("html_errors","0");' +
+    'ini_set("log_errors","0");' +
+    { eval and lint run while PHP still considers the request starting up }
+    'ini_set("display_startup_errors","1");', nil, 'settings');
+end;
+
+constructor TPhpSapiHost.Create(const LibraryPath: string);
+begin
+  inherited Create;
+  if GStarted then
+    raise EPhpEmbed.Create('PHP can be started only once per process');
+  FPath := ExpandFileName(LibraryPath);
+  LoadZendApi(LibraryPath, FApi);
+  Start;
+end;
+
+procedure TPhpSapiHost.CheckVersion;
+var
+  Text: string;
+begin
+  Text := string(AnsiString(FApi.Version()));
+  { Zend 4.1 - 4.4 is PHP 8.1 - 8.4, the layouts that were measured }
+  if (Pos('Zend Engine v4.1.', Text) + Pos('Zend Engine v4.2.', Text) +
+      Pos('Zend Engine v4.3.', Text) + Pos('Zend Engine v4.4.', Text)) = 0 then
+    raise EPhpEmbed.Create('Only PHP 8.1 to 8.4 is supported');
+end;
+
+procedure TPhpSapiHost.Start;
+begin
+  { Delphi and the LCL may unmask FPU exceptions that PHP does not expect }
+  SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide,
+    exOverflow, exUnderflow, exPrecision]);
+  GStarted := True;
+  FThread := CurrentThread;
+  if Assigned(FApi.TsrmStartup) then
+    FApi.TsrmStartup();
+  if Assigned(FApi.SignalStartup) then
+    FApi.SignalStartup();
+
+  FModule[SfName] := PAnsiChar('phpdelphi');
+  FModule[SfPrettyName] := PAnsiChar('Object Pascal host');
+  FModule[SfUbWrite] := @WriteCallback;
+  FModule[SfFlush] := @IgnoreCallback;
+  FModule[SfSapiError] := @IgnoreCallback;
+  FModule[SfSendHeaders] := @HeadersSentCallback;
+  FModule[SfSendHeader] := @IgnoreCallback;
+  FModule[SfReadCookies] := @NoCookiesCallback;
+  FModule[SfLogMessage] := @IgnoreCallback;
+
+  FApi.SapiStartup(@FModule);
+  if FApi.ModuleStartup(@FModule, nil, 0) <> 0 then
+    raise EPhpEmbed.Create('PHP module startup failed');
+  CheckVersion; { the version string exists only after startup }
+  BeginRequest;
+end;
+
+function TPhpSapiHost.Globals: PByte;
+begin
+  if Assigned(FApi.TsrmGetCache) then
+    Result := PByte(FApi.TsrmGetCache()) + FApi.ExecutorGlobalsOffset^
+  else
+    Result := FApi.ExecutorGlobals;
+end;
+
+function TPhpSapiHost.CurrentThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
+begin
+  Result := {$IFDEF FPC}GetCurrentThreadId{$ELSE}TThread.CurrentThread.ThreadID{$ENDIF};
+end;
+
+procedure TPhpSapiHost.BeginRequest;
+var
+  Frame: TZendFrame;
+begin
+  FRunning := FApi.RequestStartup() = 0;
+  if not FRunning then
+    raise EPhpEmbed.Create('PHP request startup failed');
+  zend_bind(FApi, PPointer(Globals + BailoutOffset));
+  zend_first_try(Frame, ApplySettings, @FApi);
+  zend_end_try(Frame);
+  { request startup does not reset the status left by the previous script }
+  PInteger(Globals + ExitStatusOffset)^ := 0;
+  GOutput.Clear;
+end;
+
+destructor TPhpSapiHost.Destroy;
+begin
+  if GHost = Pointer(IPhpHost(Self)) then
+    GHost := nil;
+  if FRunning then
+  begin
+    FApi.RequestShutdown(nil);
+    FApi.ModuleShutdown;
+    FApi.SapiShutdown;
+    if Assigned(FApi.TsrmShutdown) then
+      FApi.TsrmShutdown;
+  end;
+  inherited;
+end;
+
+function TPhpSapiHost.Api: TZendApi;
+begin
+  Result := FApi;
+end;
+
+function TPhpSapiHost.Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
+var
+  Frame: TZendFrame;
+begin
+  if CurrentThread <> FThread then
+    raise EPhpEmbed.Create('PHP must be used from the thread that started it');
+  if not FRunning then
+    raise EPhpEmbed.Create('PHP is not running');
+  GOutput.Clear;
+  Result.Success := zend_first_try(Frame, Body, Data);
+  zend_end_try(Frame);
+  Result.Success := Result.Success and (PInteger(Globals + ExitStatusOffset)^ = 0);
+  if Assigned(Cleanup) then
+  begin
+    zend_first_try(Frame, Cleanup, Data);
+    zend_end_try(Frame);
+  end;
+  FApi.RequestShutdown(nil); { flushes buffers and runs destructors }
+  SetLength(Result.Output, Integer(GOutput.Size));
+  if GOutput.Size > 0 then
+    Move(GOutput.Memory^, Result.Output[1], Integer(GOutput.Size));
+  BeginRequest;
+end;
+
+function AcquirePhpHost(const LibraryPath: string): IPhpHost;
+var
+  Host: TPhpSapiHost;
+begin
+  if GHost <> nil then
+  begin
+    Result := IPhpHost(GHost);
+    if not SameFileName(TPhpSapiHost(Result as TObject).FPath,
+      ExpandFileName(LibraryPath)) then
+      raise EPhpEmbed.Create('Another PHP library is already running');
+    Exit;
+  end;
+  Host := TPhpSapiHost.Create(LibraryPath);
+  Result := Host;
+  GHost := Pointer(Result);
+end;
+
+initialization
+  GOutput := TMemoryStream.Create;
+
+finalization
+  GOutput.Free;
+
+end.

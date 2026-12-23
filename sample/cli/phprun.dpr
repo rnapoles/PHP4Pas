@@ -1,7 +1,7 @@
 program phprun;
 
 { Console host built on TPhpEngine and TPhpScript. No GUI is used.
-  Usage: phprun <php.exe | php embed library> <script.php> [name=value ...]
+  Usage: phprun [--eval] [--lint] <php.exe | PHP library> <script.php> [name=value ...]
   Exit code: 0 success, 1 script failed, 2 usage or host error. }
 
 {$I ../../src/PhpExt.inc}

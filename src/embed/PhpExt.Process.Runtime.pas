@@ -20,11 +20,13 @@ type
     FExecutable: string;
     FTimeoutMs: Cardinal;
     FSettings: array of string;
+    function Invoke(const Mode, FileName: string): TPhpRunResult;
   public
     /// Settings holds name=value php.ini lines; nil means none.
     constructor Create(const Executable: string; Settings: TStrings = nil;
       TimeoutMs: Cardinal = DefaultTimeoutMs);
     function RunFile(const FileName: string): TPhpRunResult;
+    function CheckSyntax(const FileName: string): TPhpRunResult;
   end;
 
 implementation
@@ -56,6 +58,16 @@ begin
 end;
 
 function TPhpProcessRuntime.RunFile(const FileName: string): TPhpRunResult;
+begin
+  Result := Invoke('-f', FileName);
+end;
+
+function TPhpProcessRuntime.CheckSyntax(const FileName: string): TPhpRunResult;
+begin
+  Result := Invoke('-l', FileName);
+end;
+
+function TPhpProcessRuntime.Invoke(const Mode, FileName: string): TPhpRunResult;
 var
   Args: array of string;
   Outcome: TProcessOutcome;
@@ -78,7 +90,7 @@ begin
     Add('-d');
     Add(FSettings[I]);
   end;
-  Add('-f');
+  Add(Mode);
   Add(FileName);
   Outcome := RunProcess(FExecutable, Args, FTimeoutMs, MaxProcessOutput);
   Result.Output := Outcome.Output;

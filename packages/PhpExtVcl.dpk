@@ -6,14 +6,19 @@ requires
   rtl;
 
 contains
+  PhpExt.Engine.Api in '..\src\engine\PhpExt.Engine.Api.pas',
+  PhpExt.Engine.Bailout in '..\src\engine\PhpExt.Engine.Bailout.pas',
+  PhpExt.Engine.Host in '..\src\engine\PhpExt.Engine.Host.pas',
+  PhpExt.Engine.Base in '..\src\engine\PhpExt.Engine.Base.pas',
+  PhpExt.Engine.Script in '..\src\engine\PhpExt.Engine.Script.pas',
+  PhpExt.Engine.Source in '..\src\engine\PhpExt.Engine.Source.pas',
+  PhpExt.Engine.Eval in '..\src\engine\PhpExt.Engine.Eval.pas',
   PhpExt.Process.Runtime in '..\src\embed\PhpExt.Process.Runtime.pas',
   PhpExt.Process.Launcher in '..\src\embed\PhpExt.Process.Launcher.pas',
   PhpExt.Core.Signature in '..\src\core\PhpExt.Core.Signature.pas',
   PhpExt.Core.Arrays in '..\src\core\PhpExt.Core.Arrays.pas',
   PhpExt.Core.Registry in '..\src  PhpExt.Embed.Contracts in '..\srcmbed\PhpExt.Embed.Contracts.pas',
   PhpExt.Embed.TempFile in '..\srcmbed\PhpExt.Embed.TempFile.pas',
-  PhpExt.Embed.Loader in '..\srcmbed\PhpExt.Embed.Loader.pas',
   PhpExt.Embed.Script in '..\srcmbed\PhpExt.Embed.Script.pas',
-  PhpExt.Embed.Runtime in '..\srcmbed\PhpExt.Embed.Runtime.pas',
   PhpExt.Components in '..\src  PhpExt.Components.Register in '..\src  PhpExt.Core.Types in '..\src
 end.

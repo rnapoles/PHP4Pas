@@ -21,7 +21,7 @@ jobs:
       - run: make test
 
   linux-embed:
-    name: Embedding and LCL components
+    name: In-process engines and LCL components
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +51,11 @@ jobs:
           $def = 'PHP' + ('${{ matrix.php }}' -replace '\.', '')
           $zts = if ('${{ matrix.ts }}' -eq 'ts') { 1 } else { 0 }
           mingw32-make -f Makefile.fpc test "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts"
+          if ('${{ matrix.php }}' -ne '8.0') {
+            $dll = if ($zts) { 'php8ts.dll' } else { 'php8.dll' }
+            $lib = Join-Path (Split-Path (Get-Command php).Source) $dll
+            mingw32-make -f Makefile.fpc test-engine "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
+          }
 
   # Delphi is licensed: needs your own runner labelled "delphi" with dcc64,
   # make (from RAD Studio) and PHP on PATH. Enable with the repository

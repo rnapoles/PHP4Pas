@@ -10,7 +10,7 @@ PHP_BIN ?= $(shell $(PHP) -r "echo PHP_BINARY;")
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
 OUT     := build/win64-fpc
 EXT     := $(OUT)/php_pas_sample.dll
-FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fisrc
+FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
 
 .PHONY: all dirs test test-unit test-integration clean
 
@@ -36,10 +36,12 @@ test-process: cli
 	build\win64-fpc\tests\run_process_tests.exe "$(PHP_BIN)"
 	$(PHP) tests/cli/run.php $(OUT)/phprun.exe "$(PHP_BIN)"
 
-# PHP_LIB must be a shared embed build (php8embed.dll).
-test-embed: dirs
-	$(FPC) $(FLAGS) -Futests/embed -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/embed/run_embed_tests.dpr
-	build\win64-fpc\tests\run_embed_tests.exe $(PHP_LIB)
+# In-process engines: PHP_LIB is php8ts.dll or php8.dll next to php.exe.
+PHP_LIB ?= C:\php\php8ts.dll
+
+test-engine: dirs
+	$(FPC) $(FLAGS) -Futests/engine -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/engine/run_engine_tests.dpr
+	build\win64-fpc\tests\run_engine_tests.exe "$(PHP_LIB)"
 
 cli: dirs
 	$(FPC) $(FLAGS) -FU$(OUT)/units -FE$(OUT) sample/cli/phprun.dpr

@@ -11,9 +11,9 @@ ZTS_DEF    := $(shell $(PHP) -r 'echo PHP_ZTS ? "-dPHPZTS" : "";')
 OUT   := build/linux
 EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
-FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fisrc
+FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
 
-.PHONY: all test test-process test-unit test-integration test-embed cli test-cli lazarus clean
+.PHONY: all test test-process test-unit test-integration test-engine cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -38,11 +38,11 @@ test-process: cli
 	$(OUT)/process/run_process_tests $(PHP_BIN)
 	$(PHP) tests/cli/run.php $(OUT)/cli/phprun $(PHP_BIN)
 
-# Needs the embed SAPI (Ubuntu: libphp-embed).
-test-embed:
-	@mkdir -p $(OUT)/embed
-	$(FPC) $(FLAGS) -gl -Futests/embed -Futests/support -FU$(OUT)/embed -FE$(OUT)/embed tests/embed/run_embed_tests.dpr
-	$(OUT)/embed/run_embed_tests $(PHP_LIB)
+# In-process engines: needs libphp.so (Ubuntu: libphp-embed provides it).
+test-engine:
+	@mkdir -p $(OUT)/engine
+	$(FPC) $(FLAGS) -gl -Futests/engine -Futests/support -FU$(OUT)/engine -FE$(OUT)/engine tests/engine/run_engine_tests.dpr
+	$(OUT)/engine/run_engine_tests $(PHP_LIB)
 
 # Console sample: TPhpScript without any GUI library.
 cli:

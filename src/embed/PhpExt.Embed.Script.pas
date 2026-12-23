@@ -22,6 +22,9 @@ function BuildBootstrap(Variables: TStrings; const UserFile: string): RawByteStr
 function RunScript(const Runtime: IPhpRuntime; const Code: RawByteString;
   Variables: TStrings): TPhpRunResult;
 
+/// Syntax check of a complete PHP script; nothing is executed.
+function CheckScript(const Runtime: IPhpRuntime; const Code: RawByteString): TPhpRunResult;
+
 implementation
 
 uses
@@ -99,6 +102,22 @@ begin
     DeleteFile(UserFile);
     if BootFile <> '' then
       DeleteFile(BootFile);
+  end;
+end;
+
+function CheckScript(const Runtime: IPhpRuntime; const Code: RawByteString): TPhpRunResult;
+var
+  FileName: string;
+begin
+  if Runtime = nil then
+    raise EPhpEmbed.Create('No PHP runtime');
+  if Length(Code) > MaxScriptBytes then
+    raise EPhpEmbed.Create('Script is too large');
+  FileName := CreatePrivateFile(Code);
+  try
+    Result := Runtime.CheckSyntax(FileName);
+  finally
+    DeleteFile(FileName);
   end;
 end;
 
