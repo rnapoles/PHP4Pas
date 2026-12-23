@@ -34,6 +34,8 @@
       <Item><Filename Value="../src/core/PhpExt.Core.IniRegistry.pas"/><UnitName Value="PhpExt.Core.IniRegistry"/></Item>
       <Item><Filename Value="../src/core/PhpExt.Core.Settings.pas"/><UnitName Value="PhpExt.Core.Settings"/></Item>
       <Item><Filename Value="../src/core/PhpExt.Core.Limits.pas"/><UnitName Value="PhpExt.Core.Limits"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Errors.pas"/><UnitName Value="PhpExt.Embed.Errors"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Collector.pas"/><UnitName Value="PhpExt.Embed.Collector"/></Item>
     </Files>
     <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>

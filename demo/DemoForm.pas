@@ -10,7 +10,7 @@ uses
   {$IFNDEF FPC}Vcl.Forms{$ELSE}Forms{$ENDIF},
   {$IFNDEF FPC}Vcl.Controls{$ELSE}Controls{$ENDIF},
   {$IFNDEF FPC}Vcl.StdCtrls{$ELSE}StdCtrls{$ENDIF},
-  PhpExt.Components;
+  PhpExt.Components, PhpExt.Embed.Errors;
 
 type
   TDemoForm = class(TForm)
@@ -62,11 +62,15 @@ begin
 end;
 
 function TDemoForm.Run: string;
+var
+  Error: TPhpError;
 begin
   FScript.Code.Assign(FCode.Lines);
   FScript.Execute;
   Result := FScript.Output;
   FOutput.Text := Result;
+  for Error in FScript.Errors do
+    FOutput.Lines.Add(FormatPhpError(Error));
 end;
 
 procedure TDemoForm.RunClick(Sender: TObject);

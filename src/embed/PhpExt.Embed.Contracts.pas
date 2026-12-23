@@ -5,14 +5,19 @@ unit PhpExt.Embed.Contracts;
 interface
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Embed.Errors;
 
 type
   EPhpEmbed = class(Exception);
 
   TPhpRunResult = record
     Success: Boolean;          { False after a fatal error or uncaught exception }
-    Output: RawByteString;     { everything PHP printed, error messages included }
+    Output: RawByteString;     { what the script printed }
+    Errors: TPhpErrors;
+    { False when the script's limits disable the functions the collector needs;
+      PHP then prints its messages into Output }
+    ErrorsCollected: Boolean;
   end;
 
   IPhpRuntime = interface

@@ -33,7 +33,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Process.Launcher;
+  PhpExt.Process.Launcher, PhpExt.Embed.Errors;
 
 constructor TPhpProcessRuntime.Create(const Executable: string;
   Settings: TStrings; TimeoutMs: Cardinal);
@@ -95,8 +95,11 @@ begin
   Outcome := RunProcess(FExecutable, Args, FTimeoutMs, MaxProcessOutput);
   Result.Output := Outcome.Output;
   Result.Success := (Outcome.ExitCode = 0) and not Outcome.TimedOut;
+  Result.Errors := nil;
+  Result.ErrorsCollected := False;
   if Outcome.TimedOut then
-    Result.Output := Result.Output + #10'PHP script timed out'#10;
+    AddPhpError(Result.Errors, NewPhpError(pekFatal, 'Timeout',
+      'PHP script timed out', 'script.php', 0));
 end;
 
 end.

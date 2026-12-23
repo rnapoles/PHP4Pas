@@ -217,6 +217,8 @@ begin
   if not FRunning then
     raise EPhpEmbed.Create('PHP is not running');
   GOutput.Clear;
+  Result.Errors := nil;
+  Result.ErrorsCollected := False;
   Result.Success := zend_first_try(Frame, Body, Data);
   zend_end_try(Frame);
   Result.Success := Result.Success and (PInteger(Globals + ExitStatusOffset)^ = 0);

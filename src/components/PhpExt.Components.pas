@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Core.Limits;
+  PhpExt.Embed.Contracts, PhpExt.Embed.Errors, PhpExt.Core.Limits;
 
 type
   { pbAuto: a .dll or .so is loaded in process (pbScript), anything else is run
@@ -61,6 +61,7 @@ type
     FEngine: TPhpEngine;
     FCode, FVariables: TStrings;
     FRawOutput: RawByteString;
+    FErrors: TPhpErrors;
     FSucceeded: Boolean;
     FOnExecuted: TNotifyEvent;
     procedure SetEngine(Value: TPhpEngine);
@@ -78,6 +79,8 @@ type
     property RawOutput: RawByteString read FRawOutput;
     property Output: string read GetOutput;
     property Succeeded: Boolean read FSucceeded;
+    /// Of the last Execute or CheckSyntax, in the order they occurred.
+    property Errors: TPhpErrors read FErrors;
   published
     property Engine: TPhpEngine read FEngine write SetEngine;
     property Code: TStrings read FCode write SetCode;
@@ -269,6 +272,7 @@ begin
     raise EPhpEmbed.Create('An active TPhpEngine is required');
   Outcome := CheckScript(FEngine.Runtime, UTF8Encode(FCode.Text));
   FRawOutput := Outcome.Output;
+  FErrors := Outcome.Errors;
   FSucceeded := Outcome.Success;
   Result := Outcome.Success;
 end;
@@ -281,6 +285,7 @@ begin
     raise EPhpEmbed.Create('An active TPhpEngine is required');
   Outcome := RunScript(FEngine.Runtime, UTF8Encode(FCode.Text), FVariables);
   FRawOutput := Outcome.Output;
+  FErrors := Outcome.Errors;
   FSucceeded := Outcome.Success;
   if Assigned(FOnExecuted) then
     FOnExecuted(Self);

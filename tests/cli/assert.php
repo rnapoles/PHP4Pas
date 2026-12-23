@@ -10,7 +10,7 @@ function phprun(string $code, string ...$variables): array
     $process = proc_open([$binary, ...$options, $library, $script, ...$variables],
         [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     $output = stream_get_contents($pipes[1]);
-    stream_get_contents($pipes[2]);
+    $GLOBALS['errors'] = stream_get_contents($pipes[2]);
     $status = proc_close($process);
     unlink($script);
     return [$status, $output];

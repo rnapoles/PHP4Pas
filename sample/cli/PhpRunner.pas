@@ -15,7 +15,7 @@ uses
 {$IFDEF MSWINDOWS}
   {$IFNDEF FPC}Winapi.Windows{$ELSE}Windows{$ENDIF},
 {$ENDIF}
-  PhpExt.Components, PhpExt.Core.Limits, CommandLine;
+  PhpExt.Components, PhpExt.Core.Limits, PhpExt.Embed.Errors, CommandLine;
 
 const
   ExitSuccess = 0;
@@ -36,6 +36,14 @@ begin
   finally
     Stream.Free;
   end;
+end;
+
+procedure WriteErrors(const Errors: TPhpErrors);
+var
+  Error: TPhpError;
+begin
+  for Error in Errors do
+    WriteLn(ErrOutput, FormatPhpError(Error));
 end;
 
 procedure LoadCode(Script: TPhpScript; const FileName: string);
@@ -136,19 +144,12 @@ begin
     ApplyLimits(Engine, Options.Limits);
     Engine.Active := True;
     Script.Engine := Engine;
-
-    {
-    if Assigned(Engine.Runtime) then
-      WriteLn((Engine.Runtime as TObject).ClassName)
-    else
-      WriteLn('Engine.Runtime is nil');
-    }
-
     if Options.LintOnly then
       Script.CheckSyntax
     else
       Script.Execute;
     WriteOutput(Script.RawOutput);
+    WriteErrors(Script.Errors);
     if Script.Succeeded then
       Result := ExitSuccess
     else

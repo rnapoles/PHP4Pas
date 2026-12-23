@@ -7,7 +7,7 @@ interface
 implementation
 
 uses
-  TestKit, EngineFixture, PhpExt.Embed.Contracts;
+  TestKit, EngineFixture, PhpExt.Embed.Contracts, PhpExt.Embed.Errors;
 
 procedure Expect(const Code, Message: RawByteString);
 var I: Integer; R: TPhpRunResult;
@@ -16,7 +16,11 @@ begin
   begin
     R := Run(Runtimes[I], Code);
     Check(not R.Success, 'must fail: ' + string(Code));
-    Check(Pos(Message, R.Output) > 0, 'missing message: ' + string(R.Output));
+    Check(HasFailure(R.Errors), 'no structured error');
+    Check(Pos(string(Message), R.Errors[0].Message) > 0,
+      'unexpected message: ' + R.Errors[0].Message);
+    Check((R.Errors[0].FileName = 'script.php') and (R.Errors[0].Line = 1), 'location');
+    Check(R.Output = '', 'error text in output: ' + string(R.Output));
     R := Run(Runtimes[I], '<?php echo "ok";');
     Check(R.Success and (R.Output = 'ok'), 'engine did not recover');
   end;

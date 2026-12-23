@@ -5,6 +5,7 @@ program run_unit_tests;
 
 uses
   TestKit,
+  ErrorReportTests in 'ErrorReportTests.pas',
   LimitSettingsTests in 'LimitSettingsTests.pas',
   QuantityTests in 'QuantityTests.pas',
   IniRegistryTests in 'IniRegistryTests.pas',

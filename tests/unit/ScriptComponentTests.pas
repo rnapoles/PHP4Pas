@@ -18,12 +18,14 @@ type
 function TFakeRuntime.RunFile(const FileName: string): TPhpRunResult;
 begin
   Result.Success := True;
+  Result.Errors := nil;
   Result.Output := 'done';
 end;
 
 function TFakeRuntime.CheckSyntax(const FileName: string): TPhpRunResult;
 begin
   Result.Success := False;
+  Result.Errors := nil;
   Result.Output := 'syntax';
 end;
 

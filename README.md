@@ -225,3 +225,22 @@ makefiles run `tools/pepatch.dpr` after the build to copy the version from
     mingw32-make -f Makefile-mingw32.delphi test    (detects PHP_DEF and ZTS)
     mingw32-make -f Makefile.fpc test               (detects PHP_DEF and ZTS)
     make -f Makefile.delphi -DPHP_DEF=PHP84 -DZTS -DPHP_LIB=C:\php\php8ts.dll test
+
+## Script errors
+
+`TPhpScript.Errors` (and `TPhpRunResult.Errors`) lists what went wrong, apart
+from `Output`:
+
+    Script.Execute;
+    for Error in Script.Errors do      // PhpExt.Embed.Errors
+      Log(Error.Kind, Error.TypeName, Error.Message, Error.FileName, Error.Line);
+
+- Kinds: warning, notice, deprecation, exception, parse, fatal. The last three
+  make `Succeeded` False. The script you supplied is reported as `script.php`.
+- `@` and `error_reporting` are respected. At most 200 errors are kept.
+- `phprun` writes errors to stderr.
+- A script that installs its own error handler takes those errors over.
+- If `DisabledFunctions` removes a function the collector needs, or memory is
+  too low to start it, `ErrorsCollected` is False and messages stay in `Output`.
+- The report passes through a private temporary file that the script itself
+  could modify. Do not treat it as trustworthy for untrusted code.

@@ -21,6 +21,8 @@ contains
   PhpExt.Core.Arrays in '..\src\core\PhpExt.Core.Arrays.pas',
   PhpExt.Core.Registry in '..\src  PhpExt.Embed.Contracts in '..\srcmbed\PhpExt.Embed.Contracts.pas',
   PhpExt.Embed.TempFile in '..\srcmbed\PhpExt.Embed.TempFile.pas',
+  PhpExt.Embed.Errors in '..\src\embed\PhpExt.Embed.Errors.pas',
+  PhpExt.Embed.Collector in '..\src\embed\PhpExt.Embed.Collector.pas',
   PhpExt.Embed.Script in '..\srcmbed\PhpExt.Embed.Script.pas',
   PhpExt.Components in '..\src  PhpExt.Components.Register in '..\src  PhpExt.Core.Types in '..\src
 end.

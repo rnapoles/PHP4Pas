@@ -16,7 +16,9 @@ const
 function IsValidVariableName(const Name: string): Boolean;
 
 /// Variables holds name=value lines. UserFile is the script to require.
-function BuildBootstrap(Variables: TStrings; const UserFile: string): RawByteString;
+/// Errors are collected when ReportFile is given.
+function BuildBootstrap(Variables: TStrings; const UserFile: string;
+  const ReportFile: string = ''): RawByteString;
 
 /// Code is a complete PHP script, including its opening tag.
 function RunScript(const Runtime: IPhpRuntime; const Code: RawByteString;
@@ -30,7 +32,11 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.NetEncoding{$ELSE}base64{$ENDIF},
-  PhpExt.Core.Signature, PhpExt.Embed.TempFile;
+  PhpExt.Core.Signature, PhpExt.Embed.TempFile, PhpExt.Embed.Errors,
+  PhpExt.Embed.Collector;
+
+const
+  MaxReportBytes = 4 * 1024 * 1024;
 
 function EncodeBase64(const Value: RawByteString): RawByteString;
 {$IFDEF FPC}
@@ -62,7 +68,8 @@ begin
     (Name[1] <> '_') and (Name <> 'this') and (Name <> 'GLOBALS');
 end;
 
-function BuildBootstrap(Variables: TStrings; const UserFile: string): RawByteString;
+function BuildBootstrap(Variables: TStrings; const UserFile: string;
+  const ReportFile: string): RawByteString;
 var
   I, Split: Integer;
   Line, Name: string;
@@ -81,27 +88,65 @@ begin
       Result := Result + '$' + RawByteString(AnsiString(Name)) + ' = ' +
         Literal(Copy(Line, Split + 1, MaxInt)) + ';' + #10;
     end;
-  Result := Result + 'require ' + Literal(UserFile) + ';' + #10;
+  if ReportFile = '' then
+    Result := Result + 'require ' + Literal(UserFile) + ';' + #10
+  else
+    Result := Result + CollectorCode(Literal(ReportFile), Literal(UserFile));
+end;
+
+function ReadReport(const FileName: string): RawByteString;
+var
+  Stream: TFileStream;
+  Size: Int64;
+begin
+  Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+  try
+    Size := Stream.Size;
+    if Size > MaxReportBytes then
+      Size := MaxReportBytes;
+    SetLength(Result, Integer(Size));
+    if Size > 0 then
+      Stream.ReadBuffer(Result[1], Integer(Size));
+  finally
+    Stream.Free;
+  end;
+end;
+
+procedure Remove(const FileName: string);
+begin
+  if FileName <> '' then
+    DeleteFile(FileName);
 end;
 
 function RunScript(const Runtime: IPhpRuntime; const Code: RawByteString;
   Variables: TStrings): TPhpRunResult;
 var
-  UserFile, BootFile: string;
+  UserFile, ReportFile, BootFile: string;
+  Collected: TPhpErrors;
+  Error: TPhpError;
 begin
   if Runtime = nil then
     raise EPhpEmbed.Create('No PHP runtime');
   if Length(Code) > MaxScriptBytes then
     raise EPhpEmbed.Create('Script is too large');
+  ReportFile := '';
   BootFile := '';
   UserFile := CreatePrivateFile(Code);
   try
-    BootFile := CreatePrivateFile(BuildBootstrap(Variables, UserFile));
+    ReportFile := CreatePrivateFile('');
+    BootFile := CreatePrivateFile(BuildBootstrap(Variables, UserFile, ReportFile));
     Result := Runtime.RunFile(BootFile);
+    Collected := nil;
+    Result.ErrorsCollected := ParseErrorReport(ReadReport(ReportFile), Collected);
+    { what the runtime reported, such as a timeout, happened last }
+    for Error in Result.Errors do
+      AddPhpError(Collected, Error);
+    Result.Errors := Collected;
+    Result.Success := Result.Success and not HasFailure(Result.Errors);
   finally
-    DeleteFile(UserFile);
-    if BootFile <> '' then
-      DeleteFile(BootFile);
+    Remove(UserFile);
+    Remove(ReportFile);
+    Remove(BootFile);
   end;
 end;
 
@@ -116,6 +161,11 @@ begin
   FileName := CreatePrivateFile(Code);
   try
     Result := Runtime.CheckSyntax(FileName);
+    Result.ErrorsCollected := not Result.Success and
+      ParseLintOutput(Result.Output, Result.Errors);
+    if Result.ErrorsCollected or Result.Success then
+      Result.Output := '';
+    Result.ErrorsCollected := Result.ErrorsCollected or Result.Success;
   finally
     DeleteFile(FileName);
   end;

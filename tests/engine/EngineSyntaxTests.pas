@@ -7,7 +7,7 @@ interface
 implementation
 
 uses
-  TestKit, EngineFixture, PhpExt.Embed.Contracts, PhpExt.Embed.Script;
+  TestKit, EngineFixture, PhpExt.Embed.Contracts, PhpExt.Embed.Script, PhpExt.Embed.Errors;
 
 procedure AcceptsWithoutRunning;
 var R: TPhpRunResult;
@@ -22,7 +22,8 @@ var R: TPhpRunResult;
 begin
   R := CheckScript(Runtimes[0], '<?php function (');
   Check(not R.Success, 'invalid code');
-  Check(Pos(RawByteString('Parse error'), R.Output) > 0, 'no message: ' + string(R.Output));
+  Check((Length(R.Errors) = 1) and (R.Errors[0].Kind = pekParse), 'no parse error');
+  CheckEquals(1, R.Errors[0].Line);
   Check(Run(Runtimes[0], '<?php echo 1;').Success, 'engine did not recover');
 end;
 
