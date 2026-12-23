@@ -2,13 +2,34 @@
 <CONFIG>
   <ProjectOptions>
     <Version Value="12"/>
-    <General><SessionStorage Value="InProjectDir"/><Title Value="phpdemo"/></General>
-    <RequiredPackages><Item><PackageName Value="phpext_lcl"/><DefaultFilename Value="../packages/phpext_lcl.lpk" Prefer="True"/></Item><Item><PackageName Value="LCL"/></Item></RequiredPackages>
-    <Units><Unit><Filename Value="phpdemo.dpr"/><IsPartOfProject Value="True"/></Unit></Units>
+    <General>
+      <SessionStorage Value="InProjectDir"/>
+      <Title Value="phpdemo"/>
+    </General>
+    <RequiredPackages>
+      <Item>
+        <PackageName Value="phpext_lcl"/>
+        <DefaultFilename Value="../packages/phpext_lcl.lpk" Prefer="True"/>
+      </Item>
+      <Item>
+        <PackageName Value="LCL"/>
+      </Item>
+    </RequiredPackages>
+    <Units>
+      <Unit>
+        <Filename Value="phpdemo.dpr"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+    </Units>
   </ProjectOptions>
   <CompilerOptions>
     <Version Value="11"/>
-    <Target><Filename Value="../build/lazarus/phpdemo"/></Target>
-    <SearchPaths><IncludeFiles Value="../src"/><UnitOutputDirectory Value="../build/lazarus/demo"/></SearchPaths>
+    <Target>
+      <Filename Value="../build/lazarus/phpdemo"/>
+    </Target>
+    <SearchPaths>
+      <IncludeFiles Value="../src"/>
+      <UnitOutputDirectory Value="../build/lazarus/build"/>
+    </SearchPaths>
   </CompilerOptions>
 </CONFIG>

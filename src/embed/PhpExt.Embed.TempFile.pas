@@ -22,7 +22,7 @@ uses
 function TempDirectory: string;
 {$IFDEF MSWINDOWS}
 begin
-  Result := GetEnvironmentVariable('TEMP'); { per-user directory }
+  Result := SysUtils.GetEnvironmentVariable('TEMP'); { per-user directory }
   if Result = '' then
     raise EPhpEmbed.Create('TEMP is not set');
   Result := IncludeTrailingPathDelimiter(Result);

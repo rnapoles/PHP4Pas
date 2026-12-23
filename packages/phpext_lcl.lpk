@@ -12,17 +12,51 @@
       </SearchPaths>
     </CompilerOptions>
     <Files>
-      <Item><Filename Value="../src/core/PhpExt.Core.Registry.pas"/><UnitName Value="PhpExt.Core.Registry"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Contracts.pas"/><UnitName Value="PhpExt.Embed.Contracts"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.TempFile.pas"/><UnitName Value="PhpExt.Embed.TempFile"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Loader.pas"/><UnitName Value="PhpExt.Embed.Loader"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Script.pas"/><UnitName Value="PhpExt.Embed.Script"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Runtime.pas"/><UnitName Value="PhpExt.Embed.Runtime"/></Item>
-      <Item><Filename Value="../src/components/PhpExt.Components.pas"/><UnitName Value="PhpExt.Components"/></Item>
-      <Item><Filename Value="../src/components/PhpExt.Components.Register.pas"/><HasRegisterProc Value="True"/><UnitName Value="PhpExt.Components.Register"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.Types.pas"/><UnitName Value="PhpExt.Core.Types"/></Item>
+      <Item>
+        <Filename Value="../src/core/PhpExt.Core.Registry.pas"/>
+        <UnitName Value="PhpExt.Core.Registry"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/embed/PhpExt.Embed.Contracts.pas"/>
+        <UnitName Value="PhpExt.Embed.Contracts"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/embed/PhpExt.Embed.TempFile.pas"/>
+        <UnitName Value="PhpExt.Embed.TempFile"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/embed/PhpExt.Embed.Loader.pas"/>
+        <UnitName Value="PhpExt.Embed.Loader"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/embed/PhpExt.Embed.Script.pas"/>
+        <UnitName Value="PhpExt.Embed.Script"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/embed/PhpExt.Embed.Runtime.pas"/>
+        <UnitName Value="PhpExt.Embed.Runtime"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/components/PhpExt.Components.pas"/>
+        <UnitName Value="PhpExt.Components"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/components/PhpExt.Components.Register.pas"/>
+        <HasRegisterProc Value="True"/>
+        <UnitName Value="PhpExt.Components.Register"/>
+      </Item>
+      <Item>
+        <Filename Value="../src/core/PhpExt.Core.Types.pas"/>
+        <UnitName Value="PhpExt.Core.Types"/>
+      </Item>
     </Files>
-    <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
-    <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>
+    <RequiredPkgs>
+      <Item>
+        <PackageName Value="FCL"/>
+      </Item>
+    </RequiredPkgs>
+    <UsageOptions>
+      <UnitPath Value="$(PkgOutDir)"/>
+    </UsageOptions>
   </Package>
 </CONFIG>
