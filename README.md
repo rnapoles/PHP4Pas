@@ -1,0 +1,217 @@
+# PHP4Pas: native PHP 8 extensions in Object Pascal
+
+A rewrite of the extension framework of PHP4Delphi (original author: Serhiy
+Perevoznyk) for PHP 8.0–8.4, in portable Object Pascal with no assembler.
+
+## Layout
+
+    src/core/          engine-independent domain (types, registry, safe math)
+    src/zend/          PHP 8 ABI, symbol loading, marshalling, dispatch
+    src/embed/         runtime contract, script helpers, process runtime
+    src/engine/        in-process engines and zend_try
+    src/components/    TPhpEngine and TPhpScript for VCL and LCL
+    packages/          phpext_lcl.lpk (Lazarus), PhpExtVcl.dpk (Delphi)
+    demo/              one demo window for LCL and VCL
+    sample/            pas_sample extension, one unit per feature
+    tests/unit/        one file per feature, no PHP required at run time
+    tests/integration/ one PHP script per public behaviour
+    tests/engine/      in-process engine tests, need the PHP library
+
+## Build and test
+
+| Platform             | Command                                        |
+|----------------------|------------------------------------------------|
+| Linux, FPC           | `make test`                                    |
+| Windows, FPC         | `mingw32-make -f Makefile.fpc test PHP_DEF=PHP83` |
+| Windows, Delphi 13   | `make -f Makefile.delphi -DPHP_DEF=PHP83 test` |
+| Docker               | `docker compose run --rm --build test` (or `embed`) |
+| In-process engines   | `make test-engine PHP_LIB=/usr/lib/libphp.so`   |
+| Components and demo  | `make lazarus` (needs xvfb)                    |
+| Lazarus extension    | `lazbuild sample/pas_sample.lpi` (PHP 8.3 NTS) |
+
+`PHP_DEF` must match the PHP minor version (`PHP80`…`PHP84`). Thread-safe PHP
+needs `PHPZTS` (automatic on Linux, `ZTS=1` / `-DZTS` on Windows).
+Only 64-bit, non-debug PHP builds are supported.
+
+## Verification status
+
+Verified on Linux x86_64 with FPC 3.2.2, unit and integration tests:
+
+| PHP | 8.0 | 8.1 | 8.2 | 8.3 | 8.4 |
+|-----|-----|-----|-----|-----|-----|
+| Mode | NTS | ZTS | NTS | NTS | ZTS |
+
+The in-process engines were run on 8.3 NTS and 8.4 ZTS. Constants, INI settings
+and the extension were run on 8.0, 8.1 ZTS, 8.3 and 8.4 ZTS. The LCL package and the
+demo self-test were run on 8.3 NTS (Lazarus 3.0).
+
+Not verified: Windows, Delphi 13, the VCL package and demo, IDE installation,
+the Docker files and the CI workflow.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` covers Linux and Windows FPC for PHP 8.0–8.4, NTS and
+ZTS, plus the in-process engines. The Delphi job needs a self-hosted licensed runner with the
+`PHP_DEF` environment variable set.
+
+## Types and parameters
+
+Declare each parameter and the return type:
+
+    Registry.Add('pas_greet',
+      [Param('name', ptString).WithDefault(TPhpValue.Null),
+       Param('shout', ptBool).WithDefault(TPhpValue.FromBool(False))],
+      ptString, PasGreet);
+
+| Declaration | Effect |
+|---|---|
+| `ptBool`, `ptInt`, `ptFloat`, `ptString`, `ptArray`, `ptMixed` | parameter type |
+| `.AsNullable` | accepts `null` |
+| `.WithDefault(value)` | optional; arrays can only default to `[]` |
+| `.AsByRef` | assign with `Args.SetRef` |
+| `ptVoid`, `ptNone` | return type only; use `ptNone` for constructors |
+
+Types are checked strictly, with or without `strict_types`: the only widening
+is `int` to `float`. Arrays keep their order and keys (`IPhpArray`), and may be
+nested up to 32 levels with 100 000 items in total. Objects and resources are
+not supported.
+
+## Constants and INI settings
+
+See `sample/Sample.Configuration.pas`.
+
+    Constants.Add('PAS_VERSION', TPhpValue.FromString('1.0.0'));
+    Settings.Add('pas_sample.greeting', 'Hello', iaAnywhere); // ini_set allowed
+    Settings.Add('pas_sample.max_name', '256', iaSystem);     // php.ini / -d only
+
+Constants are `bool`, `int`, `float` or `string`. Setting names must start with
+the module name. Functions read them through an injected `ISettingsReader`;
+`TryParseQuantity` and `IniToBool` convert the text.
+
+## Script limits
+
+    Engine.TimeoutSeconds := 5;
+    Engine.MemoryLimitMB := 64;
+    Engine.OpenBaseDirs.Add('/srv/scripts');
+    Engine.DisabledFunctions.Add('mail');
+    Engine.BlockProcesses := True;   // exec, proc_open, FFI, ...
+    Engine.Active := True;           // limits are fixed from here on
+
+    phprun --timeout=5 --memory=64 --basedir=DIR --disable=mail --no-exec ...
+
+**These limits are not a sandbox. Do not run hostile code.**
+
+- A timeout or memory limit also disables `set_time_limit`, `ini_set` and
+  `ini_alter`, so a script cannot raise it. `AllowScriptOverrides` keeps them.
+- In process, PHP's timer counts CPU time on Linux: a script waiting in
+  `sleep()` or on I/O is not stopped. The process backend also kills the child
+  after `TimeoutSeconds` of wall clock time.
+- `open_basedir` also includes a private temporary directory for the host's
+  script copies. It does not apply to programs started by a script; use
+  `BlockProcesses` as well.
+- In-process limits are chosen when PHP starts. All engines in a process must
+  use the same settings.
+
+## Adding a function
+
+1. Create `sample/Sample.Name.pas` with a `TPhpFunction`.
+2. Register it in `sample/Sample.Registration.pas`.
+3. Add it to the `uses` clause of `pas_sample.dpr` (for Delphi).
+4. Add a unit test (and list it in `run_unit_tests.dpr`) and an integration script.
+
+
+
+## Command line sample
+
+`sample/cli/` runs a script with `TPhpScript`, with no GUI library.
+
+Windows, with any official PHP build:
+
+    mingw32-make -f Makefile.fpc cli
+    build\win64-fpc\phprun.exe C:\php\php.exe sample\cli\scripts\hello.php name=Ana
+
+Linux:
+
+    make cli
+    build/linux/cli/phprun /usr/bin/php sample/cli/scripts/hello.php name=Ana
+
+Exit codes: 0 success, 1 script failure, 2 usage or host error.
+
+## Running scripts
+
+Every backend implements `IPhpRuntime` (`RunFile`, `CheckSyntax`).
+
+| Class (own unit) | Uses | `Method` |
+|---|---|---|
+| `TPhpScriptEngine` | `php_execute_*`, in process | `smExecuteScript`, `smExecuteScriptEx` (PHP 8.4), `smExecuteSimpleScript` |
+| `TPhpEvalEngine` | `zend_eval_*`, in process | `evString`, `evStringEx`, `evStringL`, `evStringLEx` |
+| `TPhpProcessRuntime` | starts `php` / `php.exe` | |
+
+    Runtime := TPhpScriptEngine.Create('C:\php\php8ts.dll');
+    Result := Runtime.RunFile('script.php');     // Result.Success, Result.Output
+    Result := Runtime.CheckSyntax('script.php'); // php_lint_script
+
+The in-process engines use no `php_embed` function. `PhpExt.Engine.Host`
+registers a minimal SAPI itself, so they load the ordinary `php8ts.dll`,
+`php8.dll` or `libphp.so`.
+
+- PHP 8.1 to 8.4, 64-bit. One PHP instance per process, used from one thread.
+  Both engine classes share it; it cannot be restarted after release.
+- Each run is a new request. A fatal error does not stop the host, but a crash
+  inside PHP or an extension does. The process backend isolates that.
+- Scripts have the rights of the host process. This is not a sandbox.
+- `zend_eval_string` and `zend_eval_string_ex` reject NUL bytes in source.
+
+### zend_try
+
+`PhpExt.Engine.Bailout` provides `zend_try`, `zend_first_try`, `zend_catch`,
+`zend_end_try` and `zend_bailout` on the C runtime's `setjmp`:
+
+    var Frame: TZendFrame;
+    if not zend_first_try(Frame, Body, @Data) then
+      { zend_catch(Frame) is True here };
+    zend_end_try(Frame);
+
+`Body` is a procedure, because the frame that called `setjmp` must stay alive.
+It may only call C code: `longjmp` skips Pascal cleanup, so no exceptions,
+`try` blocks or managed types inside it. `zend_try` restores the previous
+target before it returns. The unit is compiled without optimisation.
+
+On Windows it calls `__intrinsic_setjmp` from `vcruntime140.dll` with a null
+frame, so `longjmp` restores registers without SEH unwinding.
+
+`TPhpEngine.Backend`: `pbAuto` picks `TPhpScriptEngine` for a `.dll`/`.so` and
+the process runtime otherwise; `pbScript`, `pbEval` and `pbProcess` force one.
+All backends take `IniSettings`; the process runtime also stops a script after
+`TimeoutMs`.
+
+    phprun [--eval] [--lint] <php.exe | PHP library> script.php [name=value ...]
+
+## Classes
+
+See `sample/Sample.Counter.pas`. Declare with `TClassRegistry.Add`,
+`AddProperty` (private; `null`, `int` or `string`) and `AddMethod`. State lives
+in PHP properties, so there are no Pascal object lifetimes to manage. PHP code
+can extend and clone these classes. Static methods, constants, interfaces and
+Pascal parent classes are not supported.
+
+## Components
+
+Lazarus: open `packages/phpext_lcl.lpk`, then Compile and Install.
+Delphi: open `packages/PhpExtVcl.dpk`, then Build and Install.
+Both add `TPhpEngine` and `TPhpScript` to the **PHP** palette page. The IDE
+never starts PHP at design time.
+
+## Safety rules
+
+- Range and overflow checks are on; sizes and integer sums are checked.
+- Each value is limited to 16 MiB of string data, 100 000 array items and 32 levels.
+- Argument and return types are strict; Pascal exceptions never reach the engine.
+- No variadic (format string) engine functions are called.
+
+
+## Not ported yet
+
+PHP4Applications, the web request components (GET/POST/session emulation),
+Class constants and the project wizard.
+See `docs/AUDIT.md`.
