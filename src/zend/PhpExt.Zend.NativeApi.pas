@@ -10,7 +10,9 @@ uses
 
 type
   TZendNativeApi = record
-    IsCallable: function(Callable: PZval; Flags: Cardinal; Name: Pointer): Boolean; cdecl;
+    { zend_is_callable became an inline wrapper of this function in PHP 8.6 }
+    IsCallable: function(Callable: PZval; Obj: Pointer; Flags: Cardinal;
+      CallableName, Cache, Error: Pointer): ByteBool; cdecl;
     CallUser: function(Obj, Func, RetVal: PZval; Count: Cardinal; Params: PZval;
       Named: Pointer): Integer; cdecl;
     RegisterDestructors: function(Destructor_, Persistent: Pointer; Name: PAnsiChar;
@@ -23,7 +25,7 @@ type
     Bailout: procedure(FileName: PAnsiChar; Line: Cardinal); cdecl;
     SetJmp: function(Buffer: Pointer; Zero: NativeInt): Integer; cdecl;
     ExecutorGlobals: Pointer;          { non thread safe builds }
-    ExecutorGlobalsOffset: PNativeUInt; { thread safe builds }
+    ExecutorGlobalsOffset: PNativeInt; { thread safe; negative from PHP 8.6 }
     TsrmGetCache: function: Pointer; cdecl;
   end;
 
@@ -70,7 +72,7 @@ end;
 function LoadZendNativeApi(out Api: TZendNativeApi): Boolean;
 begin
   FillChar(Api, SizeOf(Api), 0);
-  @Api.IsCallable := Resolve('zend_is_callable', 24);
+  @Api.IsCallable := Resolve('zend_is_callable_ex', 48);
   @Api.CallUser := Resolve('_call_user_function_impl', 48);
   @Api.RegisterDestructors := Resolve('zend_register_list_destructors_ex', 32);
   @Api.RegisterResource := Resolve('zend_register_resource', 16);

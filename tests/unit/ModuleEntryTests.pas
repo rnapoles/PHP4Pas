@@ -17,7 +17,8 @@ begin
   CheckEquals(32, SizeOf(TZendReference));
   CheckEquals(80, SizeOf(TZendExecuteData));
   CheckEquals(32, SizeOf(TZendArgInfo));
-  CheckEquals({$IFDEF PHP84}48{$ELSE}32{$ENDIF}, SizeOf(TZendFunctionEntry));
+  CheckEquals({$IF DEFINED(PHP86)}56{$ELSEIF DEFINED(PHP84) OR DEFINED(PHP85)}48
+    {$ELSE}32{$IFEND}, SizeOf(TZendFunctionEntry));
 end;
 
 initialization

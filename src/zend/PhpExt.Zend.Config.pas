@@ -10,7 +10,7 @@ uses
   PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
 type
-  { layout of zend_ini_entry_def, equal for PHP 8.0 - 8.4 }
+  { layout of zend_ini_entry_def, equal for PHP 8.0 - 8.6 }
   TZendIniEntryDef = record
     Name: PAnsiChar;
     OnModify, Arg1, Arg2, Arg3: Pointer;

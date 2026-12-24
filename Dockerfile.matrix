@@ -1,0 +1,30 @@
+# Builds one PHP release from source (pinned by commit) and runs every test it
+# supports. See the php80 ... php86 services in docker-compose.yml.
+FROM ubuntu:24.04
+
+ARG PHP_VERSION=8.6.1
+ARG PHP_COMMIT=0d720c4cbf659b2b50c996c7d0557752ff376815
+ARG PHP_CONFIGURE_EXTRA=""
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      autoconf bison build-essential ca-certificates fpc git make pkg-config re2c \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN git init -q /tmp/php && cd /tmp/php \
+ && git fetch -q --depth 1 https://github.com/php/php-src "${PHP_COMMIT}" \
+ && git checkout -q FETCH_HEAD \
+ && ./buildconf --force \
+ && ./configure --prefix=/opt/php --disable-all --enable-embed=shared \
+      --disable-cgi --disable-phpdbg ${PHP_CONFIGURE_EXTRA} \
+ && make -j"$(nproc)" \
+ && make install \
+ && /opt/php/bin/php -r 'exit(PHP_VERSION === getenv("PHP_VERSION") ? 0 : 1);' \
+ && rm -rf /tmp/php
+
+WORKDIR /app
+COPY . .
+RUN useradd -m tester && chown -R tester /app
+USER tester
+
+CMD ["make", "test-all", "PHP=/opt/php/bin/php", "PHP_CONFIG=/opt/php/bin/php-config", "PHP_LIB=/opt/php/lib/libphp.so"]

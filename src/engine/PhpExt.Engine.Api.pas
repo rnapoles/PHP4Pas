@@ -40,7 +40,7 @@ type
     SetJmp: function(Buffer: Pointer; Zero: NativeInt): Integer; cdecl;
     { globals }
     ExecutorGlobals: Pointer;          { non thread safe builds }
-    ExecutorGlobalsOffset: PNativeUInt; { thread safe builds }
+    ExecutorGlobalsOffset: PNativeInt; { thread safe; negative from PHP 8.6 }
   end;
 
 /// Loads php8.dll, php8ts.dll or libphp.so. It stays loaded until process exit.

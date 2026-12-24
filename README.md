@@ -1,7 +1,7 @@
 # PHP4Pas: native PHP 8 extensions in Object Pascal
 
 A rewrite of the extension framework of PHP4Delphi (original author: Serhiy
-Perevoznyk) for PHP 8.0–8.4, in portable Object Pascal with no assembler.
+Perevoznyk) for PHP 8.0–8.6, in portable Object Pascal with no assembler.
 
 ## Layout
 
@@ -29,30 +29,41 @@ Perevoznyk) for PHP 8.0–8.4, in portable Object Pascal with no assembler.
 | Components and demo  | `make lazarus` (needs xvfb)                    |
 | Lazarus extension    | `lazbuild sample/pas_sample.lpi` (PHP 8.3 NTS) |
 
-`PHP_DEF` must match the PHP minor version (`PHP80`…`PHP84`). Thread-safe PHP
+`PHP_DEF` must match the PHP minor version (`PHP80`…`PHP86`). Thread-safe PHP
 needs `PHPZTS` (automatic on Linux, `ZTS=1` / `-DZTS` on Windows).
 Only 64-bit, non-debug PHP builds are supported.
 
 ## Verification status
 
-Verified on Linux x86_64 with FPC 3.2.2, unit and integration tests:
+Verified on Linux x86_64 with FPC 3.2.2, PHP built from the release tags:
 
-| PHP | 8.0 | 8.1 | 8.2 | 8.3 | 8.4 |
-|-----|-----|-----|-----|-----|-----|
-| Mode | NTS | ZTS | NTS | NTS | ZTS |
+| PHP | Mode | Suites |
+|-----|------|--------|
+| 8.0.30 | NTS | unit, integration, process, CLI |
+| 8.1.34, 8.2.37 | NTS | the above and in-process engines |
+| 8.3.38, 8.4.29, 8.5.14, 8.6.1 | NTS | the above and host functions |
+| 8.6.1 | ZTS | the above and host functions |
 
-The in-process engines were run on 8.3 NTS and 8.4 ZTS. Constants, INI settings
-and the extension were run on 8.0, 8.1 ZTS, 8.3 and 8.4 ZTS. The LCL package and the
-demo self-test were run on 8.3 NTS (Lazarus 3.0).
+The LCL package and demo self-test were run on 8.3 NTS (Lazarus 3.0).
 
-Not verified: Windows, Delphi 13, the VCL package and demo, IDE installation,
-the Docker files and the CI workflow.
+Not verified: ZTS builds older than 8.6 (not re-run for this release), Windows, Delphi 13, the VCL package and demo, IDE
+installation, the Docker files and the CI workflow.
+
+## Testing every PHP version
+
+    docker compose run --rm --build php86        # php80 ... php86, php86-zts
+
+Each service compiles that release from a pinned commit (several minutes on the
+first build). Locally, against any installed PHP:
+
+    make test-all PHP=/opt/php/bin/php PHP_CONFIG=/opt/php/bin/php-config \
+      PHP_LIB=/opt/php/lib/libphp.so
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` covers Linux and Windows FPC for PHP 8.0–8.4, NTS and
-ZTS, plus the in-process engines. The Delphi job needs a self-hosted licensed runner with the
-`PHP_DEF` environment variable set.
+`.github/workflows/ci.yml` runs the source-built matrix above, the official
+`php` images for 8.0–8.4 (NTS and ZTS), and Windows FPC for 8.0–8.6. The Delphi
+job needs a self-hosted licensed runner with `PHP_DEF` set.
 
 ## Types and parameters
 
@@ -123,7 +134,7 @@ Declare application functions and classes before the first engine starts:
 
 - `AddEvent` and `AddEventMethod` take methods of your objects; the objects must
   outlive the engine. Classes, constants, settings and hooks work as in extensions.
-- Needs PHP 8.3 or 8.4, and a host compiled with the matching `PHP_DEF`
+- Needs PHP 8.3 to 8.6, and a host compiled with the matching `PHP_DEF`
   (and `PHPZTS`) with `src/zend` on the unit path. In process only.
 - A callback cannot start another script.
 - Test: `make test-host PHP_LIB=/usr/lib/libphp.so`.
@@ -184,7 +195,7 @@ The in-process engines use no `php_embed` function. `PhpExt.Engine.Host`
 registers a minimal SAPI itself, so they load the ordinary `php8ts.dll`,
 `php8.dll` or `libphp.so`.
 
-- PHP 8.1 to 8.4, 64-bit. One PHP instance per process, used from one thread.
+- PHP 8.1 to 8.6, 64-bit. One PHP instance per process, used from one thread.
   Both engine classes share it; it cannot be restarted after release.
 - Each run is a new request. A fatal error does not stop the host, but a crash
   inside PHP or an extension does. The process backend isolates that.

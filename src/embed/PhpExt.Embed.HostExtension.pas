@@ -41,13 +41,14 @@ end;
 
 function THostExtension.ModuleEntry(VersionId: Cardinal; ThreadSafe: Boolean): Pointer;
 const
-  BuiltFor = {$IF DEFINED(PHP83)}803{$ELSEIF DEFINED(PHP84)}804{$ELSE}0{$IFEND};
+  BuiltFor = {$IF DEFINED(PHP83)}803{$ELSEIF DEFINED(PHP84)}804
+    {$ELSEIF DEFINED(PHP85)}805{$ELSEIF DEFINED(PHP86)}806{$ELSE}0{$IFEND};
 begin
   { a layout mismatch would corrupt memory, so refuse before PHP sees it }
   if (BuiltFor = 0) or (VersionId div 100 <> BuiltFor) or
     (ThreadSafe <> (PhpZts = 1)) then
     raise EPhpEmbed.Create(
-      'Host functions need PHP 8.3 or 8.4 matching PHP_DEF and PHPZTS');
+      'Host functions need PHP 8.3 to 8.6 matching PHP_DEF and PHPZTS');
   if FEntry = nil then
     FEntry := BindModule(FDefinition);
   if FEntry = nil then

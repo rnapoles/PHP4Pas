@@ -69,7 +69,7 @@ var
   Frame: PCheckFrame;
 begin
   Frame := Data;
-  Frame.Callable := GNative.IsCallable(Frame.Value, 0, nil); { may autoload }
+  Frame.Callable := GNative.IsCallable(Frame.Value, nil, 0, nil, nil, nil); { may autoload }
 end;
 
 destructor TZendCallable.Destroy;

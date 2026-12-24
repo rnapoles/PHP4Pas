@@ -1,4 +1,4 @@
-/// The process-wide PHP instance with its own minimal SAPI. PHP 8.1 - 8.4.
+/// The process-wide PHP instance with its own minimal SAPI. PHP 8.1 - 8.6.
 unit PhpExt.Engine.Host;
 
 {$I ../PhpExt.inc}
@@ -27,9 +27,10 @@ uses
   PhpExt.Embed.EmbedError;
 
 const
-  { offsets in zend_executor_globals, equal for 8.1 - 8.4, NTS and ZTS }
+  { offsets in zend_executor_globals, measured on NTS builds }
   BailoutOffset = 416;
-  ExitStatusOffset = 428;
+  ExitStatusOffset81 = 428; { 8.1 - 8.4 }
+  ExitStatusOffset85 = 448; { 8.5 - 8.6 }
   { field indexes (pointer sized) in sapi_module_struct }
   SfName = 0;
   SfPrettyName = 1;
@@ -52,6 +53,7 @@ type
     FModule: array[0..SapiSlots - 1] of Pointer;
     FThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
     FRunning, FBusy: Boolean;
+    FExitStatusOffset: Integer;
     FHostModule: IPhpHostModule;
     FModuleEntry: Pointer;
     function Execute(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
@@ -133,10 +135,14 @@ var
   Text: string;
 begin
   Text := string(AnsiString(FApi.Version()));
-  { Zend 4.1 - 4.4 is PHP 8.1 - 8.4, the layouts that were measured }
-  if (Pos('Zend Engine v4.1.', Text) + Pos('Zend Engine v4.2.', Text) +
-      Pos('Zend Engine v4.3.', Text) + Pos('Zend Engine v4.4.', Text)) = 0 then
-    raise EPhpEmbed.Create('Only PHP 8.1 to 8.4 is supported');
+  { Zend 4.N is PHP 8.N; only the layouts that were measured are accepted }
+  if (Pos('Zend Engine v4.5.', Text) + Pos('Zend Engine v4.6.', Text)) > 0 then
+    FExitStatusOffset := ExitStatusOffset85
+  else if (Pos('Zend Engine v4.1.', Text) + Pos('Zend Engine v4.2.', Text) +
+      Pos('Zend Engine v4.3.', Text) + Pos('Zend Engine v4.4.', Text)) > 0 then
+    FExitStatusOffset := ExitStatusOffset81
+  else
+    raise EPhpEmbed.Create('Only PHP 8.1 to 8.6 is supported');
 end;
 
 procedure TPhpSapiHost.Start;
@@ -190,7 +196,7 @@ begin
     raise EPhpEmbed.Create('PHP request startup failed');
   zend_bind(FApi, PPointer(Globals + BailoutOffset));
   { request startup does not reset the status left by the previous script }
-  PInteger(Globals + ExitStatusOffset)^ := 0;
+  PInteger(Globals + FExitStatusOffset)^ := 0;
   GOutput.Clear;
 end;
 
@@ -240,7 +246,7 @@ begin
   Result.ErrorsCollected := False;
   Result.Success := zend_first_try(Frame, Body, Data);
   zend_end_try(Frame);
-  Result.Success := Result.Success and (PInteger(Globals + ExitStatusOffset)^ = 0);
+  Result.Success := Result.Success and (PInteger(Globals + FExitStatusOffset)^ = 0);
   if Assigned(Cleanup) then
   begin
     zend_first_try(Frame, Cleanup, Data);

@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
 
-.PHONY: all test test-process test-unit test-integration test-engine test-host cli test-cli lazarus clean
+.PHONY: all test test-all test-process test-unit test-integration test-engine test-host cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -30,6 +30,13 @@ test-integration: $(EXT)
 	$(PHP) tests/integration/run.php $(EXT)
 
 test: test-unit test-integration test-process
+
+# Everything the PHP version supports: in-process engines need 8.1,
+# host functions 8.3.
+ALL_TESTS := test $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo test-engine) \
+	$(shell [ $(PHP_VERNUM) -ge 80300 ] && echo test-host)
+
+test-all: $(ALL_TESTS)
 
 # Process backend: needs only the php executable.
 test-process: cli

@@ -1,4 +1,4 @@
-/// Binary layout of the Zend structures used (PHP 8.0 - 8.4, 64-bit).
+/// Binary layout of the Zend structures used (PHP 8.0 - 8.6, 64-bit).
 unit PhpExt.Zend.Abi;
 
 {$I ../PhpExt.inc}
@@ -20,15 +20,20 @@ const
   PhpModuleApi = 20230831;
 {$ELSEIF DEFINED(PHP84)}
   PhpModuleApi = 20240924;
+{$ELSEIF DEFINED(PHP85)}
+  PhpModuleApi = 20250925;
+{$ELSEIF DEFINED(PHP86)}
+  PhpModuleApi = 20261112;
 {$ELSE}
-  {$MESSAGE FATAL 'Define one of PHP80, PHP81, PHP82, PHP83, PHP84'}
+  {$MESSAGE FATAL 'Define one of PHP80 ... PHP86'}
 {$IFEND}
 
   PhpZts = {$IFDEF PHPZTS}1{$ELSE}0{$ENDIF};
   PhpThreadTag = {$IFDEF PHPZTS}',TS'{$ELSE}',NTS'{$ENDIF};
   { Official Windows builds append the Visual Studio toolset. }
 {$IFDEF MSWINDOWS}
-  PhpBuildSystem = {$IFDEF PHP84}',VS17'{$ELSE}',VS16'{$ENDIF};
+  PhpBuildSystem = {$IF DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}',VS17'
+    {$ELSE}',VS16'{$IFEND};
 {$ELSE}
   PhpBuildSystem = '';
 {$ENDIF}
@@ -47,7 +52,7 @@ const
   MayBeCallable = 1 shl 12;
   ZvalRefcountedFlags = $FF00;
   ZvalResourceRefcounted = IS_RESOURCE or (1 shl 8);
-  { offset of bailout in zend_executor_globals, measured for 8.0 - 8.4 }
+  { offset of bailout in zend_executor_globals, measured for 8.0 - 8.6 }
   ExecutorBailoutOffset = 416;
   { zend_type masks used in arginfo }
   MayBeNull = 1 shl IS_NULL;
@@ -72,8 +77,11 @@ const
   ClassNameOffset = 8;
   ClassBufferSize = 1024; { larger than sizeof(zend_class_entry) }
   ClassFunctionsOffset = {$IF DEFINED(PHP80)}440{$ELSEIF DEFINED(PHP81)}472
-    {$ELSEIF DEFINED(PHP82)}480{$ELSEIF DEFINED(PHP83)}488{$ELSE}504{$IFEND};
-  ClassHandlersOffset = {$IF DEFINED(PHP83) OR DEFINED(PHP84)}360{$ELSE}0{$IFEND};
+    {$ELSEIF DEFINED(PHP82)}480{$ELSEIF DEFINED(PHP83)}488
+    {$ELSEIF DEFINED(PHP86)}512{$ELSE}504{$IFEND};
+  { 0: the engine assigns the default handlers itself (before PHP 8.3) }
+  ClassHandlersOffset = {$IF DEFINED(PHP86)}368
+    {$ELSEIF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85)}360{$ELSE}0{$IFEND};
   ZvalTypeMask = $FF;
   ZvalStringRefcounted = IS_STRING or (1 shl 8);
   { refcounted and collectable }
@@ -142,11 +150,11 @@ type
     Handler: TZifHandler;
     ArgInfo: PZendArgInfo;
     NumArgs: Cardinal;
-    Flags: Cardinal;
-{$IFDEF PHP84}
+    Flags: {$IFDEF PHP86}UInt64{$ELSE}Cardinal{$ENDIF};
+{$IF DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
     FramelessInfos: Pointer;
     DocComment: PAnsiChar;
-{$ENDIF}
+{$IFEND}
   end;
   PZendFunctionEntry = ^TZendFunctionEntry;
 

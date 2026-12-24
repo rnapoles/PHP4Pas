@@ -1,3 +1,8 @@
+x-matrix: &matrix
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   test:
     build:
@@ -16,3 +21,76 @@ services:
     network_mode: none
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  php80:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.0.30"
+        PHP_COMMIT: "8213daa932be1c2ae04726233e4e56e5df63980e"
+
+  php81:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.1.34"
+        PHP_COMMIT: "94abff74457effe4432f0bd49f5230aa11155dff"
+
+  php82:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.2.37"
+        PHP_COMMIT: "5a405c12f71d02f22f0a0fc1817e8ca0aa9d6eab"
+
+  php83:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.3.38"
+        PHP_COMMIT: "f6fe56c38cca57485263e248f4d9b346869b14c0"
+
+  php84:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.4.29"
+        PHP_COMMIT: "7d70f887545452179c543abf44c97d643498f62d"
+
+  php85:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.5.14"
+        PHP_COMMIT: "190cfe4561e2cb241c255bb77e81eb51312faf2b"
+
+  php86:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.6.1"
+        PHP_COMMIT: "0d720c4cbf659b2b50c996c7d0557752ff376815"
+
+  php86-zts:
+    <<: *matrix
+    build:
+      context: .
+      dockerfile: Dockerfile.matrix
+      args:
+        PHP_VERSION: "8.6.1"
+        PHP_COMMIT: "0d720c4cbf659b2b50c996c7d0557752ff376815"
+        PHP_CONFIGURE_EXTRA: "--enable-zts"
