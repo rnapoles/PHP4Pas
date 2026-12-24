@@ -97,7 +97,11 @@ begin
   if Definition = nil then
     raise EPhpExtension.Create('Unknown function');
   Outcome.Args := Bind(ExecuteData, Definition.Signature);
-  Outcome.Value := CheckReturn(Definition.Signature, Definition.Handler(Outcome.Args));
+  if Assigned(Definition.Handler) then
+    Outcome.Value := Definition.Handler(Outcome.Args)
+  else
+    Outcome.Value := Definition.Event(Outcome.Args);
+  Outcome.Value := CheckReturn(Definition.Signature, Outcome.Value);
 end;
 
 procedure CallMethod(ExecuteData: PZendExecuteData; var Outcome: TOutcome);
@@ -121,9 +125,14 @@ begin
   begin
     if (ExecuteData.This.TypeInfo and ZvalTypeMask) <> IS_OBJECT then
       raise EPhpExtension.Create('Method needs an object');
-    Outcome.Value := Method.Handler(
-      CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr),
-      Outcome.Args);
+    if Assigned(Method.Handler) then
+      Outcome.Value := Method.Handler(
+        CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr),
+        Outcome.Args)
+    else
+      Outcome.Value := Method.Event(
+        CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr),
+        Outcome.Args);
   end;
   Outcome.Value := CheckReturn(Method.Signature, Outcome.Value);
 end;

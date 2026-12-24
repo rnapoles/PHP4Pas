@@ -48,6 +48,11 @@ test-engine: dirs
 	$(FPC) $(FLAGS) -Futests/engine -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/engine/run_engine_tests.dpr
 	build\win64-fpc\tests\run_engine_tests.exe "$(PHP_LIB)"
 
+# Application functions inside the engine (PHP 8.3+).
+test-host: dirs
+	$(FPC) $(FLAGS) -Futests/host -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/host/run_host_tests.dpr
+	build\win64-fpc\tests\run_host_tests.exe "$(PHP_LIB)"
+
 cli: dirs
 	$(FPC) $(FLAGS) -FU$(OUT)/units -FE$(OUT) sample/cli/phprun.dpr
 

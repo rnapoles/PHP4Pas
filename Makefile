@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
 
-.PHONY: all test test-process test-unit test-integration test-engine cli test-cli lazarus clean
+.PHONY: all test test-process test-unit test-integration test-engine test-host cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -43,6 +43,12 @@ test-engine:
 	@mkdir -p $(OUT)/engine
 	$(FPC) $(FLAGS) -gl -Futests/engine -Futests/support -FU$(OUT)/engine -FE$(OUT)/engine tests/engine/run_engine_tests.dpr
 	$(OUT)/engine/run_engine_tests $(PHP_LIB)
+
+# Application functions and classes inside the embedded engine (PHP 8.3+).
+test-host:
+	@mkdir -p $(OUT)/host
+	$(FPC) $(FLAGS) -gl -Futests/host -Futests/support -FU$(OUT)/host -FE$(OUT)/host tests/host/run_host_tests.dpr
+	$(OUT)/host/run_host_tests $(PHP_LIB)
 
 # Console sample: TPhpScript without any GUI library.
 cli:

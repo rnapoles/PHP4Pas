@@ -6,14 +6,19 @@ unit Sample.Registration;
 interface
 
 uses
+  PhpExt.Core.ModuleDefinition,
   PhpExt.Core.Registry, PhpExt.Core.ClassRegistry;
 
 procedure RegisterSampleFunctions(Registry: TFunctionRegistry);
 procedure RegisterSampleClasses(Classes: TClassRegistry);
 
+/// Composes the whole sample module.
+procedure RegisterSampleModule(Definition: TModuleDefinition);
+
 implementation
 
 uses
+  Sample.Lifecycle, Sample.Info, Sample.Configuration,
   PhpExt.Core.Types, PhpExt.Core.Signature,
   Sample.Average, Sample.Describe, Sample.Swap,
   Sample.Add, Sample.Reverse, Sample.Greet, Sample.Sum, Sample.Fibonacci,
@@ -54,6 +59,16 @@ begin
   DefineDimensionException(Classes);
   DefineRectangle(Classes);
   DefineSquare(Classes);
+end;
+
+procedure RegisterSampleModule(Definition: TModuleDefinition);
+begin
+  RegisterSampleFunctions(Definition.Functions);
+  RegisterSampleClasses(Definition.Classes);
+  DefineSampleConstants(Definition.Constants);
+  DefineSampleSettings(Definition.Settings);
+  Definition.Lifecycle := TSampleLifecycle.Create;
+  Definition.Info := TSampleInfo.Create;
 end;
 
 end.

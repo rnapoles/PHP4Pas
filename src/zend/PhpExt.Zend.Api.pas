@@ -27,6 +27,9 @@ type
 
   TZendClassApi = record
     InternString: function(Text: PAnsiChar; Len: NativeUInt; Permanent: Boolean): PZendString; cdecl;
+    { address of the engine variable holding InternString; it is set only
+      once PHP has started, which for a host is after this record is loaded }
+    InternStringVariable: Pointer;
     StdHandlers: Pointer;
     RegisterClass: function(Template, Parent: Pointer): Pointer; cdecl;
     RegisterInterface: function(Template: Pointer): Pointer; cdecl;
@@ -81,6 +84,9 @@ type
 function LoadZendConfigApi(out Api: TZendConfigApi): Boolean;
 
 /// Returns False unless every symbol was found.
+/// nil when the host process does not export Name.
+function ResolveSymbol(const Name: AnsiString; ArgBytes: Integer): Pointer;
+
 function LoadZendApi(out Api: TZendApi): Boolean;
 
 implementation
@@ -95,7 +101,7 @@ uses
 
 { Windows exports ZEND_FASTCALL (vectorcall) symbols as name@@argbytes.
   On x64, with integer and pointer arguments only, the call matches cdecl. }
-function Resolve(const Name: AnsiString; ArgBytes: Integer): Pointer;
+function ResolveSymbol(const Name: AnsiString; ArgBytes: Integer): Pointer;
 {$IFDEF MSWINDOWS}
 var
   Host: HMODULE;
@@ -116,17 +122,17 @@ end;
 
 function LoadZendApi(out Api: TZendApi): Boolean;
 begin
-  @Api.Alloc := Resolve('_emalloc', 8);
-  @Api.NewArray := Resolve('_zend_new_array', 8);
-  @Api.PutIndex := Resolve('zend_hash_index_update', 24);
-  @Api.PutString := Resolve('zend_hash_str_update', 32);
-  @Api.CurrentKey := Resolve('zend_hash_get_current_key_ex', 32);
-  @Api.PtrDtor := Resolve('zval_ptr_dtor', 8);
-  @Api.AssignTypedRef := Resolve('zend_try_assign_typed_ref_zval', 16);
-  @Api.HashReset := Resolve('zend_hash_internal_pointer_reset_ex', 16);
-  @Api.HashCurrent := Resolve('zend_hash_get_current_data_ex', 16);
-  @Api.HashNext := Resolve('zend_hash_move_forward_ex', 16);
-  @Api.Throw := Resolve('zend_throw_exception', 24);
+  @Api.Alloc := ResolveSymbol('_emalloc', 8);
+  @Api.NewArray := ResolveSymbol('_zend_new_array', 8);
+  @Api.PutIndex := ResolveSymbol('zend_hash_index_update', 24);
+  @Api.PutString := ResolveSymbol('zend_hash_str_update', 32);
+  @Api.CurrentKey := ResolveSymbol('zend_hash_get_current_key_ex', 32);
+  @Api.PtrDtor := ResolveSymbol('zval_ptr_dtor', 8);
+  @Api.AssignTypedRef := ResolveSymbol('zend_try_assign_typed_ref_zval', 16);
+  @Api.HashReset := ResolveSymbol('zend_hash_internal_pointer_reset_ex', 16);
+  @Api.HashCurrent := ResolveSymbol('zend_hash_get_current_data_ex', 16);
+  @Api.HashNext := ResolveSymbol('zend_hash_move_forward_ex', 16);
+  @Api.Throw := ResolveSymbol('zend_throw_exception', 24);
   Result := Assigned(Api.Alloc) and Assigned(Api.NewArray) and
     Assigned(Api.PutIndex) and Assigned(Api.PutString) and
     Assigned(Api.CurrentKey) and Assigned(Api.PtrDtor) and
@@ -139,38 +145,38 @@ var
   Variable: Pointer;
 begin
   { zend_string_init_interned is an exported function pointer variable }
-  Variable := Resolve('zend_string_init_interned', 0);
+  Variable := ResolveSymbol('zend_string_init_interned', 0);
   if Variable = nil then
     Exit(False);
-  Move(Variable^, Api, SizeOf(Pointer)); { InternString is the first field }
-  Api.StdHandlers := Resolve('std_object_handlers', 0);
-  @Api.RegisterClass := Resolve('zend_register_internal_class_ex', 16);
-  @Api.RegisterInterface := Resolve('zend_register_internal_interface', 8);
-  @Api.ImplementInterface := Resolve('zend_class_implements', 24);
-  @Api.DeclareProperty := Resolve('zend_declare_typed_property', 48);
-  @Api.ConstantNull := Resolve('zend_declare_class_constant_null', 24);
-  @Api.ConstantBool := Resolve('zend_declare_class_constant_bool', 32);
-  @Api.ConstantLong := Resolve('zend_declare_class_constant_long', 32);
-  @Api.ConstantDouble := Resolve('zend_declare_class_constant_double', 32);
-  @Api.ConstantString := Resolve('zend_declare_class_constant_stringl', 40);
-  @Api.UpdateNull := Resolve('zend_update_property_null', 32);
-  @Api.UpdateBool := Resolve('zend_update_property_bool', 40);
-  @Api.UpdateDouble := Resolve('zend_update_property_double', 40);
-  @Api.ReadStatic := Resolve('zend_read_static_property', 32);
-  @Api.StaticNull := Resolve('zend_update_static_property_null', 24);
-  @Api.StaticBool := Resolve('zend_update_static_property_bool', 32);
-  @Api.StaticLong := Resolve('zend_update_static_property_long', 32);
-  @Api.StaticDouble := Resolve('zend_update_static_property_double', 32);
-  @Api.StaticString := Resolve('zend_update_static_property_stringl', 40);
-  Api.ExceptionClass := Resolve('zend_ce_exception', 0);
-  Api.RuntimeClass := Resolve('spl_ce_RuntimeException', 0);
-  Api.InvalidArgumentClass := Resolve('spl_ce_InvalidArgumentException', 0);
-  Api.OverflowClass := Resolve('spl_ce_OverflowException', 0);
-  Api.LogicClass := Resolve('spl_ce_LogicException', 0);
-  @Api.UpdateLong := Resolve('zend_update_property_long', 40);
-  @Api.UpdateString := Resolve('zend_update_property_stringl', 48);
-  @Api.ReadProperty := Resolve('zend_read_property', 48);
-  Result := Assigned(Api.InternString) and (Api.StdHandlers <> nil) and
+  Api.InternStringVariable := Variable;
+  Api.StdHandlers := ResolveSymbol('std_object_handlers', 0);
+  @Api.RegisterClass := ResolveSymbol('zend_register_internal_class_ex', 16);
+  @Api.RegisterInterface := ResolveSymbol('zend_register_internal_interface', 8);
+  @Api.ImplementInterface := ResolveSymbol('zend_class_implements', 24);
+  @Api.DeclareProperty := ResolveSymbol('zend_declare_typed_property', 48);
+  @Api.ConstantNull := ResolveSymbol('zend_declare_class_constant_null', 24);
+  @Api.ConstantBool := ResolveSymbol('zend_declare_class_constant_bool', 32);
+  @Api.ConstantLong := ResolveSymbol('zend_declare_class_constant_long', 32);
+  @Api.ConstantDouble := ResolveSymbol('zend_declare_class_constant_double', 32);
+  @Api.ConstantString := ResolveSymbol('zend_declare_class_constant_stringl', 40);
+  @Api.UpdateNull := ResolveSymbol('zend_update_property_null', 32);
+  @Api.UpdateBool := ResolveSymbol('zend_update_property_bool', 40);
+  @Api.UpdateDouble := ResolveSymbol('zend_update_property_double', 40);
+  @Api.ReadStatic := ResolveSymbol('zend_read_static_property', 32);
+  @Api.StaticNull := ResolveSymbol('zend_update_static_property_null', 24);
+  @Api.StaticBool := ResolveSymbol('zend_update_static_property_bool', 32);
+  @Api.StaticLong := ResolveSymbol('zend_update_static_property_long', 32);
+  @Api.StaticDouble := ResolveSymbol('zend_update_static_property_double', 32);
+  @Api.StaticString := ResolveSymbol('zend_update_static_property_stringl', 40);
+  Api.ExceptionClass := ResolveSymbol('zend_ce_exception', 0);
+  Api.RuntimeClass := ResolveSymbol('spl_ce_RuntimeException', 0);
+  Api.InvalidArgumentClass := ResolveSymbol('spl_ce_InvalidArgumentException', 0);
+  Api.OverflowClass := ResolveSymbol('spl_ce_OverflowException', 0);
+  Api.LogicClass := ResolveSymbol('spl_ce_LogicException', 0);
+  @Api.UpdateLong := ResolveSymbol('zend_update_property_long', 40);
+  @Api.UpdateString := ResolveSymbol('zend_update_property_stringl', 48);
+  @Api.ReadProperty := ResolveSymbol('zend_read_property', 48);
+  Result := (Api.StdHandlers <> nil) and
     Assigned(Api.RegisterClass) and
     Assigned(Api.RegisterInterface) and
     Assigned(Api.ImplementInterface) and
@@ -202,15 +208,15 @@ function LoadZendConfigApi(out Api: TZendConfigApi): Boolean;
 var
   Ini: Boolean;
 begin
-  @Api.BoolConstant := Resolve('zend_register_bool_constant', 40);
-  @Api.LongConstant := Resolve('zend_register_long_constant', 40);
-  @Api.DoubleConstant := Resolve('zend_register_double_constant', 40);
-  @Api.StringConstant := Resolve('zend_register_stringl_constant', 48);
-  @Api.RegisterIni := Resolve('zend_register_ini_entries_ex', 24);
-  @Api.UnregisterIni := Resolve('zend_unregister_ini_entries_ex', 16);
-  @Api.RegisterIniLegacy := Resolve('zend_register_ini_entries', 16);
-  @Api.UnregisterIniLegacy := Resolve('zend_unregister_ini_entries', 8);
-  @Api.IniString := Resolve('zend_ini_string', 24);
+  @Api.BoolConstant := ResolveSymbol('zend_register_bool_constant', 40);
+  @Api.LongConstant := ResolveSymbol('zend_register_long_constant', 40);
+  @Api.DoubleConstant := ResolveSymbol('zend_register_double_constant', 40);
+  @Api.StringConstant := ResolveSymbol('zend_register_stringl_constant', 48);
+  @Api.RegisterIni := ResolveSymbol('zend_register_ini_entries_ex', 24);
+  @Api.UnregisterIni := ResolveSymbol('zend_unregister_ini_entries_ex', 16);
+  @Api.RegisterIniLegacy := ResolveSymbol('zend_register_ini_entries', 16);
+  @Api.UnregisterIniLegacy := ResolveSymbol('zend_unregister_ini_entries', 8);
+  @Api.IniString := ResolveSymbol('zend_ini_string', 24);
   Ini := (Assigned(Api.RegisterIni) and Assigned(Api.UnregisterIni)) or
     (Assigned(Api.RegisterIniLegacy) and Assigned(Api.UnregisterIniLegacy));
   Result := Ini and Assigned(Api.BoolConstant) and Assigned(Api.LongConstant) and

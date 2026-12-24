@@ -14,6 +14,7 @@ type
   public
     Signature: TPhpSignature;
     Handler: TPhpFunction;
+    Event: TPhpEvent; { used when Handler is nil }
     destructor Destroy; override;
   end;
 

@@ -52,6 +52,10 @@ type
     procedure AddMethod(const AName: RawByteString; const Params: array of TPhpParam;
       Returns: TPhpType; Handler: TPhpMethod; ReturnNullable: Boolean = False;
       Visibility: TVisibility = viPublic);
+    /// An instance method implemented by an application object.
+    procedure AddEventMethod(const AName: RawByteString;
+      const Params: array of TPhpParam; Returns: TPhpType; Event: TPhpMethodEvent;
+      ReturnNullable: Boolean = False);
     procedure AddStaticMethod(const AName: RawByteString;
       const Params: array of TPhpParam; Returns: TPhpType; Handler: TPhpStaticMethod;
       ReturnNullable: Boolean = False; Visibility: TVisibility = viPublic);
@@ -237,6 +241,20 @@ begin
     raise EPhpExtension.Create('Method handler is required');
   Method := NewMethod(AName, Params, Returns, ReturnNullable, Visibility);
   Method.Handler := Handler;
+  FMethods.Add(Method);
+end;
+
+procedure TClassDefinition.AddEventMethod(const AName: RawByteString;
+  const Params: array of TPhpParam; Returns: TPhpType; Event: TPhpMethodEvent;
+  ReturnNullable: Boolean);
+var
+  Method: TMethodDefinition;
+begin
+  RequireKind(ckClass);
+  if not Assigned(Event) then
+    raise EPhpExtension.Create('Method handler is required');
+  Method := NewMethod(AName, Params, Returns, ReturnNullable, viPublic);
+  Method.Event := Event;
   FMethods.Add(Method);
 end;
 

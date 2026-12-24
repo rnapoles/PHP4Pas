@@ -6,13 +6,14 @@ unit PhpExt.Zend.Lifecycle;
 interface
 
 uses
-  PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.ClassRegistry,
+  PhpExt.Core.ModuleLifecycle, PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.ClassRegistry,
   PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
 /// The registries must outlive the module.
 procedure AttachLifecycle(Entry: PZendModuleEntry; const ConfigApi: TZendConfigApi;
   Constants: TConstantRegistry; Settings: TIniRegistry;
-  const ClassApi: TZendClassApi; Classes: TClassRegistry; Handler: TZifHandler);
+  const ClassApi: TZendClassApi; Classes: TClassRegistry; Handler: TZifHandler;
+  const Hooks: IModuleLifecycle = nil);
 
 implementation
 
@@ -27,6 +28,7 @@ var
   GClasses: TClassRegistry;
   GHandler: TZifHandler;
   GIniTable: TZendIniTable;
+  GHooks: IModuleLifecycle;
 
 function ModuleStartup(Kind, ModuleNumber: Integer): Integer; cdecl;
 begin
@@ -40,6 +42,8 @@ begin
     RegisterConstants(GConfigApi, GConstants, ModuleNumber);
     RegisterResourceType(ModuleNumber);
     RegisterClasses(GClassApi, GClasses, GHandler);
+    if GHooks <> nil then
+      GHooks.ModuleStartup;
   except
     Result := -1;
   end;
@@ -48,6 +52,12 @@ end;
 function ModuleShutdown(Kind, ModuleNumber: Integer): Integer; cdecl;
 begin
   Result := ZendSuccess;
+  try
+    if GHooks <> nil then
+      GHooks.ModuleShutdown;
+  except
+    Result := -1;
+  end;
   if Assigned(GConfigApi.UnregisterIni) then
     GConfigApi.UnregisterIni(ModuleNumber, Kind)
   else
@@ -56,8 +66,10 @@ end;
 
 procedure AttachLifecycle(Entry: PZendModuleEntry; const ConfigApi: TZendConfigApi;
   Constants: TConstantRegistry; Settings: TIniRegistry;
-  const ClassApi: TZendClassApi; Classes: TClassRegistry; Handler: TZifHandler);
+  const ClassApi: TZendClassApi; Classes: TClassRegistry; Handler: TZifHandler;
+  const Hooks: IModuleLifecycle);
 begin
+  GHooks := Hooks;
   GConfigApi := ConfigApi;
   GConstants := Constants;
   GSettings := Settings;

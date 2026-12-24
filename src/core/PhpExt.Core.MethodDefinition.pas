@@ -17,6 +17,7 @@ type
     Visibility: TVisibility;
     IsStatic, IsAbstract: Boolean;
     Handler: TPhpMethod;             { instance methods }
+    Event: TPhpMethodEvent;          { instance methods of application objects }
     StaticHandler: TPhpStaticMethod; { static methods }
     destructor Destroy; override;
   end;

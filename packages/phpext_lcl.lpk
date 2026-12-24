@@ -24,6 +24,7 @@
       <Item><Filename Value="../src/embed/PhpExt.Embed.Contracts.pas"/><UnitName Value="PhpExt.Embed.Contracts"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Embed.EmbedError.pas"/><UnitName Value="PhpExt.Embed.EmbedError"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Embed.Errors.pas"/><UnitName Value="PhpExt.Embed.Errors"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.HostModule.pas"/><UnitName Value="PhpExt.Embed.HostModule"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Embed.PhpRuntime.pas"/><UnitName Value="PhpExt.Embed.PhpRuntime"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Embed.Script.pas"/><UnitName Value="PhpExt.Embed.Script"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Embed.TempFile.pas"/><UnitName Value="PhpExt.Embed.TempFile"/></Item>

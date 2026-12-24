@@ -168,6 +168,7 @@ var
   Definition: TClassDefinition;
 begin
   GApi := Api;
+  Move(GApi.InternStringVariable^, GApi, SizeOf(Pointer)); { the first field }
   GHandler := Handler;
   for Definition in Classes.Items do
     RegisterOne(Definition);

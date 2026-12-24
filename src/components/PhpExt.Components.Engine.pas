@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Core.Limits;
+  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Embed.HostModule, PhpExt.Core.Limits;
 
 type
   { pbAuto: a .dll or .so is loaded in process (pbScript), anything else is run
@@ -20,6 +20,7 @@ type
     FActive: Boolean;
     FStreamedActive: Boolean;
     FRuntime: IPhpRuntime;
+    FHostModule: IPhpHostModule;
     FBackend: TPhpBackend;
     FSettings: TStrings;
     FTimeoutMs: Cardinal;
@@ -40,6 +41,8 @@ type
     /// Replaces the embedded engine, for example with a test double.
     procedure UseRuntime(const Value: IPhpRuntime);
     property Runtime: IPhpRuntime read FRuntime;
+    /// Application functions and classes; set before Active (in-process only).
+    property HostModule: IPhpHostModule read FHostModule write FHostModule;
   published
     property LibraryPath: string read FLibraryPath write FLibraryPath;
     property Active: Boolean read FActive write SetActive default False;
@@ -62,7 +65,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
+  PhpExt.Embed.EmbedError, PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
   PhpExt.Embed.TempFile;
 
 function IsSharedLibrary(const Path: string): Boolean;
@@ -134,11 +137,13 @@ begin
     Settings.Assign(FSettings);
     AddLimitSettings(Limits, ScriptDirectory, Settings);
     if (FBackend = pbScript) or ((FBackend = pbAuto) and IsSharedLibrary(FLibraryPath)) then
-      Result := TPhpScriptEngine.Create(FLibraryPath, Settings)
+      Result := TPhpScriptEngine.Create(FLibraryPath, Settings, FHostModule)
     else if FBackend = pbEval then
-      Result := TPhpEvalEngine.Create(FLibraryPath, Settings)
+      Result := TPhpEvalEngine.Create(FLibraryPath, Settings, FHostModule)
     else
     begin
+      if FHostModule <> nil then
+        raise EPhpEmbed.Create('The process backend cannot call the application');
       { a child process can also be stopped by wall clock time }
       WallClockMs := FTimeoutMs;
       if (FTimeoutSeconds > 0) and (Int64(FTimeoutSeconds) * 1000 < WallClockMs) then

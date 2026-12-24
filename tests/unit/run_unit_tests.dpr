@@ -33,6 +33,8 @@ uses
   SafeMathSizeTests in 'SafeMathSizeTests.pas',
   DynamicArrayTests in 'DynamicArrayTests.pas',
   RegistryTests in 'RegistryTests.pas',
+  EventRegistrationTests in 'EventRegistrationTests.pas',
+  ModuleDefinitionTests in 'ModuleDefinitionTests.pas',
   AddFeatureTests in 'AddFeatureTests.pas',
   ReverseFeatureTests in 'ReverseFeatureTests.pas',
   GreetFeatureTests in 'GreetFeatureTests.pas',

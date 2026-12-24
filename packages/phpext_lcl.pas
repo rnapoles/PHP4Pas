@@ -12,11 +12,12 @@ uses
   PhpExt.Components.Script, PhpExt.Core.ExtensionError, PhpExt.Core.Limits, 
   PhpExt.Core.PhpArray, PhpExt.Core.Signature, PhpExt.Core.Types, 
   PhpExt.Embed.Collector, PhpExt.Embed.Contracts, PhpExt.Embed.EmbedError, 
-  PhpExt.Embed.Errors, PhpExt.Embed.PhpRuntime, PhpExt.Embed.Script, 
-  PhpExt.Embed.TempFile, PhpExt.Engine.Api, PhpExt.Engine.Bailout, 
-  PhpExt.Engine.Base, PhpExt.Engine.Eval, PhpExt.Engine.Host, 
-  PhpExt.Engine.PhpHost, PhpExt.Engine.Script, PhpExt.Engine.Source, 
-  PhpExt.Process.Launcher, PhpExt.Process.Runtime, LazarusPackageIntf;
+  PhpExt.Embed.Errors, PhpExt.Embed.HostModule, PhpExt.Embed.PhpRuntime, 
+  PhpExt.Embed.Script, PhpExt.Embed.TempFile, PhpExt.Engine.Api, 
+  PhpExt.Engine.Bailout, PhpExt.Engine.Base, PhpExt.Engine.Eval, 
+  PhpExt.Engine.Host, PhpExt.Engine.PhpHost, PhpExt.Engine.Script, 
+  PhpExt.Engine.Source, PhpExt.Process.Launcher, PhpExt.Process.Runtime, 
+  LazarusPackageIntf;
 
 implementation
 

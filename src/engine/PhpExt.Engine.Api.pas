@@ -19,6 +19,7 @@ type
     TsrmGetCache: function: Pointer; cdecl;
     SignalStartup: procedure; cdecl;                 { optional }
     Version: function: PAnsiChar; cdecl;
+    VersionId: function: Cardinal; cdecl;            { 8.3+ }
     { execution }
     InitFileHandle: procedure(Handle: Pointer; FileName: PAnsiChar); cdecl;
     DestroyFileHandle: procedure(Handle: Pointer); cdecl;
@@ -124,6 +125,7 @@ begin
   FillChar(Api, SizeOf(Api), 0);
   M := OpenLibrary(LibraryPath);
   @Api.Version := Need(M, 'get_zend_version', 0);
+  @Api.VersionId := Find(M, 'php_version_id', 0);
   @Api.SapiStartup := Need(M, 'sapi_startup', 8);
   @Api.SapiShutdown := Need(M, 'sapi_shutdown', 0);
   @Api.ModuleStartup := Need(M, 'php_module_startup', 24);

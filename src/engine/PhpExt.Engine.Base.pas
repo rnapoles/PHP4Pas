@@ -8,7 +8,7 @@ interface
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts, PhpExt.Engine.Host,
-  PhpExt.Embed.PhpRuntime, PhpExt.Engine.PhpHost;
+  PhpExt.Embed.PhpRuntime, PhpExt.Engine.PhpHost, PhpExt.Embed.HostModule;
 
 const
   FileHandleBytes = 512; { larger than sizeof(zend_file_handle) }
@@ -21,7 +21,9 @@ type
     property Host: IPhpHost read FHost;
   public
     /// Settings holds name=value php.ini lines; nil means none.
-    constructor Create(const LibraryPath: string; Settings: TStrings = nil);
+    /// Module adds application functions; see THostExtension.
+    constructor Create(const LibraryPath: string; Settings: TStrings = nil;
+      const Module: IPhpHostModule = nil);
     function RunFile(const FileName: string): TPhpRunResult; virtual; abstract;
     /// Compiles without executing (php_lint_script).
     function CheckSyntax(const FileName: string): TPhpRunResult;
@@ -76,10 +78,11 @@ begin
   end;
 end;
 
-constructor TPhpEngineBase.Create(const LibraryPath: string; Settings: TStrings);
+constructor TPhpEngineBase.Create(const LibraryPath: string; Settings: TStrings;
+  const Module: IPhpHostModule);
 begin
   inherited Create;
-  FHost := AcquirePhpHost(LibraryPath, ToIniText(Settings));
+  FHost := AcquirePhpHost(LibraryPath, ToIniText(Settings), Module);
 end;
 
 function TPhpEngineBase.CheckSyntax(const FileName: string): TPhpRunResult;

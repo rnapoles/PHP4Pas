@@ -18,6 +18,7 @@ contains
   PhpExt.Embed.Contracts in '..\src\embed\PhpExt.Embed.Contracts.pas',
   PhpExt.Embed.EmbedError in '..\src\embed\PhpExt.Embed.EmbedError.pas',
   PhpExt.Embed.Errors in '..\src\embed\PhpExt.Embed.Errors.pas',
+  PhpExt.Embed.HostModule in '..\src\embed\PhpExt.Embed.HostModule.pas',
   PhpExt.Embed.PhpRuntime in '..\src\embed\PhpExt.Embed.PhpRuntime.pas',
   PhpExt.Embed.Script in '..\src\embed\PhpExt.Embed.Script.pas',
   PhpExt.Embed.TempFile in '..\src\embed\PhpExt.Embed.TempFile.pas',

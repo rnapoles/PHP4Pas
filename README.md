@@ -112,6 +112,30 @@ the module name. Functions read them through an injected `ISettingsReader`;
 - In-process limits are chosen when PHP starts. All engines in a process must
   use the same settings.
 
+## Calling the application from scripts
+
+Declare application functions and classes before the first engine starts:
+
+    Extension := THostExtension.Create;                 // PhpExt.Embed.HostExtension
+    Extension.Definition.Functions.AddEvent('app_title', [], ptString, MainForm.PhpTitle);
+    Engine.HostModule := Extension;                     // or TPhpScriptEngine.Create(Lib, nil, Extension)
+    Engine.Active := True;
+
+- `AddEvent` and `AddEventMethod` take methods of your objects; the objects must
+  outlive the engine. Classes, constants, settings and hooks work as in extensions.
+- Needs PHP 8.3 or 8.4, and a host compiled with the matching `PHP_DEF`
+  (and `PHPZTS`) with `src/zend` on the unit path. In process only.
+- A callback cannot start another script.
+- Test: `make test-host PHP_LIB=/usr/lib/libphp.so`.
+
+## Hooks and phpinfo()
+
+Set `Definition.Lifecycle` (derive from `TModuleLifecycle`) for module and request
+startup and shutdown, and `Definition.Info` (`IModuleInfo`) for extra `phpinfo()`
+rows. See `sample/Sample.Lifecycle.pas` and `Sample.Info.pas`. An extension
+declares everything in a `TModuleDefinition` and returns `BindModule(Definition)`
+from `get_module`.
+
 ## Source conventions
 
 One class or interface per unit. Records, enumerations and plain functions may

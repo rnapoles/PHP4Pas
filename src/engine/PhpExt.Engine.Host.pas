@@ -8,7 +8,7 @@ interface
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts, PhpExt.Engine.Api, PhpExt.Engine.Bailout,
-  PhpExt.Engine.PhpHost;
+  PhpExt.Engine.PhpHost, PhpExt.Embed.HostModule;
 
 const
   MaxOutputBytes = 32 * 1024 * 1024;
@@ -16,7 +16,8 @@ const
 /// All engines share one host. PHP cannot be restarted once it was released.
 /// Settings are php.ini lines; they can only be chosen when PHP starts.
 function AcquirePhpHost(const LibraryPath: string;
-  const Settings: RawByteString = ''): IPhpHost;
+  const Settings: RawByteString = '';
+  const Module: IPhpHostModule = nil): IPhpHost;
 
 implementation
 
@@ -50,14 +51,18 @@ type
     FSettings, FIniEntries: RawByteString;
     FModule: array[0..SapiSlots - 1] of Pointer;
     FThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
-    FRunning: Boolean;
+    FRunning, FBusy: Boolean;
+    FHostModule: IPhpHostModule;
+    FModuleEntry: Pointer;
+    function Execute(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
     procedure CheckVersion;
     procedure Start;
     procedure BeginRequest;
     function Globals: PByte;
     function CurrentThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
   public
-    constructor Create(const LibraryPath: string; const Settings: RawByteString);
+    constructor Create(const LibraryPath: string; const Settings: RawByteString;
+      const Module: IPhpHostModule);
     destructor Destroy; override;
     function Api: TZendApi;
     function Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
@@ -101,7 +106,7 @@ begin
 end;
 
 constructor TPhpSapiHost.Create(const LibraryPath: string;
-  const Settings: RawByteString);
+  const Settings: RawByteString; const Module: IPhpHostModule);
 begin
   inherited Create;
   if GStarted then
@@ -113,6 +118,13 @@ begin
     'html_errors=0'#10'log_errors=0'#10'max_input_time=-1'#10;
   FIniEntries := FIniEntries + Settings;
   LoadZendApi(LibraryPath, FApi);
+  if Module <> nil then
+  begin
+    if not Assigned(FApi.VersionId) then
+      raise EPhpEmbed.Create('Host functions need PHP 8.3 or later');
+    FHostModule := Module;
+    FModuleEntry := Module.ModuleEntry(FApi.VersionId(), Assigned(FApi.TsrmGetCache));
+  end;
   Start;
 end;
 
@@ -151,7 +163,8 @@ begin
 
   FApi.SapiStartup(@FModule);
   FModule[SfIniEntries] := PAnsiChar(FIniEntries); { sapi_startup clears it }
-  if FApi.ModuleStartup(@FModule, nil, 0) <> 0 then
+  { the count is read by PHP 8.1 only and ignored by later versions }
+  if FApi.ModuleStartup(@FModule, FModuleEntry, Ord(FModuleEntry <> nil)) <> 0 then
     raise EPhpEmbed.Create('PHP module startup failed');
   CheckVersion; { the version string exists only after startup }
   BeginRequest;
@@ -202,6 +215,19 @@ begin
 end;
 
 function TPhpSapiHost.Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
+begin
+  { a callback into the application must not end the request it runs in }
+  if FBusy then
+    raise EPhpEmbed.Create('PHP is already running a script');
+  FBusy := True;
+  try
+    Result := Execute(Body, Cleanup, Data);
+  finally
+    FBusy := False;
+  end;
+end;
+
+function TPhpSapiHost.Execute(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
 var
   Frame: TZendFrame;
 begin
@@ -228,7 +254,7 @@ begin
 end;
 
 function AcquirePhpHost(const LibraryPath: string;
-  const Settings: RawByteString): IPhpHost;
+  const Settings: RawByteString; const Module: IPhpHostModule): IPhpHost;
 var
   Host: TPhpSapiHost;
 begin
@@ -240,9 +266,11 @@ begin
       raise EPhpEmbed.Create('Another PHP library is already running');
     if TPhpSapiHost(Result as TObject).FSettings <> Settings then
       raise EPhpEmbed.Create('PHP is already running with other settings');
+    if (Module <> nil) and (TPhpSapiHost(Result as TObject).FHostModule <> Module) then
+      raise EPhpEmbed.Create('Host functions must be given to the first engine');
     Exit;
   end;
-  Host := TPhpSapiHost.Create(LibraryPath, Settings);
+  Host := TPhpSapiHost.Create(LibraryPath, Settings, Module);
   Result := Host;
   GHost := Pointer(Result);
 end;
