@@ -16,10 +16,17 @@ const
 
 function IsValidVariableName(const Name: string): Boolean;
 
+/// A PHP expression for these bytes; they are never interpreted as code.
+function PhpStringLiteral(const Value: RawByteString): RawByteString;
+
 /// Variables holds name=value lines. UserFile is the script to require.
 /// Errors are collected when ReportFile is given.
 function BuildBootstrap(Variables: TStrings; const UserFile: string;
-  const ReportFile: string = ''): RawByteString;
+  const ReportFile: string = ''; const Prelude: RawByteString = ''): RawByteString;
+
+/// Runs an existing file. Prelude is PHP code that runs before it.
+function RunScriptFile(const Runtime: IPhpRuntime; const UserFile: string;
+  Variables: TStrings; const Prelude: RawByteString = ''): TPhpRunResult;
 
 /// Code is a complete PHP script, including its opening tag.
 function RunScript(const Runtime: IPhpRuntime; const Code: RawByteString;
@@ -59,9 +66,14 @@ begin
 end;
 {$ENDIF}
 
+function PhpStringLiteral(const Value: RawByteString): RawByteString;
+begin
+  Result := 'base64_decode(''' + EncodeBase64(Value) + ''')';
+end;
+
 function Literal(const Text: string): RawByteString;
 begin
-  Result := 'base64_decode(''' + EncodeBase64(UTF8Encode(Text)) + ''')';
+  Result := PhpStringLiteral(UTF8Encode(Text));
 end;
 
 function IsValidVariableName(const Name: string): Boolean;
@@ -71,7 +83,7 @@ begin
 end;
 
 function BuildBootstrap(Variables: TStrings; const UserFile: string;
-  const ReportFile: string): RawByteString;
+  const ReportFile: string; const Prelude: RawByteString): RawByteString;
 var
   I, Split: Integer;
   Line, Name: string;
@@ -91,9 +103,9 @@ begin
         Literal(Copy(Line, Split + 1, MaxInt)) + ';' + #10;
     end;
   if ReportFile = '' then
-    Result := Result + 'require ' + Literal(UserFile) + ';' + #10
+    Result := Result + Prelude + 'require ' + Literal(UserFile) + ';' + #10
   else
-    Result := Result + CollectorCode(Literal(ReportFile), Literal(UserFile));
+    Result := Result + CollectorCode(Literal(ReportFile), Literal(UserFile), Prelude);
 end;
 
 function ReadReport(const FileName: string): RawByteString;
@@ -120,23 +132,20 @@ begin
     DeleteFile(FileName);
 end;
 
-function RunScript(const Runtime: IPhpRuntime; const Code: RawByteString;
-  Variables: TStrings): TPhpRunResult;
+function RunScriptFile(const Runtime: IPhpRuntime; const UserFile: string;
+  Variables: TStrings; const Prelude: RawByteString): TPhpRunResult;
 var
-  UserFile, ReportFile, BootFile: string;
+  ReportFile, BootFile: string;
   Collected: TPhpErrors;
   Error: TPhpError;
 begin
   if Runtime = nil then
     raise EPhpEmbed.Create('No PHP runtime');
-  if Length(Code) > MaxScriptBytes then
-    raise EPhpEmbed.Create('Script is too large');
-  ReportFile := '';
   BootFile := '';
-  UserFile := CreatePrivateFile(Code);
+  ReportFile := CreatePrivateFile('');
   try
-    ReportFile := CreatePrivateFile('');
-    BootFile := CreatePrivateFile(BuildBootstrap(Variables, UserFile, ReportFile));
+    BootFile := CreatePrivateFile(
+      BuildBootstrap(Variables, UserFile, ReportFile, Prelude));
     Result := Runtime.RunFile(BootFile);
     Collected := nil;
     Result.ErrorsCollected := ParseErrorReport(ReadReport(ReportFile), Collected);
@@ -146,9 +155,25 @@ begin
     Result.Errors := Collected;
     Result.Success := Result.Success and not HasFailure(Result.Errors);
   finally
-    Remove(UserFile);
     Remove(ReportFile);
     Remove(BootFile);
+  end;
+end;
+
+function RunScript(const Runtime: IPhpRuntime; const Code: RawByteString;
+  Variables: TStrings): TPhpRunResult;
+var
+  UserFile: string;
+begin
+  if Runtime = nil then
+    raise EPhpEmbed.Create('No PHP runtime');
+  if Length(Code) > MaxScriptBytes then
+    raise EPhpEmbed.Create('Script is too large');
+  UserFile := CreatePrivateFile(Code);
+  try
+    Result := RunScriptFile(Runtime, UserFile, Variables);
+  finally
+    Remove(UserFile);
   end;
 end;
 

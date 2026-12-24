@@ -87,6 +87,8 @@ begin
   Add('display_errors=1');
   Add('-d');
   Add('log_errors=0');
+  Add('-d');
+  Add('session.use_strict_mode=1');
   for I := 0 to High(FSettings) do
   begin
     Add('-d');

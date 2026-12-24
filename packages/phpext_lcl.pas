@@ -26,6 +26,14 @@ uses
   PhpExt.Thread.Runtime,
   PhpExt.Thread.Shared,
   PhpExt.Thread.Worker,
+  PhpExt.Components.WebScript,
+  PhpExt.Web.Prelude,
+  PhpExt.Web.Report,
+  PhpExt.Web.Request,
+  PhpExt.Web.Response,
+  PhpExt.Web.Runner,
+  PhpExt.Web.SessionOptions,
+  PhpExt.Web.Text,
   LazarusPackageIntf;
 
 implementation

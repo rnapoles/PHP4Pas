@@ -7,7 +7,7 @@
       <Version Value="11"/>
       <SearchPaths>
         <IncludeFiles Value="../src"/>
-        <OtherUnitFiles Value="../src/core;../src/embed;../src/components;../src/engine"/>
+        <OtherUnitFiles Value="../src/core;../src/embed;../src/components;../src/engine;../src/web"/>
         <UnitOutputDirectory Value="../build/lazarus/package"/>
       </SearchPaths>
     </CompilerOptions>
@@ -47,6 +47,14 @@
       <Item><Filename Value="../src/embed/PhpExt.Thread.Runtime.pas"/><UnitName Value="PhpExt.Thread.Runtime"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Thread.Shared.pas"/><UnitName Value="PhpExt.Thread.Shared"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Thread.Worker.pas"/><UnitName Value="PhpExt.Thread.Worker"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.WebScript.pas"/><UnitName Value="PhpExt.Components.WebScript"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.Prelude.pas"/><UnitName Value="PhpExt.Web.Prelude"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.Report.pas"/><UnitName Value="PhpExt.Web.Report"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.Request.pas"/><UnitName Value="PhpExt.Web.Request"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.Response.pas"/><UnitName Value="PhpExt.Web.Response"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.Runner.pas"/><UnitName Value="PhpExt.Web.Runner"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.SessionOptions.pas"/><UnitName Value="PhpExt.Web.SessionOptions"/></Item>
+      <Item><Filename Value="../src/web/PhpExt.Web.Text.pas"/><UnitName Value="PhpExt.Web.Text"/></Item>
     </Files>
     <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>

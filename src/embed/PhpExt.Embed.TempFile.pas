@@ -20,6 +20,7 @@ uses
   BaseUnix,
 {$ENDIF}
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
+  {$IFNDEF FPC}System.SyncObjs{$ELSE}SyncObjs{$ENDIF},
   PhpExt.Embed.Contracts,
   PhpExt.Embed.EmbedError;
 
@@ -52,20 +53,26 @@ end;
 
 var
   GDirectory: string = '';
+  GLock: TCriticalSection; { web server threads create files }
 
 function ScriptDirectory: string;
 var
   Name: string;
 begin
-  if GDirectory = '' then
-  begin
-    Name := TempDirectory + NewName;
-    { creation fails if the name exists, so nobody can prepare it for us }
-    if {$IFDEF MSWINDOWS}not CreateDir(Name){$ELSE}FpMkdir(Name, &700) <> 0{$ENDIF} then
-      raise EPhpEmbed.Create('Cannot create the script directory');
-    GDirectory := IncludeTrailingPathDelimiter(Name);
+  GLock.Enter;
+  try
+    if GDirectory = '' then
+    begin
+      Name := TempDirectory + NewName;
+      { creation fails if the name exists, so nobody can prepare it for us }
+      if {$IFDEF MSWINDOWS}not CreateDir(Name){$ELSE}FpMkdir(Name, &700) <> 0{$ENDIF} then
+        raise EPhpEmbed.Create('Cannot create the script directory');
+      GDirectory := IncludeTrailingPathDelimiter(Name);
+    end;
+    Result := GDirectory;
+  finally
+    GLock.Leave;
   end;
-  Result := GDirectory;
 end;
 
 { Fails when the name already exists, so planted files and links are refused. }
@@ -102,9 +109,11 @@ begin
 end;
 
 initialization
+  GLock := TCriticalSection.Create;
 
 finalization
   if GDirectory <> '' then
     RemoveDir(ExcludeTrailingPathDelimiter(GDirectory)); { only when empty }
+  GLock.Free;
 
 end.

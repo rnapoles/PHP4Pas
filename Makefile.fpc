@@ -10,7 +10,7 @@ PHP_BIN ?= $(shell $(PHP) -r "echo PHP_BINARY;")
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
 OUT     := build/win64-fpc
 EXT     := $(OUT)/php_pas_sample.dll
-FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
+FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
 .PHONY: all dirs test test-unit test-integration test-thread clean
 
@@ -33,7 +33,11 @@ test-unit: dirs
 test-integration: all
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration test-process
+test: test-unit test-integration test-process test-web
+
+test-web: dirs
+	$(FPC) $(FLAGS) -Futests/web -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/web/run_web_tests.dpr
+	build\win64-fpc\tests\run_web_tests.exe "$(PHP_BIN)"
 
 # Process backend: needs only php.exe.
 test-process: cli

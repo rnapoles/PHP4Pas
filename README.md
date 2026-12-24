@@ -49,6 +49,29 @@ The LCL package and demo self-test were run on 8.3 NTS (Lazarus 3.0).
 Not verified: ZTS builds older than 8.6 (not re-run for this release), Windows, Delphi 13, the VCL package and demo, IDE
 installation, the Docker files and the CI workflow.
 
+## Web requests
+
+`TPhpWebScript` answers requests of your own web server. It fills `$_GET`,
+`$_POST`, `$_COOKIE`, `$_REQUEST` and `$_SERVER`, supports `session_start()`,
+and returns the status, headers and body.
+
+    Engine.Threaded := True;          // web servers call from several threads
+    Engine.Active := True;
+    Script.FileName := 'public/index.php';
+    Script.Execute(Request, Response); // TPhpWebRequest, TPhpWebResponse
+
+    make web && build/linux/web/webserver /usr/lib/libphp.so
+
+- Use an in-process engine. With the process backend PHP discards `header()` and
+  `setcookie()` (`Response.HeadersCaptured` is False).
+- `multipart/form-data` and file uploads are not supported.
+- `php://input` is empty; read `PhpDelphiRequest::body()`.
+- A `Threaded` engine runs one script at a time.
+- The script's output is buffered and returned when it ends.
+- `FileName` must name a fixed script of yours, never a path taken from the URL.
+- The sample server listens on all interfaces (FCL 3.2.2 cannot bind to one);
+  firewall it.
+
 ## Testing every PHP version
 
     docker compose run --rm --build php86        # php80 ... php86, php86-zts

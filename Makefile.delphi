@@ -18,7 +18,7 @@ PHP_BIN = C:\php\php.exe
 PHP_LIB = C:\php\php8ts.dll
 !endif
 OUT   = build\win64-delphi
-FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;src\engine;tests\engine;tests\thread;tests\host;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
+FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;src\engine;src\web;tests\web;tests\engine;tests\thread;tests\host;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
 
 all: dirs
 	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
@@ -36,7 +36,11 @@ test-unit: dirs
 test-integration: all
 	$(PHP) tests\integration\run.php $(OUT)\php_pas_sample.dll
 
-test: test-unit test-integration test-process
+test: test-unit test-integration test-process test-web
+
+test-web: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\web\run_web_tests.dpr
+	$(OUT)\run_web_tests.exe $(PHP_BIN)
 
 test-process: cli
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\process\run_process_tests.dpr

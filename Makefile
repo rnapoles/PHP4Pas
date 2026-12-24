@@ -11,9 +11,9 @@ ZTS_DEF    := $(shell $(PHP) -r 'echo PHP_ZTS ? "-dPHPZTS" : "";')
 OUT   := build/linux
 EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
-FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
+FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host cli test-cli lazarus clean
+.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web web cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -29,7 +29,21 @@ test-unit:
 test-integration: $(EXT)
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration test-process
+test: test-unit test-integration test-process test-web
+
+# Web requests through the php executable and, when libphp is present, inside
+# the engine (PHP 8.1+).
+WEB_LIB := $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo $(PHP_LIB))
+
+test-web:
+	@mkdir -p $(OUT)/webtests
+	$(FPC) $(FLAGS) -gl -Futests/web -Futests/support -FU$(OUT)/webtests -FE$(OUT)/webtests tests/web/run_web_tests.dpr
+	$(OUT)/webtests/run_web_tests $(PHP_BIN) $(WEB_LIB)
+
+# Sample web server: make web && build/linux/web/webserver /usr/lib/libphp.so
+web:
+	@mkdir -p $(OUT)/web/units
+	$(FPC) $(FLAGS) -FU$(OUT)/web/units -FE$(OUT)/web sample/web/webserver.dpr
 
 # Everything the PHP version supports: in-process engines need 8.1,
 # host functions 8.3.

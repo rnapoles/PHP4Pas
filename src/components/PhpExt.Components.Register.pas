@@ -11,11 +11,12 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Components.Engine, PhpExt.Components.Script;
+  PhpExt.Components.Engine, PhpExt.Components.Script,
+  PhpExt.Components.WebScript;
 
 procedure Register;
 begin
-  RegisterComponents('PHP', [TPhpEngine, TPhpScript]);
+  RegisterComponents('PHP', [TPhpEngine, TPhpScript, TPhpWebScript]);
 end;
 
 end.

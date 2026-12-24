@@ -7,8 +7,9 @@ unit PhpExt.Embed.Collector;
 interface
 
 /// Code that requires the script and writes its errors to a report file.
-/// Both arguments are PHP string expressions.
-function CollectorCode(const ReportExpression, ScriptExpression: RawByteString): RawByteString;
+/// Both expressions are PHP strings; Prelude runs before the script.
+function CollectorCode(const ReportExpression, ScriptExpression: RawByteString;
+  const Prelude: RawByteString = ''): RawByteString;
 
 implementation
 
@@ -75,14 +76,15 @@ const
     '  }'#10 +
     '}'#10;
 
-function CollectorCode(const ReportExpression, ScriptExpression: RawByteString): RawByteString;
+function CollectorCode(const ReportExpression, ScriptExpression: RawByteString;
+  const Prelude: RawByteString): RawByteString;
 begin
   { require stays at global scope. Without a collector nothing is caught. }
   Result := CollectorClass +
     'if (PhpDelphiErrors::install(' + ReportExpression + ', ' + ScriptExpression + ')) {'#10 +
-    '  try { require ' + ScriptExpression + '; }'#10 +
+    '  try {'#10 + Prelude + 'require ' + ScriptExpression + '; }'#10 +
     '  catch (Throwable $phpDelphiError) { PhpDelphiErrors::onThrowable($phpDelphiError); }'#10 +
-    '} else {'#10 +
+    '} else {'#10 + Prelude +
     '  require ' + ScriptExpression + ';'#10 +
     '}'#10;
 end;

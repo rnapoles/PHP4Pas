@@ -117,7 +117,9 @@ begin
   FSettings := Settings;
   { max_input_time=-1 makes request startup arm max_execution_time for eval }
   FIniEntries := 'display_errors=1'#10'display_startup_errors=1'#10 +
-    'html_errors=0'#10'log_errors=0'#10'max_input_time=-1'#10;
+    'html_errors=0'#10'log_errors=0'#10'max_input_time=-1'#10 +
+    { web requests: here, because limits can disable ini_set }
+    'session.use_strict_mode=1'#10;
   FIniEntries := FIniEntries + Settings;
   LoadZendApi(LibraryPath, FApi);
   if Module <> nil then

@@ -19,7 +19,7 @@ PHP_LIB ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.d
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-DPHPZTS)
 OUT     := build\win64-delphi
 EXT     := $(OUT)\php_pas_sample.dll
-UNITS   := src\core;src\zend;src\embed;src\components;src\engine;sample;sample\cli;tests\unit;tests\support;tests\engine;tests\thread;tests\host;tests\process
+UNITS   := src\core;src\zend;src\embed;src\components;src\engine;src\web;tests\web;sample;sample\cli;tests\unit;tests\support;tests\engine;tests\thread;tests\host;tests\process
 FLAGS   := -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc "-U$(UNITS)" -NSSystem;Winapi -N0$(OUT)\units
 
 .PHONY: all dirs cli pepatch test test-unit test-integration test-process test-engine test-thread test-host test-cli test-pepatch clean
@@ -38,7 +38,11 @@ pepatch: dirs
 cli: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) sample\cli\phprun.dpr
 
-test: test-unit test-integration test-process
+test: test-unit test-integration test-process test-web
+
+test-web: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\web\run_web_tests.dpr
+	$(OUT)\run_web_tests.exe "$(PHP_BIN)"
 
 test-unit: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\unit\run_unit_tests.dpr
