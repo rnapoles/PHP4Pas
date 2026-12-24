@@ -10,6 +10,9 @@ uses
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
   PhpExt.Core.Types, PhpExt.Core.Signature;
 
+const
+  NativeProperty = '__native';
+
 type
   IPhpObject = interface
     ['{0C6B8A51-64B3-4C8E-9E0A-5A2B39A0D7F2}']
@@ -17,6 +20,19 @@ type
     function GetString(const Name: RawByteString): RawByteString;
     procedure SetInt(const Name: RawByteString; Value: Int64);
     procedure SetString(const Name, Value: RawByteString);
+    /// Takes ownership of Instance, also when this raises. PHP frees it when the
+    /// object dies. Its destructor must not call back into PHP.
+    procedure AttachNative(Instance: TObject);
+    /// The instance stays alive at least until this IPhpObject is released.
+    /// Raises when nothing is attached.
+    function Native: TObject;
+    function HasNative: Boolean;
+    procedure ReleaseNative;
+    /// Stores an event handler in a property, visible to PHP's garbage collector.
+    procedure SetCallable(const Name: RawByteString; const Value: IPhpCallable);
+    function GetCallable(const Name: RawByteString): IPhpCallable; { nil if unset }
+    /// Raises unless Path is absolute, local and inside open_basedir.
+    procedure CheckFileAccess(const Path: RawByteString);
   end;
 
   TPhpMethod = function(const Self: IPhpObject; const Args: IArgumentList): TPhpValue;
@@ -43,6 +59,8 @@ type
     constructor Create(const AName: RawByteString);
     destructor Destroy; override;
     procedure AddProperty(const AName: RawByteString; const Default: TPhpValue);
+    /// Declares the slot used by IPhpObject.AttachNative.
+    procedure EnableNative;
     procedure AddMethod(const AName: RawByteString;
       const Params: array of TPhpParam; Returns: TPhpType; Handler: TPhpMethod;
       ReturnNullable: Boolean = False);
@@ -106,6 +124,11 @@ begin
   Item.Name := AName;
   Item.Default := Default;
   FProperties.Add(Item);
+end;
+
+procedure TClassDefinition.EnableNative;
+begin
+  AddProperty(NativeProperty, TPhpValue.Null);
 end;
 
 procedure TClassDefinition.AddMethod(const AName: RawByteString;

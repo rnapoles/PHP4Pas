@@ -17,7 +17,7 @@ procedure AttachLifecycle(Entry: PZendModuleEntry; const ConfigApi: TZendConfigA
 implementation
 
 uses
-  PhpExt.Zend.Config, PhpExt.Zend.Classes;
+  PhpExt.Zend.Config, PhpExt.Zend.Classes, PhpExt.Zend.Resources;
 
 var
   GConfigApi: TZendConfigApi;
@@ -38,6 +38,7 @@ begin
     else
       GConfigApi.RegisterIniLegacy(@GIniTable[0], ModuleNumber);
     RegisterConstants(GConfigApi, GConstants, ModuleNumber);
+    RegisterResourceType(ModuleNumber);
     RegisterClasses(GClassApi, GClasses, GHandler);
   except
     Result := -1;

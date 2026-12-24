@@ -17,9 +17,14 @@ type
   EPhpExtension = class(Exception);
   EPhpArgument = class(EPhpExtension);
 
-  TPhpValueKind = (pvNull, pvBool, pvInt, pvFloat, pvString, pvArray);
+  TPhpValueKind = (pvNull, pvBool, pvInt, pvFloat, pvString, pvArray, pvCallable);
 
   IPhpArray = interface;
+  IPhpCallable = interface;
+
+  /// Raised when PHP stopped a callback (exception, exit or fatal error). Let it
+  /// propagate: the engine already holds the error.
+  EPhpCallbackAborted = class(EPhpExtension);
 
   TPhpValue = record
     Kind: TPhpValueKind;
@@ -27,12 +32,21 @@ type
     Float: Double;
     Str: RawByteString;
     Arr: IPhpArray;
+    Callable: IPhpCallable;
     class function Null: TPhpValue; static;
     class function FromBool(Value: Boolean): TPhpValue; static;
     class function FromInt(Value: Int64): TPhpValue; static;
     class function FromFloat(Value: Double): TPhpValue; static;
     class function FromString(const Value: RawByteString): TPhpValue; static;
     class function FromArray(const Value: IPhpArray): TPhpValue; static;
+    class function FromCallable(const Value: IPhpCallable): TPhpValue; static;
+  end;
+
+  /// A PHP callable. Valid only during the current request: to keep one as an
+  /// event handler, store it with IPhpObject.SetCallable, never in Pascal.
+  IPhpCallable = interface
+    ['{9C1D2E4A-7B35-4D60-A0D9-2F6E5B8C4A17}']
+    function Call(const Args: array of TPhpValue): TPhpValue;
   end;
 
   TPhpKey = record
@@ -65,6 +79,7 @@ type
     function AsFloat(Index: Integer): Double;
     function AsString(Index: Integer): RawByteString;
     function AsArray(Index: Integer): IPhpArray;
+    function AsCallable(Index: Integer): IPhpCallable;
     /// Assigns a new value to a by-reference parameter.
     procedure SetRef(Index: Integer; const NewValue: TPhpValue);
     function TryGetRef(Index: Integer; out NewValue: TPhpValue): Boolean;
@@ -81,6 +96,7 @@ begin
   Result.Float := 0;
   Result.Str := '';
   Result.Arr := nil;
+  Result.Callable := nil;
 end;
 
 class function TPhpValue.FromBool(Value: Boolean): TPhpValue;
@@ -116,6 +132,13 @@ begin
   Result := Null;
   Result.Kind := pvArray;
   Result.Arr := Value;
+end;
+
+class function TPhpValue.FromCallable(const Value: IPhpCallable): TPhpValue;
+begin
+  Result := Null;
+  Result.Kind := pvCallable;
+  Result.Callable := Value;
 end;
 
 end.

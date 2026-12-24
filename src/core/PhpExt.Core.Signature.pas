@@ -10,7 +10,7 @@ uses
 
 type
   { ptNone: no declared type (constructors). ptVoid: return type only. }
-  TPhpType = (ptNone, ptMixed, ptBool, ptInt, ptFloat, ptString, ptArray, ptVoid);
+  TPhpType = (ptNone, ptMixed, ptBool, ptInt, ptFloat, ptString, ptArray, ptVoid, ptCallable);
 
   TPhpParam = record
     Name: RawByteString;
@@ -100,7 +100,7 @@ end;
 function TypeName(Kind: TPhpType): string;
 const
   Names: array[TPhpType] of string =
-    ('', 'mixed', 'bool', 'int', 'float', 'string', 'array', 'void');
+    ('', 'mixed', 'bool', 'int', 'float', 'string', 'array', 'void', 'callable');
 begin
   Result := Names[Kind];
 end;
@@ -116,6 +116,7 @@ begin
     ptFloat: Result := Value.Kind in [pvInt, pvFloat];
     ptString: Result := Value.Kind = pvString;
     ptArray: Result := Value.Kind = pvArray;
+    ptCallable: Result := Value.Kind = pvCallable;
   else
     Result := False;
   end;

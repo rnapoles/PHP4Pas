@@ -22,7 +22,7 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments,
-  PhpExt.Zend.Marshal, PhpExt.Zend.Objects;
+  PhpExt.Zend.Marshal, PhpExt.Zend.Objects, PhpExt.Zend.Guard;
 
 var
   GApi: TZendApi;
@@ -47,6 +47,7 @@ type
     Value: TPhpValue;
     Args: IArgumentList;
     Error: AnsiString;
+    Aborted: Boolean;
   end;
 
 function Bind(ExecuteData: PZendExecuteData; Signature: TPhpSignature): IArgumentList;
@@ -54,7 +55,7 @@ var
   Passed: TPhpValues;
   Present: TPresence;
 begin
-  ReadArguments(GApi, ExecuteData, Signature.Count, Passed, Present);
+  ReadArguments(GApi, ExecuteData, Signature, Passed, Present);
   Result := BindArguments(Signature, Passed, Present);
 end;
 
@@ -118,6 +119,7 @@ begin
   Result.Value := TPhpValue.Null;
   Result.Args := nil;
   Result.Error := '';
+  Result.Aborted := False;
   try
     if ExecuteData.Func.Scope = nil then
       CallFunction(ExecuteData, Result)
@@ -125,6 +127,8 @@ begin
       CallMethod(ExecuteData, Result);
     CheckReferences(Result.Args);
   except
+    on EPhpCallbackAborted do
+      Result.Aborted := True;
     on E: EPhpExtension do
       Result.Error := AnsiString(E.Message);
     on Exception do
@@ -135,11 +139,14 @@ end;
 { Engine allocations happen after all exception handlers have closed. A fatal
   engine error (memory_limit) longjmps past Pascal cleanup and leaks that call's
   Pascal buffers; the size limits bound the loss. }
-procedure PhpDispatch(ExecuteData: PZendExecuteData; ReturnValue: PZval); cdecl;
+{ holds every managed local of a call }
+procedure RunCall(ExecuteData: PZendExecuteData; ReturnValue: PZval);
 var
   Outcome: TOutcome;
 begin
   Outcome := Invoke(ExecuteData);
+  if BailoutPending or Outcome.Aborted then
+    Exit; { PHP already holds the error }
   if Outcome.Error <> '' then
     GApi.Throw(nil, PAnsiChar(Outcome.Error), 0)
   else
@@ -147,6 +154,14 @@ begin
     WriteReferences(GApi, ExecuteData, Outcome.Args);
     WriteValue(GApi, ReturnValue, Outcome.Value);
   end;
+end;
+
+{ No managed locals here: resuming a fatal error must not skip Pascal cleanup. }
+procedure PhpDispatch(ExecuteData: PZendExecuteData; ReturnValue: PZval); cdecl;
+begin
+  RunCall(ExecuteData, ReturnValue);
+  if BailoutPending then
+    ResumeBailout;
 end;
 
 end.

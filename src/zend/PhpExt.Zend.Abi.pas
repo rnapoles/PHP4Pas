@@ -42,7 +42,13 @@ const
   IS_STRING = 6;
   IS_ARRAY = 7;
   IS_OBJECT = 8;
+  IS_RESOURCE = 9;
   IS_REFERENCE = 10;
+  MayBeCallable = 1 shl 12;
+  ZvalRefcountedFlags = $FF00;
+  ZvalResourceRefcounted = IS_RESOURCE or (1 shl 8);
+  { offset of bailout in zend_executor_globals, measured for 8.0 - 8.4 }
+  ExecutorBailoutOffset = 416;
   { zend_type masks used in arginfo }
   MayBeNull = 1 shl IS_NULL;
   MayBeBool = (1 shl IS_FALSE) or (1 shl IS_TRUE);
@@ -161,6 +167,19 @@ type
     BuildId: PAnsiChar;
   end;
   PZendModuleEntry = ^TZendModuleEntry;
+
+type
+  TZendResource = record
+    RefCount, GcInfo: Cardinal;
+{$IFDEF PHP80}
+    Handle, Kind: Integer;
+{$ELSE}
+    Handle: Int64;
+    Kind: Integer;
+{$ENDIF}
+    Ptr: Pointer;
+  end;
+  PZendResource = ^TZendResource;
 
 implementation
 

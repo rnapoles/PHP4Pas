@@ -202,12 +202,40 @@ Delphi: open `packages/PhpExtVcl.dpk`, then Build and Install.
 Both add `TPhpEngine` and `TPhpScript` to the **PHP** palette page. The IDE
 never starts PHP at design time.
 
+## Native objects
+
+Call `EnableNative` on a class, then `Self.AttachNative(Instance)` in its
+constructor and `Self.Native` in its methods. The instance is held by a PHP
+resource, so it is freed when the last PHP object using it dies, when
+`ReleaseNative` is called, or at request shutdown.
+
+- `clone` shares the instance; it is freed with the last copy.
+- A serialized or forged object raises "closed".
+- A destructor must not call back into PHP.
+- Call `Self.CheckFileAccess` before opening a path. It requires an absolute
+  local path and applies `open_basedir`.
+
+Samples: `PasFile` and `PasSocket`. A database handle follows the same pattern
+(no database sample is included). `PasSocket` can reach any host the server can,
+so do not pass it untrusted addresses.
+
+## Callables
+
+Declare a parameter as `ptCallable`, read it with `Args.AsCallable` and invoke it
+with `Call`. A PHP exception, `exit` or fatal error raises
+`EPhpCallbackAborted`; let it propagate. Callbacks nest up to 64 levels and take
+up to 8 arguments. A callable is valid only during the current request: to keep
+an event handler, use `Self.SetCallable` and `GetCallable`, never a Pascal field.
+
+Samples: `pas_map`, `PasFile::eachLine` and `PasEvents`.
+
 ## Safety rules
 
 - Range and overflow checks are on; sizes and integer sums are checked.
 - Each value is limited to 16 MiB of string data, 100 000 array items and 32 levels.
 - Argument and return types are strict; Pascal exceptions never reach the engine.
 - No variadic (format string) engine functions are called.
+- The project contains no C code, so C hardening flags do not apply.
 
 ## Not ported yet
 

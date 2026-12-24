@@ -39,6 +39,7 @@ type
     function AsFloat(Index: Integer): Double;
     function AsString(Index: Integer): RawByteString;
     function AsArray(Index: Integer): IPhpArray;
+    function AsCallable(Index: Integer): IPhpCallable;
     procedure SetRef(Index: Integer; const NewValue: TPhpValue);
     function TryGetRef(Index: Integer; out NewValue: TPhpValue): Boolean;
   end;
@@ -98,6 +99,11 @@ begin
     Result := Item.Int
   else
     Result := Item.Float;
+end;
+
+function TArguments.AsCallable(Index: Integer): IPhpCallable;
+begin
+  Result := Typed(Index, ptCallable).Callable;
 end;
 
 function TArguments.AsString(Index: Integer): RawByteString;

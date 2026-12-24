@@ -48,7 +48,7 @@ uses
 function TypeMask(Kind: TPhpType; Nullable: Boolean): Cardinal;
 const
   Masks: array[TPhpType] of Cardinal = (0, MayBeAny, MayBeBool, MayBeLong,
-    MayBeDouble, MayBeString, MayBeArray, MayBeVoid);
+    MayBeDouble, MayBeString, MayBeArray, MayBeVoid, MayBeCallable);
 begin
   Result := Masks[Kind];
   if Nullable then

@@ -5,6 +5,9 @@ program run_unit_tests;
 
 uses
   TestKit,
+  LineFileTests in 'LineFileTests.pas',
+  MapFeatureTests in 'MapFeatureTests.pas',
+  CallableSignatureTests in 'CallableSignatureTests.pas',
   ErrorReportTests in 'ErrorReportTests.pas',
   LimitSettingsTests in 'LimitSettingsTests.pas',
   QuantityTests in 'QuantityTests.pas',

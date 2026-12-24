@@ -16,6 +16,10 @@ uses
   PhpExt.Core.Settings in '../src/core/PhpExt.Core.Settings.pas',
   PhpExt.Core.Registry in '../src/core/PhpExt.Core.Registry.pas',
   PhpExt.Core.Classes in '../src/core/PhpExt.Core.Classes.pas',
+  PhpExt.Zend.NativeApi in '../src/zend/PhpExt.Zend.NativeApi.pas',
+  PhpExt.Zend.Guard in '../src/zend/PhpExt.Zend.Guard.pas',
+  PhpExt.Zend.Callables in '../src/zend/PhpExt.Zend.Callables.pas',
+  PhpExt.Zend.Resources in '../src/zend/PhpExt.Zend.Resources.pas',
   PhpExt.Zend.Config in '../src/zend/PhpExt.Zend.Config.pas',
   PhpExt.Zend.Lifecycle in '../src/zend/PhpExt.Zend.Lifecycle.pas',
   PhpExt.Zend.Objects in '../src/zend/PhpExt.Zend.Objects.pas',
@@ -35,6 +39,11 @@ uses
   Sample.Describe in 'Sample.Describe.pas',
   Sample.Swap in 'Sample.Swap.pas',
   Sample.Configuration in 'Sample.Configuration.pas',
+  Sample.LineFile in 'Sample.LineFile.pas',
+  Sample.FileClass in 'Sample.FileClass.pas',
+  Sample.SocketClass in 'Sample.SocketClass.pas',
+  Sample.Events in 'Sample.Events.pas',
+  Sample.Map in 'Sample.Map.pas',
   Sample.Registration in 'Sample.Registration.pas';
 
 var
@@ -51,6 +60,7 @@ var
   Api: TZendApi;
   ClassApi: TZendClassApi;
   ConfigApi: TZendConfigApi;
+  NativeApi: TZendNativeApi;
   Registry: TFunctionRegistry;
 begin
   FillChar(GRejected, SizeOf(GRejected), 0);
@@ -61,7 +71,7 @@ begin
     if GModule = nil then
     begin
       if not (LoadZendApi(Api) and LoadZendClassApi(ClassApi) and
-        LoadZendConfigApi(ConfigApi)) then
+        LoadZendConfigApi(ConfigApi) and LoadZendNativeApi(NativeApi)) then
         Exit;
       Registry := TFunctionRegistry.Create;
       try
@@ -72,6 +82,9 @@ begin
         raise;
       end;
       ConfigureDispatcher(Api, GModule.Registry);
+      ConfigureGuard(NativeApi);
+      ConfigureCallables(Api, NativeApi);
+      ConfigureResources(NativeApi);
       GClasses := TClassRegistry.Create;
       RegisterSampleClasses(GClasses);
       ConfigureMethods(ClassApi, GClasses);

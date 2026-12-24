@@ -17,7 +17,7 @@ uses
   PhpExt.Core.Types, PhpExt.Core.Signature,
   Sample.Average, Sample.Describe, Sample.Swap,
   Sample.Add, Sample.Reverse, Sample.Greet, Sample.Sum, Sample.Fibonacci,
-  Sample.Counter;
+  Sample.Counter, Sample.FileClass, Sample.SocketClass, Sample.Events, Sample.Map;
 
 procedure RegisterSampleFunctions(Registry: TFunctionRegistry);
 begin
@@ -37,11 +37,16 @@ begin
   Registry.Add('pas_describe', [Param('data', ptArray)], ptArray, PasDescribe);
   Registry.Add('pas_swap',
     [Param('a', ptMixed).AsByRef, Param('b', ptMixed).AsByRef], ptVoid, PasSwap);
+  Registry.Add('pas_map',
+    [Param('items', ptArray), Param('callback', ptCallable)], ptArray, PasMap);
 end;
 
 procedure RegisterSampleClasses(Classes: TClassRegistry);
 begin
   DefineCounter(Classes);
+  DefineFile(Classes);
+  DefineSocket(Classes);
+  DefineEvents(Classes);
 end;
 
 end.

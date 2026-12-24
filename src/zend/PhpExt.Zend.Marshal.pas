@@ -6,15 +6,22 @@ unit PhpExt.Zend.Marshal;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.Api;
+  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
 type
   TPhpValues = array of TPhpValue;
   TPresence = array of Boolean;
+  TCallableReader = function(Source: PZval): TPhpValue;
 
 /// Copies at most Declared + 1 arguments; one extra is enough to reject a call.
 procedure ReadArguments(const Api: TZendApi; ExecuteData: PZendExecuteData;
-  Declared: Integer; out Values: TPhpValues; out Present: TPresence);
+  Signature: TPhpSignature; out Values: TPhpValues; out Present: TPresence);
+
+/// Converts one zval, with the same limits as an argument.
+function ZvalToValue(const Api: TZendApi; Source: PZval): TPhpValue;
+
+/// Supplies the conversion used for parameters declared as callable.
+procedure UseCallableReader(Reader: TCallableReader);
 
 /// Raises when a value is too large or too deep to hand to the engine.
 procedure ValidateValue(const Value: TPhpValue);
@@ -35,6 +42,9 @@ uses
 const
   { sizeof(zend_execute_data) rounded up to whole zval slots }
   CallFrameSlots = (SizeOf(TZendExecuteData) + SizeOf(TZval) - 1) div SizeOf(TZval);
+
+var
+  GCallableReader: TCallableReader = nil;
 
 type
   { limits shared by all parts of one value, so nesting cannot multiply them }
@@ -131,13 +141,28 @@ begin
   end;
 end;
 
-procedure ReadArguments(const Api: TZendApi; ExecuteData: PZendExecuteData;
-  Declared: Integer; out Values: TPhpValues; out Present: TPresence);
+function ZvalToValue(const Api: TZendApi; Source: PZval): TPhpValue;
 var
+  Budget: TBudget;
+begin
+  NewBudget(Budget);
+  Result := ReadValue(Api, Source, 0, Budget);
+end;
+
+procedure UseCallableReader(Reader: TCallableReader);
+begin
+  GCallableReader := Reader;
+end;
+
+procedure ReadArguments(const Api: TZendApi; ExecuteData: PZendExecuteData;
+  Signature: TPhpSignature; out Values: TPhpValues; out Present: TPresence);
+var
+  Declared: Integer;
   Budget: TBudget;
   Slot: PZval;
   I, Count: Integer;
 begin
+  Declared := Signature.Count;
   Count := Integer(ExecuteData.This.Extra);
   if Count > Declared then
     Count := Declared + 1;
@@ -152,7 +177,12 @@ begin
       Continue;
     Slot := ArgumentSlot(ExecuteData, I);
     Present[I] := (Slot.TypeInfo and ZvalTypeMask) <> IS_UNDEF;
-    if Present[I] then
+    if not Present[I] then
+      Continue;
+    if (Signature[I].Kind = ptCallable) and
+      ((Slot.TypeInfo and ZvalTypeMask) <> IS_NULL) then
+      Values[I] := GCallableReader(Slot)
+    else
       Values[I] := ReadValue(Api, Slot, 0, Budget);
   end;
 end;
@@ -162,6 +192,8 @@ var
   I: Integer;
   Key: TPhpKey;
 begin
+  if Value.Kind = pvCallable then
+    raise EPhpExtension.Create('A callable cannot be handed back to PHP');
   if Value.Kind = pvString then
     Spend(Budget.Bytes, Length(Value.Str));
   if (Value.Kind <> pvArray) or (Value.Arr = nil) then
