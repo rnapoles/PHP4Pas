@@ -7,23 +7,27 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Engine.Host,
+  PhpExt.Embed.Contracts, PhpExt.Engine.Host, PhpExt.Embed.Context,
   PhpExt.Embed.PhpRuntime, PhpExt.Engine.PhpHost, PhpExt.Embed.HostModule;
 
 const
   FileHandleBytes = 512; { larger than sizeof(zend_file_handle) }
 
 type
-  TPhpEngineBase = class(TInterfacedObject, IPhpRuntime)
+  TPhpEngineBase = class(TInterfacedObject, IPhpRuntime, IPhpContextRuntime)
   private
     FHost: IPhpHost;
   protected
+    FContext: TPhpRunContext; { of the run in progress }
     property Host: IPhpHost read FHost;
   public
     /// Settings holds name=value php.ini lines; nil means none.
     /// Module adds application functions; see THostExtension.
     constructor Create(const LibraryPath: string; Settings: TStrings = nil;
-      const Module: IPhpHostModule = nil);
+      const Module: IPhpHostModule = nil; const IniPath: string = '');
+    function NativeValues: Boolean;
+    function RunFileWith(const FileName: string;
+      Context: TPhpRunContext): TPhpRunResult;
     function RunFile(const FileName: string): TPhpRunResult; virtual; abstract;
     /// Compiles without executing (php_lint_script).
     function CheckSyntax(const FileName: string): TPhpRunResult;
@@ -79,10 +83,28 @@ begin
 end;
 
 constructor TPhpEngineBase.Create(const LibraryPath: string; Settings: TStrings;
-  const Module: IPhpHostModule);
+  const Module: IPhpHostModule; const IniPath: string);
 begin
   inherited Create;
-  FHost := AcquirePhpHost(LibraryPath, ToIniText(Settings), Module);
+  FHost := AcquirePhpHost(LibraryPath, ToIniText(Settings), Module, IniPath);
+end;
+
+function TPhpEngineBase.NativeValues: Boolean;
+begin
+  Result := True;
+end;
+
+function TPhpEngineBase.RunFileWith(const FileName: string;
+  Context: TPhpRunContext): TPhpRunResult;
+begin
+  FContext := Context;
+  try
+    Result := RunFile(FileName);
+  finally
+    FContext := nil;
+  end;
+  if (Context <> nil) and (Context.Failure <> '') then
+    raise EPhpEmbed.Create(Context.Failure);
 end;
 
 function TPhpEngineBase.CheckSyntax(const FileName: string): TPhpRunResult;

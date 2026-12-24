@@ -39,7 +39,7 @@ procedure RunsAsync;
 begin
   Start;
   Script.Code.Text := '<?php usleep(200000); echo $name;';
-  Script.Variables.Text := 'name=background';
+  Script.Variables.AddRawString('name=background');
   Script.ExecuteAsync;
   Check(Script.Running, 'ExecuteAsync blocked');
   WaitForScript;

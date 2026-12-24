@@ -186,6 +186,38 @@ share a unit.
 
 
 
+## Script settings, variables and libraries
+
+    Engine := TPhpEngine.Create(Self);
+    Engine.SearchLibraryPath := True;          // PHP_LIB_PATH, then PATH
+    Engine.IniPath := '/etc/php/php.ini';      // file or folder
+    Engine.Options.MemoryLimit := '256M';      // overrides php.ini
+    Script := TPhpScript.Create(Self);
+    Script.Engine := Engine;
+    Script.AddLibrary(PHPLibrary1);            // before the engine is active
+    Engine.Active := True;
+
+    Script.AddVariable('x', 2);
+    Script.AddConstant('PI', 3.14);
+    Script.RunCode('$z = $x * PI;');
+    Caption := Script.VariableByName('z').Value;
+
+* `TPhpEngine.Options` apply when PHP starts; `TPhpScript.Options` apply to each
+  run (engine functions in process, `-d` with the process backend). `Custom`
+  takes any other `name=value` line. Engine limits (`MemoryLimitMB`,
+  `TimeoutSeconds`) win over engine options.
+* In process, constants and variables are registered with Zend functions. The
+  process backend and `RegisterGlobals = False` generate PHP code instead.
+* Variables the script creates are read back when their `$name` appears in the
+  code or file being run. Arrays and objects read as `Array` and `Object`.
+* `TPHPLibrary` needs the in-process engine, PHP 8.3 to 8.6 and the matching
+  `PHP8x` define. PHP starts once per process, so add all libraries first.
+  With a threaded engine `OnExecute` runs on the PHP thread.
+* `OnLogMessage` is raised by the in-process engines only, for messages that PHP
+  sends to the SAPI log (`ErrorLog` empty).
+* `php.ini` is chosen when PHP starts. A script `IniPath` starts an inactive
+  engine; with the process backend it applies to each run.
+
 ## Command line sample
 
 `sample/cli/` runs a script with `TPhpScript`, with no GUI library.

@@ -7,13 +7,14 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime,
+  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Embed.Context,
   PhpExt.Thread.PhpThread, PhpExt.Thread.BackgroundRuntime;
 
 type
   TPhpRuntimeFactory = function: IPhpRuntime of object;
 
-  TPhpThreadRuntime = class(TInterfacedObject, IPhpRuntime, IPhpBackgroundRuntime)
+  TPhpThreadRuntime = class(TInterfacedObject, IPhpRuntime, IPhpBackgroundRuntime,
+    IPhpContextRuntime)
   private
     FThread: IPhpThread;
     FInner: IPhpRuntime;
@@ -22,13 +23,17 @@ type
     procedure BuildInner;
     procedure ReleaseInner;
     procedure CheckOpen;
-    function Dispatch(const FileName: string; SyntaxOnly: Boolean): TPhpRunResult;
+    function Dispatch(const FileName: string; SyntaxOnly: Boolean;
+      Context: TPhpRunContext = nil): TPhpRunResult;
   public
     /// Factory is called on Thread.
     constructor Create(const Thread: IPhpThread; Factory: TPhpRuntimeFactory);
     destructor Destroy; override;
     function RunFile(const FileName: string): TPhpRunResult;
     function CheckSyntax(const FileName: string): TPhpRunResult;
+    function NativeValues: Boolean;
+    function RunFileWith(const FileName: string;
+      Context: TPhpRunContext): TPhpRunResult;
     procedure Post(Method: TThreadMethod);
     procedure Close;
   end;
@@ -36,6 +41,7 @@ type
 implementation
 
 uses
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Thread.FileCall, PhpExt.Embed.EmbedError;
 
 constructor TPhpThreadRuntime.Create(const Thread: IPhpThread;
@@ -72,14 +78,14 @@ begin
 end;
 
 function TPhpThreadRuntime.Dispatch(const FileName: string;
-  SyntaxOnly: Boolean): TPhpRunResult;
+  SyntaxOnly: Boolean; Context: TPhpRunContext): TPhpRunResult;
 var
   Thread: IPhpThread;
   Call: TPhpFileCall;
 begin
   CheckOpen;
   Thread := FThread;
-  Call := TPhpFileCall.Create(FInner, FileName, SyntaxOnly);
+  Call := TPhpFileCall.Create(FInner, FileName, SyntaxOnly, Context);
   try
     Thread.Invoke(Call.Execute);
     Result := Call.Result;
@@ -96,6 +102,19 @@ end;
 function TPhpThreadRuntime.CheckSyntax(const FileName: string): TPhpRunResult;
 begin
   Result := Dispatch(FileName, True);
+end;
+
+function TPhpThreadRuntime.NativeValues: Boolean;
+var
+  Inner: IPhpContextRuntime;
+begin
+  Result := Supports(FInner, IPhpContextRuntime, Inner) and Inner.NativeValues;
+end;
+
+function TPhpThreadRuntime.RunFileWith(const FileName: string;
+  Context: TPhpRunContext): TPhpRunResult;
+begin
+  Result := Dispatch(FileName, False, Context);
 end;
 
 procedure TPhpThreadRuntime.Post(Method: TThreadMethod);

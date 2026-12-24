@@ -9,23 +9,29 @@ interface
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts,
-  PhpExt.Embed.PhpRuntime;
+  PhpExt.Embed.PhpRuntime,
+  PhpExt.Embed.Context;
 
 const
   DefaultTimeoutMs = 30000;
   MaxProcessOutput = 32 * 1024 * 1024;
 
 type
-  TPhpProcessRuntime = class(TInterfacedObject, IPhpRuntime)
+  TPhpProcessRuntime = class(TInterfacedObject, IPhpRuntime, IPhpContextRuntime)
   private
-    FExecutable: string;
+    FExecutable, FIniPath: string;
+    FContext: TPhpRunContext;
     FTimeoutMs: Cardinal;
     FSettings: array of string;
     function Invoke(const Mode, FileName: string): TPhpRunResult;
   public
     /// Settings holds name=value php.ini lines; nil means none.
     constructor Create(const Executable: string; Settings: TStrings = nil;
-      TimeoutMs: Cardinal = DefaultTimeoutMs);
+      TimeoutMs: Cardinal = DefaultTimeoutMs; const IniPath: string = '');
+    function NativeValues: Boolean;
+    /// Not reentrant: the context belongs to the run in progress.
+    function RunFileWith(const FileName: string;
+      Context: TPhpRunContext): TPhpRunResult;
     function RunFile(const FileName: string): TPhpRunResult;
     function CheckSyntax(const FileName: string): TPhpRunResult;
   end;
@@ -38,7 +44,7 @@ uses
   PhpExt.Embed.EmbedError;
 
 constructor TPhpProcessRuntime.Create(const Executable: string;
-  Settings: TStrings; TimeoutMs: Cardinal);
+  Settings: TStrings; TimeoutMs: Cardinal; const IniPath: string);
 var
   I: Integer;
 begin
@@ -50,6 +56,7 @@ begin
     raise EPhpEmbed.Create('The timeout must be positive');
   FExecutable := ExpandFileName(Executable);
   FTimeoutMs := TimeoutMs;
+  FIniPath := IniPath;
   if Settings <> nil then
     for I := 0 to Settings.Count - 1 do
       if Settings[I] <> '' then
@@ -57,6 +64,22 @@ begin
         SetLength(FSettings, Length(FSettings) + 1);
         FSettings[High(FSettings)] := Settings[I];
       end;
+end;
+
+function TPhpProcessRuntime.NativeValues: Boolean;
+begin
+  Result := False;
+end;
+
+function TPhpProcessRuntime.RunFileWith(const FileName: string;
+  Context: TPhpRunContext): TPhpRunResult;
+begin
+  FContext := Context;
+  try
+    Result := Invoke('-f', FileName);
+  finally
+    FContext := nil;
+  end;
 end;
 
 function TPhpProcessRuntime.RunFile(const FileName: string): TPhpRunResult;
@@ -82,7 +105,16 @@ var
 
 var
   I: Integer;
+  IniFile: string;
 begin
+  IniFile := FIniPath;
+  if (FContext <> nil) and (FContext.IniPath <> '') then
+    IniFile := FContext.IniPath;
+  if IniFile <> '' then
+  begin
+    Add('-c');
+    Add(ExpandFileName(IniFile));
+  end;
   Add('-d');
   Add('display_errors=1');
   Add('-d');
@@ -94,12 +126,25 @@ begin
     Add('-d');
     Add(FSettings[I]);
   end;
+  if FContext <> nil then
+    for I := 0 to High(FContext.Settings) do
+    begin
+      Add('-d');
+    {$IFDEF FPC}
+      Add(string(AnsiString(FContext.Settings[I].Name + '="' +
+        FContext.Settings[I].Text + '"')));
+    {$ELSE}
+      Add(UTF8ToString(FContext.Settings[I].Name + '="' +
+        FContext.Settings[I].Text + '"'));
+    {$ENDIF}
+    end;
   Add(Mode);
   Add(FileName);
   Outcome := RunProcess(FExecutable, Args, FTimeoutMs, MaxProcessOutput);
   Result.Output := Outcome.Output;
   Result.Success := (Outcome.ExitCode = 0) and not Outcome.TimedOut;
   Result.Errors := nil;
+  Result.LogMessages := nil;
   Result.ErrorsCollected := False;
   if Outcome.TimedOut then
     AddPhpError(Result.Errors, NewPhpError(pekFatal, 'Timeout',

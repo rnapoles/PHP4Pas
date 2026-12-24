@@ -17,7 +17,8 @@ const
 /// Settings are php.ini lines; they can only be chosen when PHP starts.
 function AcquirePhpHost(const LibraryPath: string;
   const Settings: RawByteString = '';
-  const Module: IPhpHostModule = nil): IPhpHost;
+  const Module: IPhpHostModule = nil;
+  const IniPath: string = ''): IPhpHost;
 
 implementation
 
@@ -41,6 +42,10 @@ const
   SfSendHeader = 13;
   SfReadCookies = 15;
   SfLogMessage = 17;
+  SfIniPathOverride = 20;
+  { zend_executor_globals: symbol_table precedes included_files and bailout }
+  SymbolTableOffset = 304;
+  MaxLogMessages = 1000;
   SfIniEntries = 32; { offset 256, equal for 8.0 - 8.4 }
   SapiSlots = 128; { larger than the struct }
 
@@ -49,6 +54,7 @@ type
   private
     FApi: TZendApi;
     FPath: string;
+    FIniPath: UTF8String;
     FSettings, FIniEntries: RawByteString;
     FModule: array[0..SapiSlots - 1] of Pointer;
     FThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
@@ -64,9 +70,10 @@ type
     function CurrentThread: {$IFDEF FPC}TThreadID{$ELSE}Cardinal{$ENDIF};
   public
     constructor Create(const LibraryPath: string; const Settings: RawByteString;
-      const Module: IPhpHostModule);
+      const Module: IPhpHostModule; const IniPath: string);
     destructor Destroy; override;
     function Api: TZendApi;
+    function SymbolTable: Pointer;
     function Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
   end;
 
@@ -74,6 +81,7 @@ var
   GHost: Pointer = nil; { weak reference to the running host }
   GStarted: Boolean = False;
   GOutput: TMemoryStream = nil;
+  GLog: array of RawByteString;
 
 { ---- SAPI callbacks: nothing may unwind into C ---- }
 
@@ -93,6 +101,19 @@ begin
   end;
 end;
 
+procedure LogCallback(Message: PAnsiChar; SyslogType: Integer); cdecl;
+begin
+  try
+    if Length(GLog) < MaxLogMessages then
+    begin
+      SetLength(GLog, Length(GLog) + 1);
+      GLog[High(GLog)] := RawByteString(AnsiString(Message));
+    end;
+  except
+    { the message is lost }
+  end;
+end;
+
 procedure IgnoreCallback; cdecl;
 begin
 end;
@@ -108,13 +129,16 @@ begin
 end;
 
 constructor TPhpSapiHost.Create(const LibraryPath: string;
-  const Settings: RawByteString; const Module: IPhpHostModule);
+  const Settings: RawByteString; const Module: IPhpHostModule;
+  const IniPath: string);
 begin
   inherited Create;
   if GStarted then
     raise EPhpEmbed.Create('PHP can be started only once per process');
   FPath := ExpandFileName(LibraryPath);
   FSettings := Settings;
+  if IniPath <> '' then
+    FIniPath := UTF8Encode(ExpandFileName(IniPath));
   { max_input_time=-1 makes request startup arm max_execution_time for eval }
   FIniEntries := 'display_errors=1'#10'display_startup_errors=1'#10 +
     'html_errors=0'#10'log_errors=0'#10'max_input_time=-1'#10 +
@@ -167,7 +191,9 @@ begin
   FModule[SfSendHeaders] := @HeadersSentCallback;
   FModule[SfSendHeader] := @IgnoreCallback;
   FModule[SfReadCookies] := @NoCookiesCallback;
-  FModule[SfLogMessage] := @IgnoreCallback;
+  FModule[SfLogMessage] := @LogCallback;
+  if FIniPath <> '' then
+    FModule[SfIniPathOverride] := PAnsiChar(FIniPath);
 
   FApi.SapiStartup(@FModule);
   FModule[SfIniEntries] := PAnsiChar(FIniEntries); { sapi_startup clears it }
@@ -222,6 +248,11 @@ begin
   Result := FApi;
 end;
 
+function TPhpSapiHost.SymbolTable: Pointer;
+begin
+  Result := Globals + SymbolTableOffset;
+end;
+
 function TPhpSapiHost.Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
 begin
   { a callback into the application must not end the request it runs in }
@@ -238,12 +269,14 @@ end;
 function TPhpSapiHost.Execute(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
 var
   Frame: TZendFrame;
+  Index: Integer;
 begin
   if CurrentThread <> FThread then
     raise EPhpEmbed.Create('PHP must be used from the thread that started it');
   if not FRunning then
     raise EPhpEmbed.Create('PHP is not running');
   GOutput.Clear;
+  GLog := nil;
   Result.Errors := nil;
   Result.ErrorsCollected := False;
   Result.Success := zend_first_try(Frame, Body, Data);
@@ -258,11 +291,15 @@ begin
   SetLength(Result.Output, Integer(GOutput.Size));
   if GOutput.Size > 0 then
     Move(GOutput.Memory^, Result.Output[1], Integer(GOutput.Size));
+  SetLength(Result.LogMessages, Length(GLog));
+  for Index := 0 to High(GLog) do
+    Result.LogMessages[Index] := GLog[Index];
   BeginRequest;
 end;
 
 function AcquirePhpHost(const LibraryPath: string;
-  const Settings: RawByteString; const Module: IPhpHostModule): IPhpHost;
+  const Settings: RawByteString; const Module: IPhpHostModule;
+  const IniPath: string): IPhpHost;
 var
   Host: TPhpSapiHost;
 begin
@@ -274,11 +311,14 @@ begin
       raise EPhpEmbed.Create('Another PHP library is already running');
     if TPhpSapiHost(Result as TObject).FSettings <> Settings then
       raise EPhpEmbed.Create('PHP is already running with other settings');
+    if (IniPath <> '') and (TPhpSapiHost(Result as TObject).FIniPath <>
+      UTF8Encode(ExpandFileName(IniPath))) then
+      raise EPhpEmbed.Create('PHP is already running with another php.ini');
     if (Module <> nil) and (TPhpSapiHost(Result as TObject).FHostModule <> Module) then
       raise EPhpEmbed.Create('Host functions must be given to the first engine');
     Exit;
   end;
-  Host := TPhpSapiHost.Create(LibraryPath, Settings, Module);
+  Host := TPhpSapiHost.Create(LibraryPath, Settings, Module, IniPath);
   Result := Host;
   GHost := Pointer(Result);
 end;

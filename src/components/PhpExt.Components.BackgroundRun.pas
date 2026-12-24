@@ -7,23 +7,27 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Thread.BackgroundRuntime;
+  PhpExt.Embed.Contracts, PhpExt.Embed.Context,
+  PhpExt.Thread.BackgroundRuntime;
 
 type
-  TPhpRunDone = procedure(const Outcome: TPhpRunResult) of object;
+  TPhpRunDone = procedure(const Outcome: TPhpRunResult;
+    Context: TPhpRunContext) of object;
 
   TPhpBackgroundRun = class
   private
     FRuntime: IPhpBackgroundRuntime;
     FCode: RawByteString;
-    FVariables: TStringList;
+    FContext: TPhpRunContext; { owned }
+    FCollectErrors: Boolean;
     FOutcome: TPhpRunResult;
     FOnDone: TPhpRunDone;
     procedure Run;
     procedure Deliver;
   public
     constructor Create(const Runtime: IPhpBackgroundRuntime;
-      const Code: RawByteString; Variables: TStrings; OnDone: TPhpRunDone);
+      const Code: RawByteString; Context: TPhpRunContext;
+      CollectErrors: Boolean; OnDone: TPhpRunDone);
     destructor Destroy; override;
     procedure Start;
     /// The receiver is going away: finish silently. Main thread only.
@@ -34,22 +38,23 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Embed.Script, PhpExt.Embed.Errors;
+  PhpExt.Embed.Script, PhpExt.Embed.Errors, PhpExt.Embed.TempFile;
 
 constructor TPhpBackgroundRun.Create(const Runtime: IPhpBackgroundRuntime;
-  const Code: RawByteString; Variables: TStrings; OnDone: TPhpRunDone);
+  const Code: RawByteString; Context: TPhpRunContext;
+  CollectErrors: Boolean; OnDone: TPhpRunDone);
 begin
   inherited Create;
   FRuntime := Runtime;
   FCode := Code;
-  FVariables := TStringList.Create;
-  FVariables.Assign(Variables); { the script thread never sees the original }
+  FContext := Context; { a snapshot: the thread never sees the collections }
+  FCollectErrors := CollectErrors;
   FOnDone := OnDone;
 end;
 
 destructor TPhpBackgroundRun.Destroy;
 begin
-  FVariables.Free;
+  FContext.Free;
   inherited;
 end;
 
@@ -64,9 +69,17 @@ begin
 end;
 
 procedure TPhpBackgroundRun.Run;
+var
+  UserFile: string;
 begin
   try
-    FOutcome := RunScript(FRuntime, FCode, FVariables);
+    UserFile := CreatePrivateFile(FCode);
+    try
+      FOutcome := RunScriptFile(FRuntime, UserFile, nil, '', FContext,
+        FCollectErrors);
+    finally
+      DeleteFile(UserFile);
+    end;
   except
     on E: Exception do
     begin
@@ -85,7 +98,7 @@ procedure TPhpBackgroundRun.Deliver;
 begin
   try
     if Assigned(FOnDone) then
-      FOnDone(FOutcome);
+      FOnDone(FOutcome, FContext);
   finally
     Free;
   end;

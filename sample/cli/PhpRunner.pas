@@ -139,7 +139,7 @@ begin
     Script := TPhpScript.Create(Engine); { freed with the engine }
     LoadCode(Script, Argument(Options.First + 1));
     for I := Options.First + 2 to ParamCount do
-      Script.Variables.Add(Argument(I));
+      Script.Variables.AddRawString(Argument(I));
     Engine.LibraryPath := Argument(Options.First);
     Engine.Backend := Options.Backend;
     ApplyLimits(Engine, Options.Limits);

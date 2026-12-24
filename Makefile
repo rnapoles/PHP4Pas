@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web web cli test-cli lazarus clean
+.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -48,7 +48,7 @@ web:
 # Everything the PHP version supports: in-process engines need 8.1,
 # host functions 8.3.
 ALL_TESTS := test $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo test-engine test-thread) \
-	$(shell [ $(PHP_VERNUM) -ge 80300 ] && echo test-host)
+	$(shell [ $(PHP_VERNUM) -ge 80300 ] && echo test-host test-script)
 
 test-all: $(ALL_TESTS)
 
@@ -76,6 +76,12 @@ test-host:
 	@mkdir -p $(OUT)/host
 	$(FPC) $(FLAGS) -gl -Futests/host -Futests/support -FU$(OUT)/host -FE$(OUT)/host tests/host/run_host_tests.dpr
 	$(OUT)/host/run_host_tests $(PHP_LIB)
+
+# TPhpScript settings, values and libraries (PHP 8.3+).
+test-script:
+	@mkdir -p $(OUT)/script
+	$(FPC) $(FLAGS) -gl -Futests/script -Futests/support -FU$(OUT)/script -FE$(OUT)/script tests/script/run_script_tests.dpr
+	$(OUT)/script/run_script_tests "$(PHP_LIB)" $(PHP_BIN)
 
 # Console sample: TPhpScript without any GUI library.
 cli:

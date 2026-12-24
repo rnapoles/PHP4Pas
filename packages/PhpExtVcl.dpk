@@ -6,6 +6,17 @@ requires
   rtl;
 
 contains
+  PhpExt.Components.Libraries in '..\src\components\PhpExt.Components.Libraries.pas',
+  PhpExt.Components.Options in '..\src\components\PhpExt.Components.Options.pas',
+  PhpExt.Components.Values in '..\src\components\PhpExt.Components.Values.pas',
+  PhpExt.Embed.Context in '..\src\embed\PhpExt.Embed.Context.pas',
+  PhpExt.Embed.Locate in '..\src\embed\PhpExt.Embed.Locate.pas',
+  PhpExt.Engine.Values in '..\src\engine\PhpExt.Engine.Values.pas',
+  PhpExt.Core.ArgumentList in '..\src\core\PhpExt.Core.ArgumentList.pas',
+  PhpExt.Core.Callbacks in '..\src\core\PhpExt.Core.Callbacks.pas',
+  PhpExt.Core.PhpCallable in '..\src\core\PhpExt.Core.PhpCallable.pas',
+  PhpExt.Core.PhpObject in '..\src\core\PhpExt.Core.PhpObject.pas',
+  PhpExt.Core.Properties in '..\src\core\PhpExt.Core.Properties.pas',
   PhpExt.Components.Engine in '..\src\components\PhpExt.Components.Engine.pas',
   PhpExt.Components.Register in '..\src\components\PhpExt.Components.Register.pas',
   PhpExt.Components.Script in '..\src\components\PhpExt.Components.Script.pas',

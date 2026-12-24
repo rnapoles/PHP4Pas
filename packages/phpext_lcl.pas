@@ -8,6 +8,17 @@ unit phpext_lcl;
 interface
 
 uses
+  PhpExt.Components.Libraries,
+  PhpExt.Components.Options,
+  PhpExt.Components.Values,
+  PhpExt.Embed.Context,
+  PhpExt.Embed.Locate,
+  PhpExt.Engine.Values,
+  PhpExt.Core.ArgumentList,
+  PhpExt.Core.Callbacks,
+  PhpExt.Core.PhpCallable,
+  PhpExt.Core.PhpObject,
+  PhpExt.Core.Properties,
   PhpExt.Components.Engine, PhpExt.Components.Register, 
   PhpExt.Components.Script, PhpExt.Core.ExtensionError, PhpExt.Core.Limits, 
   PhpExt.Core.PhpArray, PhpExt.Core.Signature, PhpExt.Core.Types, 

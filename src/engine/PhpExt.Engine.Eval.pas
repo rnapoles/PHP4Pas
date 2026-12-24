@@ -24,13 +24,16 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Engine.Api, PhpExt.Engine.Source,
+  PhpExt.Engine.Api, PhpExt.Engine.Source, PhpExt.Engine.Values,
+  PhpExt.Embed.Context,
   PhpExt.Embed.EmbedError;
 
 type
   TEvalCall = record
     Api: TZendApi;
     Method: TEvalMethod;
+    Context: TPhpRunContext;
+    SymbolTable: Pointer;
     Code, Name: PAnsiChar;
     Len: NativeUInt;
   end;
@@ -41,6 +44,7 @@ var
   Call: PEvalCall;
 begin
   Call := Data;
+  ApplyContext(Call.Api, Call.SymbolTable, Call.Context);
   case Call.Method of
     evString: Call.Api.EvalString(Call.Code, nil, Call.Name);
     evStringEx: Call.Api.EvalStringEx(Call.Code, nil, Call.Name, True);
@@ -53,6 +57,14 @@ begin
     evaluation runs nothing in that state and then reports the exception. }
   if Call.Method in [evString, evStringL] then
     Call.Api.EvalStringEx('', nil, Call.Name, True);
+end;
+
+procedure Collect(Data: Pointer);
+var
+  Call: PEvalCall;
+begin
+  Call := Data;
+  ReadContext(Call.Api, Call.SymbolTable, Call.Context);
 end;
 
 function ReadBytes(const FileName: string): RawByteString;
@@ -83,10 +95,12 @@ begin
   Name := UTF8Encode(FileName);
   Call.Api := Host.Api;
   Call.Method := FMethod;
+  Call.Context := FContext;
+  Call.SymbolTable := Host.SymbolTable;
   Call.Code := PAnsiChar(Code);
   Call.Len := Length(Code);
   Call.Name := PAnsiChar(Name);
-  Result := Host.Run(Evaluate, nil, @Call);
+  Result := Host.Run(Evaluate, Collect, @Call);
 end;
 
 end.

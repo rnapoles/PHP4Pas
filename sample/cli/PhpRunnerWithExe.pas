@@ -58,7 +58,7 @@ begin
     Script := TPhpScript.Create(Engine); { freed with the engine }
     LoadCode(Script, FileName);
     for I := 3 to ParamCount do
-      Script.Variables.Add(Argument(I));
+      Script.Variables.AddRawString(Argument(I));
     Engine.LibraryPath := LibraryPath;
     Engine.Active := True;
     Script.Engine := Engine;

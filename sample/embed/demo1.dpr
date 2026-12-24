@@ -14,7 +14,7 @@ uses
   {$ELSE}Classes,{$ENDIF}
   {$IFNDEF FPC}System.SysUtils,
   {$ELSE}SysUtils,{$ENDIF}
-  PhpExt.Components;
+  PhpExt.Components.Engine, PhpExt.Components.Script;
 
 var
   Engine: TPhpEngine;
@@ -33,7 +33,7 @@ begin
 
     FScript := TPhpScript.Create(nil);
     FScript.Engine := Engine;
-    FScript.Variables.Add({$IFDEF FPC}'tool=Lazarus'{$ELSE}'tool=Delphi'{$ENDIF});
+    FScript.Variables.AddRawString({$IFDEF FPC}'tool=Lazarus'{$ELSE}'tool=Delphi'{$ENDIF});
     FScript.Code.Assign(Code);
     FScript.Execute;
     Writeln(FScript.Output);

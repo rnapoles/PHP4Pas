@@ -67,7 +67,7 @@ begin
   FScript := TPhpScript.Create(Self);
   FScript.Engine := Engine;
   FScript.OnExecuted := ShowResult;
-  FScript.Variables.Add({$IFDEF FPC}'tool=Lazarus'{$ELSE}'tool=Delphi'{$ENDIF});
+  FScript.Variables.AddRawString({$IFDEF FPC}'tool=Lazarus'{$ELSE}'tool=Delphi'{$ENDIF});
 end;
 
 procedure TDemoForm.ShowResult(Sender: TObject);

@@ -38,6 +38,23 @@ type
     Bailout: procedure(FileName: PAnsiChar; Line: Cardinal); cdecl;
     { C runtime setjmp: __sigsetjmp(buf, 0) or __intrinsic_setjmp(buf, nil) }
     SetJmp: function(Buffer: Pointer; Zero: NativeInt): Integer; cdecl;
+    { values and settings; see PhpExt.Engine.Values }
+    Alloc: function(Size: NativeUInt): Pointer; cdecl;
+    HashUpdate: function(Table: Pointer; Key: PAnsiChar; Len: NativeUInt;
+      Value: Pointer): Pointer; cdecl;
+    HashFind: function(Table: Pointer; Key: PAnsiChar; Len: NativeUInt): Pointer; cdecl;
+    NullConstant: procedure(Name: PAnsiChar; Len: NativeUInt;
+      Flags, Module: Integer); cdecl;                          { optional }
+    BoolConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: Boolean;
+      Flags, Module: Integer); cdecl;                          { optional }
+    LongConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: Int64;
+      Flags, Module: Integer); cdecl;
+    DoubleConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: Double;
+      Flags, Module: Integer); cdecl;
+    StringConstant: procedure(Name: PAnsiChar; Len: NativeUInt; Value: PAnsiChar;
+      ValueLen: NativeUInt; Flags, Module: Integer); cdecl;
+    AlterIni: function(Name: Pointer; Value: PAnsiChar; Len: NativeUInt;
+      ModifyType, Stage: Integer): Integer; cdecl;
     { globals }
     ExecutorGlobals: Pointer;          { non thread safe builds }
     ExecutorGlobalsOffset: PNativeInt; { thread safe; negative from PHP 8.6 }
@@ -145,6 +162,15 @@ begin
   @Api.EvalStringLEx := Need(M, 'zend_eval_stringl_ex', 40);
   @Api.PtrDtor := Need(M, 'zval_ptr_dtor', 8);
   @Api.Bailout := Need(M, '_zend_bailout', 16);
+  @Api.Alloc := Need(M, '_emalloc', 8);
+  @Api.HashUpdate := Need(M, 'zend_hash_str_update', 32);
+  @Api.HashFind := Need(M, 'zend_hash_str_find', 24);
+  @Api.NullConstant := Find(M, 'zend_register_null_constant', 32);
+  @Api.BoolConstant := Find(M, 'zend_register_bool_constant', 40);
+  @Api.LongConstant := Need(M, 'zend_register_long_constant', 40);
+  @Api.DoubleConstant := Need(M, 'zend_register_double_constant', 40);
+  @Api.StringConstant := Need(M, 'zend_register_stringl_constant', 48);
+  @Api.AlterIni := Find(M, 'zend_alter_ini_entry_chars', 40);
   LoadSetJmp(Api, M);
   LoadThreadSafety(Api, M);
 end;

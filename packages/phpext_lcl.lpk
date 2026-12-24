@@ -12,6 +12,17 @@
       </SearchPaths>
     </CompilerOptions>
     <Files>
+      <Item><Filename Value="../src/components/PhpExt.Components.Libraries.pas"/><UnitName Value="PhpExt.Components.Libraries"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.Options.pas"/><UnitName Value="PhpExt.Components.Options"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.Values.pas"/><UnitName Value="PhpExt.Components.Values"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Context.pas"/><UnitName Value="PhpExt.Embed.Context"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Locate.pas"/><UnitName Value="PhpExt.Embed.Locate"/></Item>
+      <Item><Filename Value="../src/engine/PhpExt.Engine.Values.pas"/><UnitName Value="PhpExt.Engine.Values"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.ArgumentList.pas"/><UnitName Value="PhpExt.Core.ArgumentList"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Callbacks.pas"/><UnitName Value="PhpExt.Core.Callbacks"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.PhpCallable.pas"/><UnitName Value="PhpExt.Core.PhpCallable"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.PhpObject.pas"/><UnitName Value="PhpExt.Core.PhpObject"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Properties.pas"/><UnitName Value="PhpExt.Core.Properties"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.Engine.pas"/><UnitName Value="PhpExt.Components.Engine"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.Register.pas"/><HasRegisterProc Value="True"/><UnitName Value="PhpExt.Components.Register"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.Script.pas"/><UnitName Value="PhpExt.Components.Script"/></Item>

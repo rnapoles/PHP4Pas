@@ -69,6 +69,10 @@ const
     '  }'#10 +
     '  private static function add(int $kind, string $type, string $message, string $file, int $line): void {'#10 +
     '    if (self::$count++ >= 200) { return; }'#10 +
+    '    if (function_exists(''error_log'') && in_array(strtolower((string)ini_get(''log_errors'')),'#10 +
+    '        [''1'', ''on'', ''yes'', ''true''], true)) {'#10 +
+    '      @error_log(''PHP '' . $type . '': '' . $message . '' in '' . $file . '' on line '' . $line);'#10 +
+    '    }'#10 +
     '    $message = str_replace(self::$script, ''script.php'', substr($message, 0, 8192));'#10 +
     '    if (basename($file) === basename(self::$script)) { $file = ''script.php''; }'#10 +
     '    @file_put_contents(self::$report, $kind . ''|'' . base64_encode($type) . ''|'''#10 +
