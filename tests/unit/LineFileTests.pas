@@ -9,7 +9,8 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.IOUtils,{$ENDIF}
-  TestKit, PhpExt.Core.Types, Sample.LineFile;
+  TestKit, PhpExt.Core.Types, Sample.LineFile,
+  PhpExt.Core.ArgumentError;
 
 procedure ReadsWhatWasWritten;
 var F: TLineFile; Name: string; Line: RawByteString;

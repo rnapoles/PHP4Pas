@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Arrays, PhpExt.Zend.Marshal;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Arrays, PhpExt.Zend.Marshal,
+  PhpExt.Core.ExtensionError, PhpExt.Core.PhpArray;
 
 procedure TooDeep;
 var A, B: IPhpArray; I: Integer;
@@ -16,10 +17,10 @@ begin
   for I := 1 to MaxArrayDepth + 1 do
   begin
     B := NewPhpArray;
-    B.Append(TPhpValue.FromArray(A));
+    B.Append(ArrayValue(A));
     A := B;
   end;
-  ValidateValue(TPhpValue.FromArray(A));
+  ValidateValue(ArrayValue(A));
 end;
 
 procedure RejectsDeepArrays;

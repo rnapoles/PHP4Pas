@@ -6,14 +6,16 @@ unit Sample.Map;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 function PasMap(const Args: IArgumentList): TPhpValue;
 
 implementation
 
 uses
-  PhpExt.Core.Arrays;
+  PhpExt.Core.Arrays,
+  PhpExt.Core.PhpCallable, PhpExt.Core.PhpArray;
 
 function PasMap(const Args: IArgumentList): TPhpValue;
 var
@@ -35,7 +37,7 @@ begin
     else
       Target.PutInt(Key.Int, Item);
   end;
-  Result := TPhpValue.FromArray(Target);
+  Result := ArrayValue(Target);
 end;
 
 end.

@@ -5,7 +5,8 @@ unit Sample.Add;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_add(int $a, int $b): int
 function PasAdd(const Args: IArgumentList): TPhpValue;
@@ -13,7 +14,8 @@ function PasAdd(const Args: IArgumentList): TPhpValue;
 implementation
 
 uses
-  PhpExt.Core.SafeMath;
+  PhpExt.Core.SafeMath,
+  PhpExt.Core.ArgumentError;
 
 function PasAdd(const Args: IArgumentList): TPhpValue;
 var

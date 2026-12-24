@@ -29,10 +29,29 @@ type
     InternString: function(Text: PAnsiChar; Len: NativeUInt; Permanent: Boolean): PZendString; cdecl;
     StdHandlers: Pointer;
     RegisterClass: function(Template, Parent: Pointer): Pointer; cdecl;
-    DeclareNull: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Access: Integer); cdecl;
-    DeclareLong: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64; Access: Integer); cdecl;
-    DeclareString: procedure(Ce: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
-      Value: PAnsiChar; ValueLen: NativeUInt; Access: Integer); cdecl;
+    RegisterInterface: function(Template: Pointer): Pointer; cdecl;
+    { variadic in C; always called with exactly one interface }
+    ImplementInterface: procedure(Ce: Pointer; Count: Integer; Contract: Pointer); cdecl;
+    DeclareProperty: function(Ce: Pointer; Name: PZendString; Value: PZval;
+      Access: Integer; DocComment: PZendString; Kind: TZendType): Pointer; cdecl;
+    ConstantNull: procedure(Ce: Pointer; Name: PAnsiChar; Len: NativeUInt); cdecl;
+    ConstantBool: procedure(Ce: Pointer; Name: PAnsiChar; Len: NativeUInt; Value: Boolean); cdecl;
+    ConstantLong: procedure(Ce: Pointer; Name: PAnsiChar; Len: NativeUInt; Value: Int64); cdecl;
+    ConstantDouble: procedure(Ce: Pointer; Name: PAnsiChar; Len: NativeUInt; Value: Double); cdecl;
+    ConstantString: procedure(Ce: Pointer; Name: PAnsiChar; Len: NativeUInt;
+      Value: PAnsiChar; ValueLen: NativeUInt); cdecl;
+    UpdateNull: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt); cdecl;
+    UpdateBool: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64); cdecl;
+    UpdateDouble: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Double); cdecl;
+    ReadStatic: function(Scope: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Silent: Boolean): PZval; cdecl;
+    StaticNull: function(Scope: Pointer; Name: PAnsiChar; NameLen: NativeUInt): Integer; cdecl;
+    StaticBool: function(Scope: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64): Integer; cdecl;
+    StaticLong: function(Scope: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64): Integer; cdecl;
+    StaticDouble: function(Scope: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Double): Integer; cdecl;
+    StaticString: function(Scope: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
+      Value: PAnsiChar; ValueLen: NativeUInt): Integer; cdecl;
+    { addresses of the engine's zend_class_entry* variables }
+    ExceptionClass, RuntimeClass, InvalidArgumentClass, OverflowClass, LogicClass: PPointer;
     UpdateLong: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64); cdecl;
     UpdateString: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
       Value: PAnsiChar; ValueLen: NativeUInt); cdecl;
@@ -126,15 +145,55 @@ begin
   Move(Variable^, Api, SizeOf(Pointer)); { InternString is the first field }
   Api.StdHandlers := Resolve('std_object_handlers', 0);
   @Api.RegisterClass := Resolve('zend_register_internal_class_ex', 16);
-  @Api.DeclareNull := Resolve('zend_declare_property_null', 32);
-  @Api.DeclareLong := Resolve('zend_declare_property_long', 40);
-  @Api.DeclareString := Resolve('zend_declare_property_stringl', 48);
+  @Api.RegisterInterface := Resolve('zend_register_internal_interface', 8);
+  @Api.ImplementInterface := Resolve('zend_class_implements', 24);
+  @Api.DeclareProperty := Resolve('zend_declare_typed_property', 48);
+  @Api.ConstantNull := Resolve('zend_declare_class_constant_null', 24);
+  @Api.ConstantBool := Resolve('zend_declare_class_constant_bool', 32);
+  @Api.ConstantLong := Resolve('zend_declare_class_constant_long', 32);
+  @Api.ConstantDouble := Resolve('zend_declare_class_constant_double', 32);
+  @Api.ConstantString := Resolve('zend_declare_class_constant_stringl', 40);
+  @Api.UpdateNull := Resolve('zend_update_property_null', 32);
+  @Api.UpdateBool := Resolve('zend_update_property_bool', 40);
+  @Api.UpdateDouble := Resolve('zend_update_property_double', 40);
+  @Api.ReadStatic := Resolve('zend_read_static_property', 32);
+  @Api.StaticNull := Resolve('zend_update_static_property_null', 24);
+  @Api.StaticBool := Resolve('zend_update_static_property_bool', 32);
+  @Api.StaticLong := Resolve('zend_update_static_property_long', 32);
+  @Api.StaticDouble := Resolve('zend_update_static_property_double', 32);
+  @Api.StaticString := Resolve('zend_update_static_property_stringl', 40);
+  Api.ExceptionClass := Resolve('zend_ce_exception', 0);
+  Api.RuntimeClass := Resolve('spl_ce_RuntimeException', 0);
+  Api.InvalidArgumentClass := Resolve('spl_ce_InvalidArgumentException', 0);
+  Api.OverflowClass := Resolve('spl_ce_OverflowException', 0);
+  Api.LogicClass := Resolve('spl_ce_LogicException', 0);
   @Api.UpdateLong := Resolve('zend_update_property_long', 40);
   @Api.UpdateString := Resolve('zend_update_property_stringl', 48);
   @Api.ReadProperty := Resolve('zend_read_property', 48);
   Result := Assigned(Api.InternString) and (Api.StdHandlers <> nil) and
-    Assigned(Api.RegisterClass) and Assigned(Api.DeclareNull) and
-    Assigned(Api.DeclareLong) and Assigned(Api.DeclareString) and
+    Assigned(Api.RegisterClass) and
+    Assigned(Api.RegisterInterface) and
+    Assigned(Api.ImplementInterface) and
+    Assigned(Api.DeclareProperty) and
+    Assigned(Api.ConstantNull) and
+    Assigned(Api.ConstantBool) and
+    Assigned(Api.ConstantLong) and
+    Assigned(Api.ConstantDouble) and
+    Assigned(Api.ConstantString) and
+    Assigned(Api.UpdateNull) and
+    Assigned(Api.UpdateBool) and
+    Assigned(Api.UpdateDouble) and
+    Assigned(Api.ReadStatic) and
+    Assigned(Api.StaticNull) and
+    Assigned(Api.StaticBool) and
+    Assigned(Api.StaticLong) and
+    Assigned(Api.StaticDouble) and
+    Assigned(Api.StaticString) and
+    (Api.ExceptionClass <> nil) and
+    (Api.RuntimeClass <> nil) and
+    (Api.InvalidArgumentClass <> nil) and
+    (Api.OverflowClass <> nil) and
+    (Api.LogicClass <> nil) and
     Assigned(Api.UpdateLong) and Assigned(Api.UpdateString) and
     Assigned(Api.ReadProperty);
 end;

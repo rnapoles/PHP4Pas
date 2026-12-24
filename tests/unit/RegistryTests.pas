@@ -8,7 +8,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Registry;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Registry,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentList;
 
 function Dummy(const Args: IArgumentList): TPhpValue;
 begin

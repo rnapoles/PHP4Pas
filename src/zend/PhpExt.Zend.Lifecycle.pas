@@ -6,7 +6,7 @@ unit PhpExt.Zend.Lifecycle;
 interface
 
 uses
-  PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.Classes,
+  PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.ClassRegistry,
   PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
 /// The registries must outlive the module.

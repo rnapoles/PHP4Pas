@@ -63,7 +63,10 @@ const
   HashKeyIsString = 1;
   HashKeyIsLong = 2;
   ZendAccPublic = 1;
+  ZendAccProtected = 2;
   ZendAccPrivate = 4;
+  ZendAccStatic = $10;
+  ZendAccAbstract = $40;
 
   { offsets in zend_class_entry, measured with offsetof on each php-src branch }
   ClassNameOffset = 8;
@@ -169,6 +172,12 @@ type
   PZendModuleEntry = ^TZendModuleEntry;
 
 type
+  { zend_type, passed by value to zend_declare_typed_property }
+  TZendType = record
+    TypePtr: Pointer;
+    TypeMask: Cardinal;
+  end;
+
   TZendResource = record
     RefCount, GcInfo: Cardinal;
 {$IFDEF PHP80}

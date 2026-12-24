@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, TestArguments, PhpExt.Core.Types, Sample.Map;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Map,
+  PhpExt.Core.PhpCallable, PhpExt.Core.PhpArray;
 
 type
   TDouble = class(TInterfacedObject, IPhpCallable)
@@ -22,8 +23,8 @@ end;
 procedure MapsItems;
 var R: TPhpValue;
 begin
-  R := PasMap(Args([IntList([1, 2]), TPhpValue.FromCallable(TDouble.Create)]));
-  CheckEquals(4, R.Arr.Value(1).Int);
+  R := PasMap(Args([IntList([1, 2]), CallableValue(TDouble.Create)]));
+  CheckEquals(4, ArrayOf(R).Value(1).Int);
 end;
 
 initialization

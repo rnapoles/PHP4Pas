@@ -35,7 +35,8 @@ type
 implementation
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ExtensionError;
 
 constructor TIniRegistry.Create(const ModuleName: RawByteString);
 begin

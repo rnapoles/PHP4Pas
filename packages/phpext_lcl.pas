@@ -8,15 +8,15 @@ unit phpext_lcl;
 interface
 
 uses
-  PhpExt.Core.Registry, PhpExt.Embed.Contracts, PhpExt.Embed.TempFile, 
-  PhpExt.Embed.Script, PhpExt.Components, PhpExt.Components.Register, 
-  PhpExt.Core.Types, PhpExt.Core.Arrays, PhpExt.Core.Signature, 
-  PhpExt.Process.Launcher, PhpExt.Process.Runtime, PhpExt.Engine.Api, 
-  PhpExt.Engine.Bailout, PhpExt.Engine.Host, PhpExt.Engine.Base, 
-  PhpExt.Engine.Script, PhpExt.Engine.Source, PhpExt.Engine.Eval, 
-  PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.Settings, 
-  PhpExt.Core.Limits, PhpExt.Embed.Errors, PhpExt.Embed.Collector, 
-  LazarusPackageIntf;
+  PhpExt.Components.Engine, PhpExt.Components.Register, 
+  PhpExt.Components.Script, PhpExt.Core.ExtensionError, PhpExt.Core.Limits, 
+  PhpExt.Core.PhpArray, PhpExt.Core.Signature, PhpExt.Core.Types, 
+  PhpExt.Embed.Collector, PhpExt.Embed.Contracts, PhpExt.Embed.EmbedError, 
+  PhpExt.Embed.Errors, PhpExt.Embed.PhpRuntime, PhpExt.Embed.Script, 
+  PhpExt.Embed.TempFile, PhpExt.Engine.Api, PhpExt.Engine.Bailout, 
+  PhpExt.Engine.Base, PhpExt.Engine.Eval, PhpExt.Engine.Host, 
+  PhpExt.Engine.PhpHost, PhpExt.Engine.Script, PhpExt.Engine.Source, 
+  PhpExt.Process.Launcher, PhpExt.Process.Runtime, LazarusPackageIntf;
 
 implementation
 

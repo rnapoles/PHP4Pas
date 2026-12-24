@@ -5,7 +5,8 @@ unit Sample.Fibonacci;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_fibonacci(int $count): array  (count in 0..93)
 function PasFibonacci(const Args: IArgumentList): TPhpValue;
@@ -13,7 +14,8 @@ function PasFibonacci(const Args: IArgumentList): TPhpValue;
 implementation
 
 uses
-  PhpExt.Core.Arrays;
+  PhpExt.Core.Arrays,
+  PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray;
 
 const
   MaxTerms = 93; // F(93) does not fit in Int64; terms are F(0)..F(92)
@@ -42,7 +44,7 @@ begin
     Previous := Current;
     Current := Next;
   end;
-  Result := TPhpValue.FromArray(Items);
+  Result := ArrayValue(Items);
 end;
 
 end.

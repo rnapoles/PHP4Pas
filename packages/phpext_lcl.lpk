@@ -12,30 +12,31 @@
       </SearchPaths>
     </CompilerOptions>
     <Files>
-      <Item><Filename Value="../src/core/PhpExt.Core.Registry.pas"/><UnitName Value="PhpExt.Core.Registry"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Contracts.pas"/><UnitName Value="PhpExt.Embed.Contracts"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.TempFile.pas"/><UnitName Value="PhpExt.Embed.TempFile"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Script.pas"/><UnitName Value="PhpExt.Embed.Script"/></Item>
-      <Item><Filename Value="../src/components/PhpExt.Components.pas"/><UnitName Value="PhpExt.Components"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.Engine.pas"/><UnitName Value="PhpExt.Components.Engine"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.Register.pas"/><HasRegisterProc Value="True"/><UnitName Value="PhpExt.Components.Register"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.Types.pas"/><UnitName Value="PhpExt.Core.Types"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.Arrays.pas"/><UnitName Value="PhpExt.Core.Arrays"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.Script.pas"/><UnitName Value="PhpExt.Components.Script"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.ExtensionError.pas"/><UnitName Value="PhpExt.Core.ExtensionError"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Limits.pas"/><UnitName Value="PhpExt.Core.Limits"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.PhpArray.pas"/><UnitName Value="PhpExt.Core.PhpArray"/></Item>
       <Item><Filename Value="../src/core/PhpExt.Core.Signature.pas"/><UnitName Value="PhpExt.Core.Signature"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Process.Launcher.pas"/><UnitName Value="PhpExt.Process.Launcher"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Process.Runtime.pas"/><UnitName Value="PhpExt.Process.Runtime"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.Types.pas"/><UnitName Value="PhpExt.Core.Types"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Collector.pas"/><UnitName Value="PhpExt.Embed.Collector"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Contracts.pas"/><UnitName Value="PhpExt.Embed.Contracts"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.EmbedError.pas"/><UnitName Value="PhpExt.Embed.EmbedError"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Errors.pas"/><UnitName Value="PhpExt.Embed.Errors"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.PhpRuntime.pas"/><UnitName Value="PhpExt.Embed.PhpRuntime"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.Script.pas"/><UnitName Value="PhpExt.Embed.Script"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Embed.TempFile.pas"/><UnitName Value="PhpExt.Embed.TempFile"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Api.pas"/><UnitName Value="PhpExt.Engine.Api"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Bailout.pas"/><UnitName Value="PhpExt.Engine.Bailout"/></Item>
-      <Item><Filename Value="../src/engine/PhpExt.Engine.Host.pas"/><UnitName Value="PhpExt.Engine.Host"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Base.pas"/><UnitName Value="PhpExt.Engine.Base"/></Item>
+      <Item><Filename Value="../src/engine/PhpExt.Engine.Eval.pas"/><UnitName Value="PhpExt.Engine.Eval"/></Item>
+      <Item><Filename Value="../src/engine/PhpExt.Engine.Host.pas"/><UnitName Value="PhpExt.Engine.Host"/></Item>
+      <Item><Filename Value="../src/engine/PhpExt.Engine.PhpHost.pas"/><UnitName Value="PhpExt.Engine.PhpHost"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Script.pas"/><UnitName Value="PhpExt.Engine.Script"/></Item>
       <Item><Filename Value="../src/engine/PhpExt.Engine.Source.pas"/><UnitName Value="PhpExt.Engine.Source"/></Item>
-      <Item><Filename Value="../src/engine/PhpExt.Engine.Eval.pas"/><UnitName Value="PhpExt.Engine.Eval"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.Constants.pas"/><UnitName Value="PhpExt.Core.Constants"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.IniRegistry.pas"/><UnitName Value="PhpExt.Core.IniRegistry"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.Settings.pas"/><UnitName Value="PhpExt.Core.Settings"/></Item>
-      <Item><Filename Value="../src/core/PhpExt.Core.Limits.pas"/><UnitName Value="PhpExt.Core.Limits"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Errors.pas"/><UnitName Value="PhpExt.Embed.Errors"/></Item>
-      <Item><Filename Value="../src/embed/PhpExt.Embed.Collector.pas"/><UnitName Value="PhpExt.Embed.Collector"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Process.Launcher.pas"/><UnitName Value="PhpExt.Process.Launcher"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Process.Runtime.pas"/><UnitName Value="PhpExt.Process.Runtime"/></Item>
     </Files>
     <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>

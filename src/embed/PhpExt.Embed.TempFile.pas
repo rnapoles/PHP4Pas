@@ -20,7 +20,8 @@ uses
   BaseUnix,
 {$ENDIF}
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.EmbedError;
 
 function TempDirectory: string;
 {$IFDEF MSWINDOWS}

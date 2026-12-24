@@ -9,6 +9,7 @@ $f = new PasFile($path);
 $f->close();
 throwsMessage("closed", fn() => $f->readLine());
 $slot = new ReflectionProperty(PasFile::class, "__native");
+$slot->setAccessible(true); // required by PHP 8.0
 $slot->setValue($f, STDIN);
 throwsMessage("closed", fn() => $f->readLine());
 throwsMessage("closed", fn() => (new ReflectionClass(PasFile::class))->newInstanceWithoutConstructor()->readLine());

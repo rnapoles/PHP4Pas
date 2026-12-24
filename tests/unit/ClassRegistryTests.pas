@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Classes;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject, PhpExt.Core.ClassDefinition, PhpExt.Core.ClassRegistry;
 
 function Dummy(const Self: IPhpObject; const Args: IArgumentList): TPhpValue;
 begin

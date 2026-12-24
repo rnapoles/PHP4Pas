@@ -7,7 +7,7 @@ unit PhpExt.Zend.Dispatch;
 interface
 
 uses
-  PhpExt.Core.Registry, PhpExt.Core.Classes, PhpExt.Zend.Abi, PhpExt.Zend.Api;
+  PhpExt.Core.Registry, PhpExt.Core.ClassRegistry, PhpExt.Zend.Abi, PhpExt.Zend.Api;
 
 /// The registry must outlive the module and must not change after this call.
 procedure ConfigureDispatcher(const Api: TZendApi; Registry: TFunctionRegistry);
@@ -22,7 +22,11 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments,
-  PhpExt.Zend.Marshal, PhpExt.Zend.Objects, PhpExt.Zend.Guard;
+  PhpExt.Core.FunctionDefinition, PhpExt.Core.ClassDefinition,
+  PhpExt.Core.MethodDefinition, PhpExt.Core.ThrowError,
+  PhpExt.Zend.Marshal, PhpExt.Zend.Objects, PhpExt.Zend.StaticProperties,
+  PhpExt.Zend.Guard,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.CallbackAborted, PhpExt.Core.ArgumentList;
 
 var
   GApi: TZendApi;
@@ -48,6 +52,8 @@ type
     Args: IArgumentList;
     Error: AnsiString;
     Aborted: Boolean;
+    ErrorClass: Pointer; { nil: Exception }
+    ErrorCode: Int64;
   end;
 
 function Bind(ExecuteData: PZendExecuteData; Signature: TPhpSignature): IArgumentList;
@@ -105,12 +111,42 @@ begin
   if Owner = nil then
     raise EPhpExtension.Create('Unknown class');
   Method := Owner.FindMethod(ZendStringToRaw(ExecuteData.Func.FunctionName));
-  if (Method = nil) or ((ExecuteData.This.TypeInfo and ZvalTypeMask) <> IS_OBJECT) then
+  if (Method = nil) or Method.IsAbstract then
     raise EPhpExtension.Create('Unknown method');
   Outcome.Args := Bind(ExecuteData, Method.Signature);
-  Outcome.Value := CheckReturn(Method.Signature, Method.Handler(
-    CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr),
-    Outcome.Args));
+  if Method.IsStatic then
+    Outcome.Value := Method.StaticHandler(
+      CreateStaticProperties(GClassApi, Owner.Entry), Outcome.Args)
+  else
+  begin
+    if (ExecuteData.This.TypeInfo and ZvalTypeMask) <> IS_OBJECT then
+      raise EPhpExtension.Create('Method needs an object');
+    Outcome.Value := Method.Handler(
+      CreatePhpObject(GClassApi, Owner.Entry, ExecuteData.This.Value.Ptr),
+      Outcome.Args);
+  end;
+  Outcome.Value := CheckReturn(Method.Signature, Outcome.Value);
+end;
+
+{ nil selects the engine's Exception class }
+function ThrowableEntry(const Name: RawByteString): Pointer;
+var
+  Definition: TClassDefinition;
+begin
+  Result := nil;
+  if GClasses = nil then
+    Exit;
+  Definition := GClasses.Find(Name);
+  if (Definition <> nil) and Definition.IsThrowable then
+    Result := Definition.Entry;
+end;
+
+function ArgumentErrorEntry: Pointer;
+begin
+  if GClasses = nil then
+    Result := nil
+  else
+    Result := GClassApi.InvalidArgumentClass^;
 end;
 
 { No Pascal exception may unwind into the C engine. }
@@ -120,6 +156,8 @@ begin
   Result.Args := nil;
   Result.Error := '';
   Result.Aborted := False;
+  Result.ErrorClass := nil;
+  Result.ErrorCode := 0;
   try
     if ExecuteData.Func.Scope = nil then
       CallFunction(ExecuteData, Result)
@@ -129,6 +167,17 @@ begin
   except
     on EPhpCallbackAborted do
       Result.Aborted := True;
+    on E: EPhpThrow do
+    begin
+      Result.Error := AnsiString(E.Message);
+      Result.ErrorClass := ThrowableEntry(E.PhpClassName);
+      Result.ErrorCode := E.Code;
+    end;
+    on E: EPhpArgument do
+    begin
+      Result.Error := AnsiString(E.Message);
+      Result.ErrorClass := ArgumentErrorEntry;
+    end;
     on E: EPhpExtension do
       Result.Error := AnsiString(E.Message);
     on Exception do
@@ -147,8 +196,8 @@ begin
   Outcome := Invoke(ExecuteData);
   if BailoutPending or Outcome.Aborted then
     Exit; { PHP already holds the error }
-  if Outcome.Error <> '' then
-    GApi.Throw(nil, PAnsiChar(Outcome.Error), 0)
+  if (Outcome.Error <> '') or (Outcome.ErrorClass <> nil) then
+    GApi.Throw(Outcome.ErrorClass, PAnsiChar(Outcome.Error), Outcome.ErrorCode)
   else
   begin
     WriteReferences(GApi, ExecuteData, Outcome.Args);

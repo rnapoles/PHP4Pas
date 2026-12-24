@@ -6,7 +6,7 @@ unit PhpExt.Zend.Objects;
 interface
 
 uses
-  PhpExt.Core.Classes, PhpExt.Zend.Api;
+  PhpExt.Core.PhpObject, PhpExt.Core.Members, PhpExt.Zend.Api;
 
 function CreatePhpObject(const Api: TZendClassApi; Scope, Obj: Pointer): IPhpObject;
 
@@ -14,18 +14,17 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.Marshal,
-  PhpExt.Zend.Resources, PhpExt.Zend.Callables;
+  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.ZvalReader, PhpExt.Zend.Marshal,
+  PhpExt.Zend.Resources, PhpExt.Zend.Callables,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpCallable, PhpExt.Core.Properties;
 
 type
-  TPhpObject = class(TInterfacedObject, IPhpObject)
+  TPhpObject = class(TInterfacedObject, IPhpObject, IPhpProperties)
   private
     FApi: TZendClassApi;
     FScope, FObj: Pointer;
     FPins: array of PZendResource;
     function Fetch(const Name: RawByteString; var Buffer: TZval): PZval;
-    function Read(const Name: RawByteString; Expected: Cardinal;
-      var Buffer: TZval): PZval;
     procedure Write(const Name: RawByteString; Value: PZval);
     function Resource: PZendResource;
   public
@@ -37,9 +36,15 @@ type
     procedure SetCallable(const Name: RawByteString; const Value: IPhpCallable);
     function GetCallable(const Name: RawByteString): IPhpCallable;
     procedure CheckFileAccess(const Path: RawByteString);
+    function IsNull(const Name: RawByteString): Boolean;
+    function GetBool(const Name: RawByteString): Boolean;
     function GetInt(const Name: RawByteString): Int64;
+    function GetFloat(const Name: RawByteString): Double;
     function GetString(const Name: RawByteString): RawByteString;
+    procedure SetNull(const Name: RawByteString);
+    procedure SetBool(const Name: RawByteString; Value: Boolean);
     procedure SetInt(const Name: RawByteString; Value: Int64);
+    procedure SetFloat(const Name: RawByteString; Value: Double);
     procedure SetString(const Name, Value: RawByteString);
   end;
 
@@ -49,14 +54,6 @@ begin
   Result := FApi.ReadProperty(FScope, FObj, PAnsiChar(Name), Length(Name), True, @Buffer);
   if (Result.TypeInfo and ZvalTypeMask) = IS_REFERENCE then
     Result := @PZendReference(Result.Value.Ptr).Val;
-end;
-
-function TPhpObject.Read(const Name: RawByteString; Expected: Cardinal;
-  var Buffer: TZval): PZval;
-begin
-  Result := Fetch(Name, Buffer);
-  if (Result.TypeInfo and ZvalTypeMask) <> Expected then
-    raise EPhpExtension.Create('Object property has an unexpected type');
 end;
 
 { the property takes its own reference to Value }
@@ -151,7 +148,7 @@ begin
   Result := nil;
   Slot := Fetch(Name, Buffer);
   if (Slot.TypeInfo and ZvalTypeMask) <> IS_NULL then
-    Result := CaptureCallable(Slot).Callable;
+    Result := CallableOf(CaptureCallable(Slot));
 end;
 
 { Relative paths are refused: PHP and Pascal may disagree on the working
@@ -169,18 +166,54 @@ begin
     raise EPhpExtension.Create('open_basedir restriction in effect');
 end;
 
+function TPhpObject.IsNull(const Name: RawByteString): Boolean;
+var
+  Buffer: TZval;
+begin
+  Result := ZvalIsNull(Fetch(Name, Buffer));
+end;
+
+function TPhpObject.GetBool(const Name: RawByteString): Boolean;
+var
+  Buffer: TZval;
+begin
+  Result := ZvalToBool(Fetch(Name, Buffer));
+end;
+
 function TPhpObject.GetInt(const Name: RawByteString): Int64;
 var
   Buffer: TZval;
 begin
-  Result := Read(Name, IS_LONG, Buffer).Value.Lval;
+  Result := ZvalToInt(Fetch(Name, Buffer));
+end;
+
+function TPhpObject.GetFloat(const Name: RawByteString): Double;
+var
+  Buffer: TZval;
+begin
+  Result := ZvalToFloat(Fetch(Name, Buffer));
 end;
 
 function TPhpObject.GetString(const Name: RawByteString): RawByteString;
 var
   Buffer: TZval;
 begin
-  Result := ZendStringToRaw(Read(Name, IS_STRING, Buffer).Value.Ptr);
+  Result := ZvalToString(Fetch(Name, Buffer));
+end;
+
+procedure TPhpObject.SetNull(const Name: RawByteString);
+begin
+  FApi.UpdateNull(FScope, FObj, PAnsiChar(Name), Length(Name));
+end;
+
+procedure TPhpObject.SetBool(const Name: RawByteString; Value: Boolean);
+begin
+  FApi.UpdateBool(FScope, FObj, PAnsiChar(Name), Length(Name), Ord(Value));
+end;
+
+procedure TPhpObject.SetFloat(const Name: RawByteString; Value: Double);
+begin
+  FApi.UpdateDouble(FScope, FObj, PAnsiChar(Name), Length(Name), Value);
 end;
 
 procedure TPhpObject.SetInt(const Name: RawByteString; Value: Int64);

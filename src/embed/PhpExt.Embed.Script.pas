@@ -8,7 +8,8 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.PhpRuntime;
 
 const
   MaxScriptBytes = 8 * 1024 * 1024;
@@ -33,7 +34,8 @@ uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.NetEncoding{$ELSE}base64{$ENDIF},
   PhpExt.Core.Signature, PhpExt.Embed.TempFile, PhpExt.Embed.Errors,
-  PhpExt.Embed.Collector;
+  PhpExt.Embed.Collector,
+  PhpExt.Embed.EmbedError;
 
 const
   MaxReportBytes = 4 * 1024 * 1024;

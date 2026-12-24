@@ -5,7 +5,8 @@ unit Sample.Swap;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_swap(mixed &$a, mixed &$b): void
 function PasSwap(const Args: IArgumentList): TPhpValue;

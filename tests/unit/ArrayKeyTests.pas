@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Arrays;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Arrays,
+  PhpExt.Core.PhpArray;
 
 procedure NormalisesNumericKeys;
 var A: IPhpArray;

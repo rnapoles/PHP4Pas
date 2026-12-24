@@ -5,7 +5,8 @@ unit Sample.Greet;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Settings;
+  PhpExt.Core.Types, PhpExt.Core.Settings,
+  PhpExt.Core.ArgumentList;
 
 /// Without a reader the defaults apply.
 procedure UseSettings(const Reader: ISettingsReader);
@@ -17,7 +18,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  Sample.Configuration;
+  Sample.Configuration,
+  PhpExt.Core.ArgumentError;
 
 
 

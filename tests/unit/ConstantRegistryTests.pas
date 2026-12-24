@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Constants;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Constants,
+  PhpExt.Core.ExtensionError;
 
 procedure AddArray;
 var R: TConstantRegistry;

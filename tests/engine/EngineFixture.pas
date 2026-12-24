@@ -6,7 +6,8 @@ unit EngineFixture;
 interface
 
 uses
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.PhpRuntime;
 
 type
   TRuntimes = array of IPhpRuntime;

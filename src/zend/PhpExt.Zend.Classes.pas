@@ -1,4 +1,4 @@
-/// Registers Pascal classes as internal PHP classes during module startup.
+/// Registers Pascal classes and interfaces as internal PHP ones.
 unit PhpExt.Zend.Classes;
 
 {$I ../PhpExt.inc}
@@ -6,9 +6,12 @@ unit PhpExt.Zend.Classes;
 interface
 
 uses
-  PhpExt.Core.Classes, PhpExt.Zend.Abi, PhpExt.Zend.Api;
+  PhpExt.Core.ClassRegistry,
+  PhpExt.Zend.Abi,
+  PhpExt.Zend.Api;
 
-/// Call during module startup. Classes must outlive the module.
+
+/// Call during module startup, after ValidateClasses. Classes must outlive the module.
 procedure RegisterClasses(const Api: TZendClassApi; Classes: TClassRegistry;
   Handler: TZifHandler);
 
@@ -16,53 +19,147 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Zend.Module;
+  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Members,
+  PhpExt.Core.ClassDefinition, PhpExt.Zend.FunctionTable;
+
+const
+  AccessFlags: array[TVisibility] of Cardinal =
+    (ZendAccPublic, ZendAccProtected, ZendAccPrivate);
+  PropertyMasks: array[TPhpType] of Cardinal = (0, MayBeAny, MayBeBool, MayBeLong,
+    MayBeDouble, MayBeString, MayBeArray, 0, 0);
 
 var
   GApi: TZendClassApi;
   GHandler: TZifHandler;
   GTables: TObjectList<TFunctionTable>;
 
+function Intern(const Text: RawByteString): PZendString;
+begin
+  Result := GApi.InternString(PAnsiChar(Text), Length(Text), True);
+end;
+
+function BuildTable(Definition: TClassDefinition): TFunctionTable;
+var
+  Signatures: array of TPhpSignature;
+  Flags: array of Cardinal;
+  I: Integer;
+begin
+  SetLength(Signatures, Definition.Methods.Count);
+  SetLength(Flags, Definition.Methods.Count);
+  for I := 0 to High(Signatures) do
+    with Definition.Methods[I] do
+    begin
+      Signatures[I] := Signature;
+      Flags[I] := AccessFlags[Visibility];
+      if IsStatic then
+        Flags[I] := Flags[I] or ZendAccStatic;
+      if IsAbstract then
+        Flags[I] := Flags[I] or ZendAccAbstract;
+    end;
+  Result := TFunctionTable.Create(Signatures, Flags, GHandler);
+  GTables.Add(Result);
+end;
+
+{ Internal classes may only hold interned, not reference counted, strings. }
 procedure DeclareProperty(Ce: Pointer; const Item: TPropertyDefinition);
+var
+  Value: TZval;
+  Kind: TZendType;
+  Access: Cardinal;
+begin
+  FillChar(Value, SizeOf(Value), 0);
+  case Item.Default.Kind of
+    pvBool:
+      if Item.Default.Int <> 0 then
+        Value.TypeInfo := IS_TRUE
+      else
+        Value.TypeInfo := IS_FALSE;
+    pvInt:
+      begin
+        Value.TypeInfo := IS_LONG;
+        Value.Value.Lval := Item.Default.Int;
+      end;
+    pvFloat:
+      begin
+        Value.TypeInfo := IS_DOUBLE;
+        Value.Value.Dval := Item.Default.Float;
+      end;
+    pvString:
+      begin
+        Value.TypeInfo := IS_STRING;
+        Value.Value.Ptr := Intern(Item.Default.Str);
+      end;
+  else
+    Value.TypeInfo := IS_NULL;
+  end;
+  FillChar(Kind, SizeOf(Kind), 0);
+  Kind.TypeMask := PropertyMasks[Item.Kind];
+  if Item.Nullable then
+    Kind.TypeMask := Kind.TypeMask or MayBeNull;
+  Access := AccessFlags[Item.Visibility];
+  if Item.IsStatic then
+    Access := Access or ZendAccStatic;
+  GApi.DeclareProperty(Ce, Intern(Item.Name), @Value, Access, nil, Kind);
+end;
+
+procedure DeclareConstant(Ce: Pointer; const Item: TClassConstantDefinition);
 var
   Name: PAnsiChar;
   Len: NativeUInt;
 begin
   Name := PAnsiChar(Item.Name);
   Len := Length(Item.Name);
-  case Item.Default.Kind of
-    pvInt: GApi.DeclareLong(Ce, Name, Len, Item.Default.Int, ZendAccPrivate);
-    pvString: GApi.DeclareString(Ce, Name, Len, PAnsiChar(Item.Default.Str),
-      Length(Item.Default.Str), ZendAccPrivate);
+  case Item.Value.Kind of
+    pvBool: GApi.ConstantBool(Ce, Name, Len, Item.Value.Int <> 0);
+    pvInt: GApi.ConstantLong(Ce, Name, Len, Item.Value.Int);
+    pvFloat: GApi.ConstantDouble(Ce, Name, Len, Item.Value.Float);
+    pvString: GApi.ConstantString(Ce, Name, Len, PAnsiChar(Item.Value.Str),
+      Length(Item.Value.Str));
   else
-    GApi.DeclareNull(Ce, Name, Len, ZendAccPrivate);
+    GApi.ConstantNull(Ce, Name, Len);
+  end;
+end;
+
+function ParentEntry(Definition: TClassDefinition): Pointer;
+begin
+  case Definition.BuiltInParent of
+    bpException: Result := GApi.ExceptionClass^;
+    bpRuntimeException: Result := GApi.RuntimeClass^;
+    bpInvalidArgumentException: Result := GApi.InvalidArgumentClass^;
+    bpOverflowException: Result := GApi.OverflowClass^;
+    bpLogicException: Result := GApi.LogicClass^;
+  else
+    if Definition.Parent <> nil then
+      Result := Definition.Parent.Entry
+    else
+      Result := nil;
   end;
 end;
 
 procedure RegisterOne(Definition: TClassDefinition);
 var
   Buffer: array[0..ClassBufferSize - 1] of Byte;
-  Signatures: array of TPhpSignature;
-  Table: TFunctionTable;
+  Contract: TClassDefinition;
+  Constant_: TClassConstantDefinition;
   Item: TPropertyDefinition;
-  I: Integer;
 begin
-  SetLength(Signatures, Definition.Methods.Count);
-  for I := 0 to High(Signatures) do
-    Signatures[I] := Definition.Methods[I].Signature;
-  Table := TFunctionTable.Create(Signatures, GHandler, ZendAccPublic);
-  GTables.Add(Table);
-
   FillChar(Buffer, SizeOf(Buffer), 0);
-  PPointer(@Buffer[ClassNameOffset])^ :=
-    GApi.InternString(PAnsiChar(Definition.Name), Length(Definition.Name), True);
-  PPointer(@Buffer[ClassFunctionsOffset])^ := Table.First;
+  PPointer(@Buffer[ClassNameOffset])^ := Intern(Definition.Name);
+  PPointer(@Buffer[ClassFunctionsOffset])^ := BuildTable(Definition).First;
   if ClassHandlersOffset > 0 then
     PPointer(@Buffer[ClassHandlersOffset])^ := GApi.StdHandlers;
 
-  Definition.Entry := GApi.RegisterClass(@Buffer, nil);
+  if Definition.Kind = ckInterface then
+    Definition.Entry := GApi.RegisterInterface(@Buffer)
+  else
+    Definition.Entry := GApi.RegisterClass(@Buffer, ParentEntry(Definition));
+
+  for Constant_ in Definition.Constants do
+    DeclareConstant(Definition.Entry, Constant_);
   for Item in Definition.Properties do
     DeclareProperty(Definition.Entry, Item);
+  for Contract in Definition.Interfaces do
+    GApi.ImplementInterface(Definition.Entry, 1, Contract.Entry);
 end;
 
 procedure RegisterClasses(const Api: TZendClassApi; Classes: TClassRegistry;

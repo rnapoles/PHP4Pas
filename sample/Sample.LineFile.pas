@@ -32,7 +32,8 @@ type
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError;
 
 constructor TLineFile.Create(const Path: string; const Mode: RawByteString);
 var

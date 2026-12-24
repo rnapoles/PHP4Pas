@@ -6,7 +6,8 @@ unit Sample.Counter;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Classes;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject, PhpExt.Core.ClassRegistry;
 
 procedure DefineCounter(Classes: TClassRegistry);
 
@@ -17,7 +18,8 @@ function CounterValue(const Self: IPhpObject; const Args: IArgumentList): TPhpVa
 implementation
 
 uses
-  PhpExt.Core.SafeMath, PhpExt.Core.Signature;
+  PhpExt.Core.SafeMath, PhpExt.Core.Signature,
+  PhpExt.Core.ArgumentError, PhpExt.Core.ClassDefinition;
 
 const
   ValueProperty = 'value';

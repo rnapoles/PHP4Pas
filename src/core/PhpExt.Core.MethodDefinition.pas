@@ -1,0 +1,32 @@
+unit PhpExt.Core.MethodDefinition;
+
+{$I ../PhpExt.inc}
+
+interface
+
+uses
+  PhpExt.Core.Signature,
+  PhpExt.Core.Callbacks,
+  PhpExt.Core.Members;
+
+
+type
+  TMethodDefinition = class
+  public
+    Signature: TPhpSignature;
+    Visibility: TVisibility;
+    IsStatic, IsAbstract: Boolean;
+    Handler: TPhpMethod;             { instance methods }
+    StaticHandler: TPhpStaticMethod; { static methods }
+    destructor Destroy; override;
+  end;
+
+implementation
+
+destructor TMethodDefinition.Destroy;
+begin
+  Signature.Free;
+  inherited;
+end;
+
+end.

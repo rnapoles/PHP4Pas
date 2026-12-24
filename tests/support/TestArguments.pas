@@ -6,7 +6,8 @@ unit TestArguments;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// Binds the values to untyped parameters, one per value.
 function Args(const Values: array of TPhpValue): IArgumentList;
@@ -16,7 +17,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Signature, PhpExt.Core.Arguments, PhpExt.Core.Arrays;
+  PhpExt.Core.Signature, PhpExt.Core.Arguments, PhpExt.Core.Arrays,
+  PhpExt.Core.PhpArray;
 
 function Args(const Values: array of TPhpValue): IArgumentList;
 var
@@ -48,7 +50,7 @@ begin
   List := NewPhpArray;
   for I := 0 to High(Values) do
     List.Append(TPhpValue.FromInt(Values[I]));
-  Result := TPhpValue.FromArray(List);
+  Result := ArrayValue(List);
 end;
 
 end.

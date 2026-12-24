@@ -6,7 +6,8 @@ unit PhpExt.Zend.Callables;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.Api, PhpExt.Zend.NativeApi;
+  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.Api, PhpExt.Zend.NativeApi,
+  PhpExt.Core.PhpCallable;
 
 procedure ConfigureCallables(const Api: TZendApi; const Native: TZendNativeApi);
 /// Takes its own reference to the value. Raises when it is not callable.
@@ -17,18 +18,14 @@ function CallableSource(const Value: IPhpCallable): PZval;
 implementation
 
 uses
-  PhpExt.Zend.Marshal, PhpExt.Zend.Guard;
+  PhpExt.Zend.Marshal, PhpExt.Zend.Guard,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.CallbackAborted, PhpExt.Zend.ZvalHolder;
 
 const
   MaxCallbackDepth = 64;
   MaxCallbackArgs = 8;
 
 type
-  IZvalHolder = interface
-    ['{D4B7A1C9-3E52-4F08-9B6A-71C2E0F5A843}']
-    function Source: PZval;
-  end;
-
   TZendCallable = class(TInterfacedObject, IPhpCallable, IZvalHolder)
   private
     FValue: TZval;
@@ -144,7 +141,7 @@ begin
   Instance.FValue := Source^;
   if (Source.TypeInfo and ZvalRefcountedFlags) <> 0 then
     Inc(PCardinal(Source.Value.Ptr)^);
-  Result := TPhpValue.FromCallable(Instance);
+  Result := CallableValue(Instance);
 end;
 
 function CallableSource(const Value: IPhpCallable): PZval;

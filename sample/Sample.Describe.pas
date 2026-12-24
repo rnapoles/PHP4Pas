@@ -5,7 +5,8 @@ unit Sample.Describe;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_describe(array $data): array{count: int, keys: list, data: array}
 function PasDescribe(const Args: IArgumentList): TPhpValue;
@@ -13,7 +14,8 @@ function PasDescribe(const Args: IArgumentList): TPhpValue;
 implementation
 
 uses
-  PhpExt.Core.Arrays;
+  PhpExt.Core.Arrays,
+  PhpExt.Core.PhpArray;
 
 function PasDescribe(const Args: IArgumentList): TPhpValue;
 var
@@ -33,9 +35,9 @@ begin
   end;
   Report := NewPhpArray;
   Report.PutStr('count', TPhpValue.FromInt(Data.Count));
-  Report.PutStr('keys', TPhpValue.FromArray(Keys));
-  Report.PutStr('data', TPhpValue.FromArray(Data));
-  Result := TPhpValue.FromArray(Report);
+  Report.PutStr('keys', ArrayValue(Keys));
+  Report.PutStr('data', ArrayValue(Data));
+  Result := ArrayValue(Report);
 end;
 
 end.

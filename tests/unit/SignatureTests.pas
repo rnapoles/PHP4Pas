@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.ExtensionError;
 
 procedure RequiredAfterOptional;
 begin

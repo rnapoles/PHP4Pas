@@ -6,7 +6,8 @@ unit Sample.SocketClass;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Classes;
+  PhpExt.Core.Types,
+  PhpExt.Core.ClassRegistry;
 
 procedure DefineSocket(Classes: TClassRegistry);
 
@@ -15,7 +16,8 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.Net.Socket{$ELSE}ssockets{$ENDIF},
-  PhpExt.Core.Signature;
+  PhpExt.Core.Signature,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject, PhpExt.Core.ClassDefinition;
 
 const
   TimeoutMs = 5000;

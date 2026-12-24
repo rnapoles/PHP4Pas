@@ -7,16 +7,10 @@ interface
 
 uses
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Signature;
+  PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.Callbacks, PhpExt.Core.FunctionDefinition;
 
 type
-  TFunctionDefinition = class
-  public
-    Signature: TPhpSignature;
-    Handler: TPhpFunction;
-    destructor Destroy; override;
-  end;
-
   TFunctionRegistry = class
   private
     FItems: TObjectList<TFunctionDefinition>;
@@ -36,13 +30,8 @@ type
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
-
-destructor TFunctionDefinition.Destroy;
-begin
-  Signature.Free;
-  inherited;
-end;
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Core.ExtensionError;
 
 constructor TFunctionRegistry.Create;
 begin

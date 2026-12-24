@@ -8,7 +8,8 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.PhpRuntime;
 
 const
   DefaultTimeoutMs = 30000;
@@ -33,7 +34,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Process.Launcher, PhpExt.Embed.Errors;
+  PhpExt.Process.Launcher, PhpExt.Embed.Errors,
+  PhpExt.Embed.EmbedError;
 
 constructor TPhpProcessRuntime.Create(const Executable: string;
   Settings: TStrings; TimeoutMs: Cardinal);

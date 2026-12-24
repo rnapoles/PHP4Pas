@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Embed.Contracts, PhpExt.Components;
+  TestKit, PhpExt.Embed.Contracts,
+  PhpExt.Embed.PhpRuntime, PhpExt.Components.Engine, PhpExt.Components.Script;
 
 type
   TFakeRuntime = class(TInterfacedObject, IPhpRuntime)

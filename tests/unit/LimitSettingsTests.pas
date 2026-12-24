@@ -8,7 +8,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Limits;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Limits,
+  PhpExt.Core.ExtensionError;
 
 function Build(const Limits: TScriptLimits): string;
 var S: TStrings;

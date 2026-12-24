@@ -6,7 +6,8 @@ unit PhpExt.Core.Arrays;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.PhpArray;
 
 function NewPhpArray: IPhpArray;
 
@@ -17,7 +18,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF};
+  {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
+  PhpExt.Core.ExtensionError;
 
 type
   TPhpArray = class(TInterfacedObject, IPhpArray)

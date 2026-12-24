@@ -11,7 +11,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Components;
+  PhpExt.Components.Engine, PhpExt.Components.Script;
 
 procedure Register;
 begin

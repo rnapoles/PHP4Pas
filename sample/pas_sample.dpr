@@ -15,7 +15,6 @@ uses
   PhpExt.Core.IniRegistry in '../src/core/PhpExt.Core.IniRegistry.pas',
   PhpExt.Core.Settings in '../src/core/PhpExt.Core.Settings.pas',
   PhpExt.Core.Registry in '../src/core/PhpExt.Core.Registry.pas',
-  PhpExt.Core.Classes in '../src/core/PhpExt.Core.Classes.pas',
   PhpExt.Zend.NativeApi in '../src/zend/PhpExt.Zend.NativeApi.pas',
   PhpExt.Zend.Guard in '../src/zend/PhpExt.Zend.Guard.pas',
   PhpExt.Zend.Callables in '../src/zend/PhpExt.Zend.Callables.pas',
@@ -44,7 +43,32 @@ uses
   Sample.SocketClass in 'Sample.SocketClass.pas',
   Sample.Events in 'Sample.Events.pas',
   Sample.Map in 'Sample.Map.pas',
-  Sample.Registration in 'Sample.Registration.pas';
+  Sample.Registration in 'Sample.Registration.pas',
+  PhpExt.Core.ArgumentError in '../src/core/PhpExt.Core.ArgumentError.pas',
+  PhpExt.Core.ArgumentList in '../src/core/PhpExt.Core.ArgumentList.pas',
+  PhpExt.Core.CallbackAborted in '../src/core/PhpExt.Core.CallbackAborted.pas',
+  PhpExt.Core.Callbacks in '../src/core/PhpExt.Core.Callbacks.pas',
+  PhpExt.Core.ClassDefinition in '../src/core/PhpExt.Core.ClassDefinition.pas',
+  PhpExt.Core.ClassRegistry in '../src/core/PhpExt.Core.ClassRegistry.pas',
+  PhpExt.Core.ClassValidator in '../src/core/PhpExt.Core.ClassValidator.pas',
+  PhpExt.Core.ExtensionError in '../src/core/PhpExt.Core.ExtensionError.pas',
+  PhpExt.Core.FunctionDefinition in '../src/core/PhpExt.Core.FunctionDefinition.pas',
+  PhpExt.Core.Members in '../src/core/PhpExt.Core.Members.pas',
+  PhpExt.Core.MethodDefinition in '../src/core/PhpExt.Core.MethodDefinition.pas',
+  PhpExt.Core.PhpArray in '../src/core/PhpExt.Core.PhpArray.pas',
+  PhpExt.Core.PhpCallable in '../src/core/PhpExt.Core.PhpCallable.pas',
+  PhpExt.Core.PhpObject in '../src/core/PhpExt.Core.PhpObject.pas',
+  PhpExt.Core.Properties in '../src/core/PhpExt.Core.Properties.pas',
+  PhpExt.Core.ThrowError in '../src/core/PhpExt.Core.ThrowError.pas',
+  PhpExt.Zend.FunctionTable in '../src/zend/PhpExt.Zend.FunctionTable.pas',
+  PhpExt.Zend.StaticProperties in '../src/zend/PhpExt.Zend.StaticProperties.pas',
+  PhpExt.Zend.ZvalHolder in '../src/zend/PhpExt.Zend.ZvalHolder.pas',
+  PhpExt.Zend.ZvalReader in '../src/zend/PhpExt.Zend.ZvalReader.pas',
+  Sample.DimensionException in 'Sample.DimensionException.pas',
+  Sample.Rectangle in 'Sample.Rectangle.pas',
+  Sample.ShapeException in 'Sample.ShapeException.pas',
+  Sample.ShapeInterface in 'Sample.ShapeInterface.pas',
+  Sample.Square in 'Sample.Square.pas';
 
 var
   GModule: TPhpModule = nil;
@@ -87,6 +111,7 @@ begin
       ConfigureResources(NativeApi);
       GClasses := TClassRegistry.Create;
       RegisterSampleClasses(GClasses);
+      ValidateClasses(GClasses);
       ConfigureMethods(ClassApi, GClasses);
       GConstants := TConstantRegistry.Create;
       DefineSampleConstants(GConstants);

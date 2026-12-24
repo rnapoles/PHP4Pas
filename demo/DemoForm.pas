@@ -10,7 +10,8 @@ uses
   {$IFNDEF FPC}Vcl.Forms{$ELSE}Forms{$ENDIF},
   {$IFNDEF FPC}Vcl.Controls{$ELSE}Controls{$ENDIF},
   {$IFNDEF FPC}Vcl.StdCtrls{$ELSE}StdCtrls{$ENDIF},
-  PhpExt.Components, PhpExt.Embed.Errors;
+  PhpExt.Embed.Errors,
+  PhpExt.Components.Script;
 
 type
   TDemoForm = class(TForm)
@@ -24,6 +25,9 @@ type
   end;
 
 implementation
+
+uses
+  PhpExt.Components.Engine;
 
 constructor TDemoForm.CreateDemo(const LibraryPath: string);
 var

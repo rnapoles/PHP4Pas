@@ -6,14 +6,16 @@ unit Sample.FileClass;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Classes;
+  PhpExt.Core.Types,
+  PhpExt.Core.ClassRegistry;
 
 procedure DefineFile(Classes: TClassRegistry);
 
 implementation
 
 uses
-  PhpExt.Core.Signature, Sample.LineFile;
+  PhpExt.Core.Signature, Sample.LineFile,
+  PhpExt.Core.ExtensionError, PhpExt.Core.PhpCallable, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject, PhpExt.Core.ClassDefinition;
 
 function FileOf(const Self: IPhpObject): TLineFile;
 var

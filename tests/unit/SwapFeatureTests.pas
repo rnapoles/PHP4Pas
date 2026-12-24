@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments, Sample.Swap;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments, Sample.Swap,
+  PhpExt.Core.ArgumentList;
 
 procedure Swaps;
 var S: TPhpSignature; A: IArgumentList; V: TPhpValue;

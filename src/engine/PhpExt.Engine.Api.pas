@@ -54,7 +54,8 @@ uses
 {$ELSE}
   dl,
 {$ENDIF}
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.EmbedError;
 
 type
   TLibrary = {$IFDEF MSWINDOWS}HMODULE{$ELSE}Pointer{$ENDIF};

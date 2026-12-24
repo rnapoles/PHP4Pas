@@ -29,7 +29,8 @@ uses
 {$ELSE}
   Winapi.Windows,
 {$ENDIF}
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.EmbedError;
 
 function QuoteWindowsArgument(const Value: string): string;
 var

@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments;
+  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Arguments,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.ArgumentList;
 
 function Bind(const Values: array of TPhpValue; const Present: array of Boolean): IArgumentList;
 var S: TPhpSignature;

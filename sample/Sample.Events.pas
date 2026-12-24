@@ -6,14 +6,16 @@ unit Sample.Events;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Classes;
+  PhpExt.Core.Types,
+  PhpExt.Core.ClassRegistry;
 
 procedure DefineEvents(Classes: TClassRegistry);
 
 implementation
 
 uses
-  PhpExt.Core.Signature;
+  PhpExt.Core.Signature,
+  PhpExt.Core.PhpCallable, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject, PhpExt.Core.ClassDefinition;
 
 const
   HandlerProperty = 'handler';

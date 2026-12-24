@@ -24,7 +24,8 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Engine.Api, PhpExt.Engine.Source;
+  PhpExt.Engine.Api, PhpExt.Engine.Source,
+  PhpExt.Embed.EmbedError;
 
 type
   TEvalCall = record

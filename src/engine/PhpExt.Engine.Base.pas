@@ -7,7 +7,8 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Engine.Host;
+  PhpExt.Embed.Contracts, PhpExt.Engine.Host,
+  PhpExt.Embed.PhpRuntime, PhpExt.Engine.PhpHost;
 
 const
   FileHandleBytes = 512; { larger than sizeof(zend_file_handle) }
@@ -29,7 +30,8 @@ type
 implementation
 
 uses
-  PhpExt.Engine.Api;
+  PhpExt.Engine.Api,
+  PhpExt.Embed.EmbedError;
 
 type
   TLintCall = record

@@ -5,7 +5,8 @@ unit Sample.Sum;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_sum(array $numbers): int
 function PasSum(const Args: IArgumentList): TPhpValue;
@@ -13,7 +14,8 @@ function PasSum(const Args: IArgumentList): TPhpValue;
 implementation
 
 uses
-  PhpExt.Core.SafeMath;
+  PhpExt.Core.SafeMath,
+  PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray;
 
 function PasSum(const Args: IArgumentList): TPhpValue;
 var

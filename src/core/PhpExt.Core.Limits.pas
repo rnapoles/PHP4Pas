@@ -28,7 +28,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Signature;
+  PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.ExtensionError;
 
 const
   ProcessFunctions = 'exec,shell_exec,system,passthru,popen,proc_open,pcntl_exec,pcntl_fork,dl';

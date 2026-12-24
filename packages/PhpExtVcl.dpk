@@ -6,23 +6,30 @@ requires
   rtl;
 
 contains
-  PhpExt.Core.Settings in '..\src\core\PhpExt.Core.Settings.pas',
+  PhpExt.Components.Engine in '..\src\components\PhpExt.Components.Engine.pas',
+  PhpExt.Components.Register in '..\src\components\PhpExt.Components.Register.pas',
+  PhpExt.Components.Script in '..\src\components\PhpExt.Components.Script.pas',
+  PhpExt.Core.ExtensionError in '..\src\core\PhpExt.Core.ExtensionError.pas',
   PhpExt.Core.Limits in '..\src\core\PhpExt.Core.Limits.pas',
+  PhpExt.Core.PhpArray in '..\src\core\PhpExt.Core.PhpArray.pas',
+  PhpExt.Core.Signature in '..\src\core\PhpExt.Core.Signature.pas',
+  PhpExt.Core.Types in '..\src\core\PhpExt.Core.Types.pas',
+  PhpExt.Embed.Collector in '..\src\embed\PhpExt.Embed.Collector.pas',
+  PhpExt.Embed.Contracts in '..\src\embed\PhpExt.Embed.Contracts.pas',
+  PhpExt.Embed.EmbedError in '..\src\embed\PhpExt.Embed.EmbedError.pas',
+  PhpExt.Embed.Errors in '..\src\embed\PhpExt.Embed.Errors.pas',
+  PhpExt.Embed.PhpRuntime in '..\src\embed\PhpExt.Embed.PhpRuntime.pas',
+  PhpExt.Embed.Script in '..\src\embed\PhpExt.Embed.Script.pas',
+  PhpExt.Embed.TempFile in '..\src\embed\PhpExt.Embed.TempFile.pas',
   PhpExt.Engine.Api in '..\src\engine\PhpExt.Engine.Api.pas',
   PhpExt.Engine.Bailout in '..\src\engine\PhpExt.Engine.Bailout.pas',
-  PhpExt.Engine.Host in '..\src\engine\PhpExt.Engine.Host.pas',
   PhpExt.Engine.Base in '..\src\engine\PhpExt.Engine.Base.pas',
+  PhpExt.Engine.Eval in '..\src\engine\PhpExt.Engine.Eval.pas',
+  PhpExt.Engine.Host in '..\src\engine\PhpExt.Engine.Host.pas',
+  PhpExt.Engine.PhpHost in '..\src\engine\PhpExt.Engine.PhpHost.pas',
   PhpExt.Engine.Script in '..\src\engine\PhpExt.Engine.Script.pas',
   PhpExt.Engine.Source in '..\src\engine\PhpExt.Engine.Source.pas',
-  PhpExt.Engine.Eval in '..\src\engine\PhpExt.Engine.Eval.pas',
-  PhpExt.Process.Runtime in '..\src\embed\PhpExt.Process.Runtime.pas',
   PhpExt.Process.Launcher in '..\src\embed\PhpExt.Process.Launcher.pas',
-  PhpExt.Core.Signature in '..\src\core\PhpExt.Core.Signature.pas',
-  PhpExt.Core.Arrays in '..\src\core\PhpExt.Core.Arrays.pas',
-  PhpExt.Core.Registry in '..\src  PhpExt.Embed.Contracts in '..\srcmbed\PhpExt.Embed.Contracts.pas',
-  PhpExt.Embed.TempFile in '..\srcmbed\PhpExt.Embed.TempFile.pas',
-  PhpExt.Embed.Errors in '..\src\embed\PhpExt.Embed.Errors.pas',
-  PhpExt.Embed.Collector in '..\src\embed\PhpExt.Embed.Collector.pas',
-  PhpExt.Embed.Script in '..\srcmbed\PhpExt.Embed.Script.pas',
-  PhpExt.Components in '..\src  PhpExt.Components.Register in '..\src  PhpExt.Core.Types in '..\src
+  PhpExt.Process.Runtime in '..\src\embed\PhpExt.Process.Runtime.pas';
+
 end.

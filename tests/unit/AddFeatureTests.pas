@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, TestArguments, PhpExt.Core.Types, Sample.Add;
+  TestKit, TestArguments, PhpExt.Core.Types, Sample.Add,
+  PhpExt.Core.ArgumentError;
 
 procedure Adds;
 begin

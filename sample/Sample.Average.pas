@@ -5,7 +5,8 @@ unit Sample.Average;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_average(array $numbers): ?float  (null for an empty array)
 function PasAverage(const Args: IArgumentList): TPhpValue;
@@ -13,6 +14,9 @@ function PasAverage(const Args: IArgumentList): TPhpValue;
 function PasScale(const Args: IArgumentList): TPhpValue;
 
 implementation
+
+uses
+  PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray;
 
 function PasAverage(const Args: IArgumentList): TPhpValue;
 var

@@ -40,7 +40,8 @@ procedure zend_bailout;
 implementation
 
 uses
-  PhpExt.Embed.Contracts;
+  PhpExt.Embed.Contracts,
+  PhpExt.Embed.EmbedError;
 
 var
   GApi: TZendApi;

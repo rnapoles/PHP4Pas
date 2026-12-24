@@ -15,7 +15,8 @@ uses
 {$IFDEF MSWINDOWS}
   {$IFNDEF FPC}Winapi.Windows{$ELSE}Windows{$ENDIF},
 {$ENDIF}
-  PhpExt.Components, PhpExt.Core.Limits, PhpExt.Embed.Errors, CommandLine;
+  PhpExt.Core.Limits, PhpExt.Embed.Errors, CommandLine,
+  PhpExt.Components.Engine, PhpExt.Components.Script;
 
 const
   ExitSuccess = 0;

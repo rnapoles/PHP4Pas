@@ -54,7 +54,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF};
+  {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF},
+  PhpExt.Core.ExtensionError, PhpExt.Core.PhpArray;
 
 function IsValidPhpIdentifier(const Name: RawByteString): Boolean;
 var
@@ -161,7 +162,7 @@ begin
         Result := Result + '''';
       end;
   else
-    if (Value.Arr <> nil) and (Value.Arr.Count > 0) then
+    if (Value.Ref <> nil) and (ArrayOf(Value).Count > 0) then
       raise EPhpExtension.Create('Only an empty array can be a default');
     Result := '[]';
   end;

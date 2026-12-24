@@ -6,7 +6,8 @@ unit PhpExt.Zend.Marshal;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Zend.Abi, PhpExt.Zend.Api;
+  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Zend.Abi, PhpExt.Zend.Api,
+  PhpExt.Core.ArgumentList;
 
 type
   TPhpValues = array of TPhpValue;
@@ -37,7 +38,8 @@ function ZendStringToRaw(Source: PZendString): RawByteString;
 implementation
 
 uses
-  PhpExt.Core.SafeMath, PhpExt.Core.Arrays;
+  PhpExt.Core.SafeMath, PhpExt.Core.Arrays,
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray;
 
 const
   { sizeof(zend_execute_data) rounded up to whole zval slots }
@@ -134,7 +136,7 @@ begin
     IS_LONG: Result := TPhpValue.FromInt(Source.Value.Lval);
     IS_DOUBLE: Result := TPhpValue.FromFloat(Source.Value.Dval);
     IS_STRING: Result := TPhpValue.FromString(ReadString(Source.Value.Ptr, Budget));
-    IS_ARRAY: Result := TPhpValue.FromArray(
+    IS_ARRAY: Result := ArrayValue(
       ReadArray(Api, Source.Value.Ptr, Depth + 1, Budget));
   else
     raise EPhpArgument.Create('Objects and resources are not supported');
@@ -196,16 +198,16 @@ begin
     raise EPhpExtension.Create('A callable cannot be handed back to PHP');
   if Value.Kind = pvString then
     Spend(Budget.Bytes, Length(Value.Str));
-  if (Value.Kind <> pvArray) or (Value.Arr = nil) then
+  if (Value.Kind <> pvArray) or (Value.Ref = nil) then
     Exit;
   if Depth >= MaxArrayDepth then
     raise EPhpExtension.Create('Array is nested too deeply');
-  Spend(Budget.Items, Value.Arr.Count);
-  for I := 0 to Value.Arr.Count - 1 do
+  Spend(Budget.Items, ArrayOf(Value).Count);
+  for I := 0 to ArrayOf(Value).Count - 1 do
   begin
-    Key := Value.Arr.Key(I);
+    Key := ArrayOf(Value).Key(I);
     Spend(Budget.Bytes, Length(Key.Str));
-    Measure(Value.Arr.Value(I), Depth + 1, Budget);
+    Measure(ArrayOf(Value).Value(I), Depth + 1, Budget);
   end;
 end;
 
@@ -282,10 +284,10 @@ begin
     pvString:
       WriteString(Api, Target, Value.Str);
     pvArray:
-      if Value.Arr = nil then
+      if Value.Ref = nil then
         WriteArray(Api, Target, NewPhpArray)
       else
-        WriteArray(Api, Target, Value.Arr);
+        WriteArray(Api, Target, ArrayOf(Value));
   else
     Target.TypeInfo := IS_NULL;
   end;

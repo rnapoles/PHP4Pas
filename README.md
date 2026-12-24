@@ -112,6 +112,11 @@ the module name. Functions read them through an injected `ISettingsReader`;
 - In-process limits are chosen when PHP starts. All engines in a process must
   use the same settings.
 
+## Source conventions
+
+One class or interface per unit. Records, enumerations and plain functions may
+share a unit.
+
 ## Adding a function
 
 1. Create `sample/Sample.Name.pas` with a `TPhpFunction`.
@@ -187,13 +192,40 @@ All backends take `IniSettings`; the process runtime also stops a script after
 
     phprun [--eval] [--lint] <php.exe | PHP library> script.php [name=value ...]
 
-## Classes
+## Classes and interfaces
 
-See `sample/Sample.Counter.pas`. Declare with `TClassRegistry.Add`,
-`AddProperty` (private; `null`, `int` or `string`) and `AddMethod`. State lives
-in PHP properties, so there are no Pascal object lifetimes to manage. PHP code
-can extend and clone these classes. Static methods, constants, interfaces and
-Pascal parent classes are not supported.
+Declare them in a `TClassRegistry`, parents and interfaces first. One PHP class
+per unit: see `sample/Sample.ShapeInterface.pas`, `Sample.Rectangle.pas` and
+`Sample.Square.pas`.
+
+| Call | Declares |
+|---|---|
+| `Add`, `AddInterface` | a class or an interface |
+| `Extends`, `ExtendsBuiltIn` | a Pascal parent, or `Exception` and some SPL exceptions |
+| `AddInterface` (on a definition) | implements, or extends for interfaces |
+| `AddConstant` | public constant: `null`, `bool`, `int`, `float`, `string` |
+| `AddProperty`, `AddTypedProperty` | public, protected or private; instance or static |
+| `AddMethod`, `AddStaticMethod`, `AddAbstractMethod` | methods |
+
+- `AddProperty` is private by default; `AddTypedProperty` is public by default.
+- Typed properties are `mixed`, `bool`, `int`, `float`, `string` or `array`,
+  optionally nullable. An array property can only default to `null`.
+- Instance methods receive `IPhpObject`; static methods receive `IPhpProperties`
+  for the static properties of the declaring class.
+- `ValidateClasses` rejects declarations PHP would refuse at startup. It is
+  stricter than PHP: overrides and implementations need identical types.
+- Not supported: abstract or final classes, readonly properties, enums, traits,
+  PHP's built-in interfaces, and returning objects from Pascal.
+
+## Exceptions
+
+    Classes.Add('PasShapeException').ExtendsBuiltIn(bpRuntimeException);
+    ...
+    raise EPhpThrow.Create('PasShapeException', 'Bad shape', 1);
+
+PHP code catches it by class. An unknown or non-throwable name falls back to
+`Exception`. `EPhpArgument` (bad arguments, overflow) is thrown as
+`InvalidArgumentException`; other framework errors remain `Exception`.
 
 ## Components
 
@@ -237,10 +269,10 @@ Samples: `pas_map`, `PasFile::eachLine` and `PasEvents`.
 - No variadic (format string) engine functions are called.
 - The project contains no C code, so C hardening flags do not apply.
 
-## Not ported yet
+## Not ported
 
 PHP4Applications, the web request components (GET/POST/session emulation),
-Class constants and the project wizard.
+The project wizard.
 See `docs/AUDIT.md`.
 
 ## Windows extension builds

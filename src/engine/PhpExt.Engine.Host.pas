@@ -7,19 +7,11 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Engine.Api, PhpExt.Engine.Bailout;
+  PhpExt.Embed.Contracts, PhpExt.Engine.Api, PhpExt.Engine.Bailout,
+  PhpExt.Engine.PhpHost;
 
 const
   MaxOutputBytes = 32 * 1024 * 1024;
-
-type
-  IPhpHost = interface
-    ['{B7C1D9E2-0A41-4C57-8F3B-55D2A6E91C04}']
-    function Api: TZendApi;
-    /// Runs Body then Cleanup in the current request, ends the request and
-    /// starts the next one. Success is False after a bailout or non-zero exit.
-    function Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;
-  end;
 
 /// All engines share one host. PHP cannot be restarted once it was released.
 /// Settings are php.ini lines; they can only be chosen when PHP starts.
@@ -30,7 +22,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF};
+  {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF},
+  PhpExt.Embed.EmbedError;
 
 const
   { offsets in zend_executor_globals, equal for 8.1 - 8.4, NTS and ZTS }

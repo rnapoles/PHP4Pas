@@ -25,7 +25,8 @@ type
 implementation
 
 uses
-  PhpExt.Engine.Api;
+  PhpExt.Engine.Api,
+  PhpExt.Embed.EmbedError;
 
 type
   TExecuteCall = record

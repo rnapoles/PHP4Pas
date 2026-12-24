@@ -6,7 +6,7 @@ unit Sample.Registration;
 interface
 
 uses
-  PhpExt.Core.Registry, PhpExt.Core.Classes;
+  PhpExt.Core.Registry, PhpExt.Core.ClassRegistry;
 
 procedure RegisterSampleFunctions(Registry: TFunctionRegistry);
 procedure RegisterSampleClasses(Classes: TClassRegistry);
@@ -17,7 +17,8 @@ uses
   PhpExt.Core.Types, PhpExt.Core.Signature,
   Sample.Average, Sample.Describe, Sample.Swap,
   Sample.Add, Sample.Reverse, Sample.Greet, Sample.Sum, Sample.Fibonacci,
-  Sample.Counter, Sample.FileClass, Sample.SocketClass, Sample.Events, Sample.Map;
+  Sample.Counter, Sample.ShapeInterface, Sample.ShapeException,
+  Sample.DimensionException, Sample.Rectangle, Sample.Square, Sample.FileClass, Sample.SocketClass, Sample.Events, Sample.Map;
 
 procedure RegisterSampleFunctions(Registry: TFunctionRegistry);
 begin
@@ -47,6 +48,12 @@ begin
   DefineFile(Classes);
   DefineSocket(Classes);
   DefineEvents(Classes);
+  { parents and interfaces first }
+  DefineShapeInterface(Classes);
+  DefineShapeException(Classes);
+  DefineDimensionException(Classes);
+  DefineRectangle(Classes);
+  DefineSquare(Classes);
 end;
 
 end.

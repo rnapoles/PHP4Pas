@@ -6,7 +6,8 @@ unit PhpExt.Core.Arguments;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Signature;
+  PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.ArgumentList;
 
 /// Present[i] is False for a parameter skipped by a named-argument call.
 function BindArguments(Signature: TPhpSignature;
@@ -15,7 +16,8 @@ function BindArguments(Signature: TPhpSignature;
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpCallable, PhpExt.Core.PhpArray;
 
 type
   TSlot = record
@@ -103,7 +105,7 @@ end;
 
 function TArguments.AsCallable(Index: Integer): IPhpCallable;
 begin
-  Result := Typed(Index, ptCallable).Callable;
+  Result := CallableOf(Typed(Index, ptCallable));
 end;
 
 function TArguments.AsString(Index: Integer): RawByteString;
@@ -113,7 +115,7 @@ end;
 
 function TArguments.AsArray(Index: Integer): IPhpArray;
 begin
-  Result := Typed(Index, ptArray).Arr;
+  Result := ArrayOf(Typed(Index, ptArray));
 end;
 
 procedure TArguments.SetRef(Index: Integer; const NewValue: TPhpValue);

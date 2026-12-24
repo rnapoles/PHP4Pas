@@ -32,7 +32,8 @@ type
 implementation
 
 uses
-  PhpExt.Core.Signature;
+  PhpExt.Core.Signature,
+  PhpExt.Core.ExtensionError;
 
 constructor TConstantRegistry.Create;
 begin

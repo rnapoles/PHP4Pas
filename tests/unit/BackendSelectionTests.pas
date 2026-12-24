@@ -7,7 +7,8 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Components;
+  TestKit,
+  PhpExt.Components.Engine;
 
 procedure DetectsLibraries;
 begin

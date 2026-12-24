@@ -5,7 +5,8 @@ unit Sample.Reverse;
 interface
 
 uses
-  PhpExt.Core.Types;
+  PhpExt.Core.Types,
+  PhpExt.Core.ArgumentList;
 
 /// pas_reverse(string $text): string  (byte-wise, binary safe)
 function PasReverse(const Args: IArgumentList): TPhpValue;

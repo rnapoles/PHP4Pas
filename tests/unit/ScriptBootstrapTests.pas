@@ -8,7 +8,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  TestKit, PhpExt.Embed.Contracts, PhpExt.Embed.Script;
+  TestKit, PhpExt.Embed.Contracts, PhpExt.Embed.Script,
+  PhpExt.Embed.EmbedError;
 
 procedure EncodesValues;
 var V: TStrings; Code: RawByteString;
