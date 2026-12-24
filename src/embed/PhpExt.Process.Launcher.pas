@@ -104,7 +104,9 @@ begin
     Captured := TMemoryStream.Create;
     Child.Executable := Executable;
     for I := 0 to High(Args) do
-      Child.Parameters.Add(Args[I]);
+      { TProcess on Windows does not escape embedded quotes; it leaves an
+        argument that already contains one untouched }
+      Child.Parameters.Add({$IFDEF MSWINDOWS}QuoteWindowsArgument(Args[I]){$ELSE}Args[I]{$ENDIF});
     Child.Options := [poUsePipes, poStderrToOutPut, poNoConsole];
     Child.Execute;
     Child.CloseInput; { a script reading STDIN must not block }

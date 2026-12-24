@@ -9,6 +9,7 @@ uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   TestKit,
   ProcessFixture in 'ProcessFixture.pas',
+  ProcessSettingsTests in 'ProcessSettingsTests.pas',
   ProcessOutputTests in 'ProcessOutputTests.pas',
   ProcessFailureTests in 'ProcessFailureTests.pas',
   ProcessTimeoutTests in 'ProcessTimeoutTests.pas';
