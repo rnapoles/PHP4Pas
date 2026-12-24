@@ -24,9 +24,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: make test
 
-  # PHP built from pinned source, including 8.5 and 8.6.
+  # Official PHP images, including 8.5 and 8.6.
   linux-matrix:
-    name: Linux source build, ${{ matrix.service }}
+    name: Linux official image, ${{ matrix.service }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -71,6 +71,7 @@ jobs:
             $dll = if ($zts) { 'php8ts.dll' } else { 'php8.dll' }
             $lib = Join-Path (Split-Path (Get-Command php).Source) $dll
             mingw32-make -f Makefile.fpc test-engine "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
+            mingw32-make -f Makefile.fpc test-thread "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
             if ($def -in 'PHP83','PHP84','PHP85','PHP86') { mingw32-make -f Makefile.fpc test-host "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib" }
           }
 

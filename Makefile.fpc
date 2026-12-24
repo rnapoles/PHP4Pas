@@ -12,7 +12,7 @@ OUT     := build/win64-fpc
 EXT     := $(OUT)/php_pas_sample.dll
 FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
 
-.PHONY: all dirs test test-unit test-integration clean
+.PHONY: all dirs test test-unit test-integration test-thread clean
 
 # Windows PHP rejects modules whose PE linker version differs from its own.
 PHP_DLL ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.dll' : 'php8.dll';")
@@ -41,23 +41,25 @@ test-process: cli
 	build\win64-fpc\tests\run_process_tests.exe "$(PHP_BIN)"
 	$(PHP) tests/cli/run.php $(OUT)/phprun.exe "$(PHP_BIN)"
 
-# In-process engines: PHP_LIB is php8ts.dll or php8.dll next to php.exe.
-PHP_LIB ?= C:\php\php8ts.dll
-
 test-engine: dirs
 	$(FPC) $(FLAGS) -Futests/engine -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/engine/run_engine_tests.dpr
-	build\win64-fpc\tests\run_engine_tests.exe "$(PHP_LIB)"
+	build\win64-fpc\tests\run_engine_tests.exe "$(PHP_DLL)"
+
+# Background execution on the dedicated PHP thread (PHP 8.1+).
+test-thread: dirs
+	$(FPC) $(FLAGS) -Futests/thread -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/thread/run_thread_tests.dpr
+	build\win64-fpc\tests\run_thread_tests.exe "$(PHP_DLL)"
 
 # Application functions inside the engine (PHP 8.3+).
 test-host: dirs
 	$(FPC) $(FLAGS) -Futests/host -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/host/run_host_tests.dpr
-	build\win64-fpc\tests\run_host_tests.exe "$(PHP_LIB)"
+	build\win64-fpc\tests\run_host_tests.exe "$(PHP_DLL)"
 
 cli: dirs
 	$(FPC) $(FLAGS) -FU$(OUT)/units -FE$(OUT) sample/cli/phprun.dpr
 
 test-cli: cli
-	$(PHP) tests/cli/run.php $(OUT)/phprun.exe $(PHP_LIB)
+	$(PHP) tests/cli/run.php $(OUT)/phprun.exe $(PHP_DLL)
 
 clean:
 	if exist build\win64-fpc rmdir /s /q build\win64-fpc

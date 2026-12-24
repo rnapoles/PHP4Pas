@@ -38,6 +38,15 @@
       <Item><Filename Value="../src/engine/PhpExt.Engine.Source.pas"/><UnitName Value="PhpExt.Engine.Source"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Process.Launcher.pas"/><UnitName Value="PhpExt.Process.Launcher"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Process.Runtime.pas"/><UnitName Value="PhpExt.Process.Runtime"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.BackgroundRun.pas"/><UnitName Value="PhpExt.Components.BackgroundRun"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.BackgroundRuntime.pas"/><UnitName Value="PhpExt.Thread.BackgroundRuntime"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.Call.pas"/><UnitName Value="PhpExt.Thread.Call"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.Dedicated.pas"/><UnitName Value="PhpExt.Thread.Dedicated"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.FileCall.pas"/><UnitName Value="PhpExt.Thread.FileCall"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.PhpThread.pas"/><UnitName Value="PhpExt.Thread.PhpThread"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.Runtime.pas"/><UnitName Value="PhpExt.Thread.Runtime"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.Shared.pas"/><UnitName Value="PhpExt.Thread.Shared"/></Item>
+      <Item><Filename Value="../src/embed/PhpExt.Thread.Worker.pas"/><UnitName Value="PhpExt.Thread.Worker"/></Item>
     </Files>
     <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>

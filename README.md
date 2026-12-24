@@ -53,15 +53,17 @@ installation, the Docker files and the CI workflow.
 
     docker compose run --rm --build php86        # php80 ... php86, php86-zts
 
-Each service compiles that release from a pinned commit (several minutes on the
-first build). Locally, against any installed PHP:
+Each service uses the official `php` image of that release. `php80` ... `php85`
+and `php86-zts` run ZTS builds, which ship `libphp.so`. `php86` runs the NTS
+image, which does not, so it skips the in-process engine and host suites.
+Locally, against any installed PHP:
 
     make test-all PHP=/opt/php/bin/php PHP_CONFIG=/opt/php/bin/php-config \
       PHP_LIB=/opt/php/lib/libphp.so
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the source-built matrix above, the official
+`.github/workflows/ci.yml` runs the Docker matrix above, the official
 `php` images for 8.0–8.4 (NTS and ZTS), and Windows FPC for 8.0–8.6. The Delphi
 job needs a self-hosted licensed runner with `PHP_DEF` set.
 
@@ -268,6 +270,27 @@ Lazarus: open `packages/phpext_lcl.lpk`, then Compile and Install.
 Delphi: open `packages/PhpExtVcl.dpk`, then Build and Install.
 Both add `TPhpEngine` and `TPhpScript` to the **PHP** palette page. The IDE
 never starts PHP at design time.
+
+## Background execution
+
+    Engine.Threaded := True;            // before Active
+    Engine.Active := True;
+    Script.OnExecuted := ScriptDone;    // fires on the main thread
+    Script.ExecuteAsync;                // returns at once
+
+- All threaded engines share one dedicated PHP thread; their scripts run one
+  after another. `Execute` and `CheckSyntax` also run there, and block.
+- `Script.Running` is True until just before `OnExecuted`. A failure to run the
+  script is reported in `Errors`.
+- There is no cancel. Deactivating or freeing an engine waits for its running
+  script, so set `TimeoutSeconds` or `TimeoutMs`.
+- Host functions run on the PHP thread: use `TThread.Synchronize` or `Queue` for
+  any UI access, and do not call PHP from the synchronized code.
+- Do not mix threaded and non-threaded in-process engines: PHP stays on the
+  thread that started it.
+- Manage engines and scripts from the main thread. On Unix, `cthreads` must be
+  the first unit of the program. Console programs call `CheckSynchronize`.
+- `make test-thread` runs the tests against `libphp`.
 
 ## Native objects
 

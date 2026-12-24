@@ -4,7 +4,9 @@ program run_unit_tests;
 {$IFDEF MSWINDOWS}{$APPTYPE CONSOLE}{$ENDIF}
 
 uses
+  {$IFDEF FPC}{$IFDEF UNIX}cthreads,{$ENDIF}{$ENDIF}
   TestKit,
+  BackgroundRunTests in 'BackgroundRunTests.pas',
   LineFileTests in 'LineFileTests.pas',
   MapFeatureTests in 'MapFeatureTests.pas',
   CallableSignatureTests in 'CallableSignatureTests.pas',

@@ -18,10 +18,14 @@ type
   private
     FScript: TPhpScript;
     FCode, FOutput: TMemo;
+    FButton: TButton;
+    procedure ShowResult(Sender: TObject);
     procedure RunClick(Sender: TObject);
   public
     constructor CreateDemo(const LibraryPath: string);
     function Run: string;
+    /// Waits for a background run; used by the self test.
+    function RunInBackground: string;
   end;
 
 implementation
@@ -32,7 +36,6 @@ uses
 constructor TDemoForm.CreateDemo(const LibraryPath: string);
 var
   Engine: TPhpEngine;
-  Button: TButton;
 
   function AddMemo(AAlign: TAlign): TMemo;
   begin
@@ -49,37 +52,59 @@ begin
   Height := 440;
   FCode := AddMemo(alTop);
   FCode.Text := '<?php echo "Hello from PHP ", PHP_VERSION, ", $tool";';
-  Button := TButton.Create(Self);
-  Button.Parent := Self;
-  Button.Align := alBottom;
-  Button.Caption := 'Run';
-  Button.OnClick := RunClick;
+  FButton := TButton.Create(Self);
+  FButton.Parent := Self;
+  FButton.Align := alBottom;
+  FButton.Caption := 'Run';
+  FButton.OnClick := RunClick;
   FOutput := AddMemo(alClient);
   FOutput.ReadOnly := True;
 
   Engine := TPhpEngine.Create(Self);
   Engine.LibraryPath := LibraryPath;
+  Engine.Threaded := True;
   Engine.Active := True;
   FScript := TPhpScript.Create(Self);
   FScript.Engine := Engine;
+  FScript.OnExecuted := ShowResult;
   FScript.Variables.Add({$IFDEF FPC}'tool=Lazarus'{$ELSE}'tool=Delphi'{$ENDIF});
 end;
 
-function TDemoForm.Run: string;
+procedure TDemoForm.ShowResult(Sender: TObject);
 var
   Error: TPhpError;
+begin
+  FOutput.Text := FScript.Output;
+  for Error in FScript.Errors do
+    FOutput.Lines.Add(FormatPhpError(Error));
+  FButton.Enabled := True;
+end;
+
+function TDemoForm.Run: string;
 begin
   FScript.Code.Assign(FCode.Lines);
   FScript.Execute;
   Result := FScript.Output;
-  FOutput.Text := Result;
-  for Error in FScript.Errors do
-    FOutput.Lines.Add(FormatPhpError(Error));
+end;
+
+function TDemoForm.RunInBackground: string;
+begin
+  RunClick(nil);
+  while FScript.Running do
+    CheckSynchronize(10);
+  Result := FScript.Output;
 end;
 
 procedure TDemoForm.RunClick(Sender: TObject);
 begin
-  Run;
+  FScript.Code.Assign(FCode.Lines);
+  FButton.Enabled := False;
+  try
+    FScript.ExecuteAsync; { the window stays responsive }
+  except
+    FButton.Enabled := True;
+    raise;
+  end;
 end;
 
 end.

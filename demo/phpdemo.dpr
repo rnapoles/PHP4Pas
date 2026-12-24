@@ -17,7 +17,8 @@ begin
   try
     if ParamStr(2) = '--selftest' then
     begin
-      if Pos('Hello from PHP 8', Form.Run) <> 1 then
+      if (Pos('Hello from PHP 8', Form.Run) <> 1) or
+         (Pos('Hello from PHP 8', Form.RunInBackground) <> 1) then
         Halt(1);
     end
     else

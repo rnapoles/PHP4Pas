@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fisrc
 
-.PHONY: all test test-all test-process test-unit test-integration test-engine test-host cli test-cli lazarus clean
+.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host cli test-cli lazarus clean
 
 all: $(EXT)
 
@@ -33,7 +33,7 @@ test: test-unit test-integration test-process
 
 # Everything the PHP version supports: in-process engines need 8.1,
 # host functions 8.3.
-ALL_TESTS := test $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo test-engine) \
+ALL_TESTS := test $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo test-engine test-thread) \
 	$(shell [ $(PHP_VERNUM) -ge 80300 ] && echo test-host)
 
 test-all: $(ALL_TESTS)
@@ -50,6 +50,12 @@ test-engine:
 	@mkdir -p $(OUT)/engine
 	$(FPC) $(FLAGS) -gl -Futests/engine -Futests/support -FU$(OUT)/engine -FE$(OUT)/engine tests/engine/run_engine_tests.dpr
 	$(OUT)/engine/run_engine_tests $(PHP_LIB)
+
+# Background execution on the dedicated PHP thread (PHP 8.1+).
+test-thread:
+	@mkdir -p $(OUT)/thread
+	$(FPC) $(FLAGS) -gl -Futests/thread -Futests/support -FU$(OUT)/thread -FE$(OUT)/thread tests/thread/run_thread_tests.dpr
+	$(OUT)/thread/run_thread_tests $(PHP_LIB)
 
 # Application functions and classes inside the embedded engine (PHP 8.3+).
 test-host:

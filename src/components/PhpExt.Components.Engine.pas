@@ -18,6 +18,7 @@ type
   private
     FLibraryPath: string;
     FActive: Boolean;
+    FThreaded: Boolean;
     FStreamedActive: Boolean;
     FRuntime: IPhpRuntime;
     FHostModule: IPhpHostModule;
@@ -32,6 +33,9 @@ type
     procedure SetDisabled(Value: TStrings);
     function Limits: TScriptLimits;
     function CreateRuntime: IPhpRuntime;
+    function CreateDirectRuntime: IPhpRuntime;
+    procedure ReleaseRuntime;
+    procedure SetThreaded(Value: Boolean);
     procedure SetActive(Value: Boolean);
   protected
     procedure Loaded; override;
@@ -45,6 +49,10 @@ type
     property HostModule: IPhpHostModule read FHostModule write FHostModule;
   published
     property LibraryPath: string read FLibraryPath write FLibraryPath;
+    /// PHP starts, runs and stops on a dedicated thread, which enables
+    /// TPhpScript.ExecuteAsync. Host functions then run on that thread and must
+    /// use TThread.Synchronize or Queue to reach the user interface.
+    property Threaded: Boolean read FThreaded write SetThreaded default False;
     property Active: Boolean read FActive write SetActive default False;
     property Backend: TPhpBackend read FBackend write FBackend default pbAuto;
     { extra php.ini lines; TimeoutMs applies to the process backend only }
@@ -66,7 +74,8 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Embed.EmbedError, PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
-  PhpExt.Embed.TempFile;
+  PhpExt.Embed.TempFile, PhpExt.Thread.BackgroundRuntime, PhpExt.Thread.Runtime,
+  PhpExt.Thread.Shared;
 
 function IsSharedLibrary(const Path: string): Boolean;
 var
@@ -88,7 +97,8 @@ end;
 
 destructor TPhpEngine.Destroy;
 begin
-  FRuntime := nil;
+  Destroying;
+  ReleaseRuntime;
   FSettings.Free;
   FOpenBaseDirs.Free;
   FDisabled.Free;
@@ -128,6 +138,33 @@ begin
 end;
 
 function TPhpEngine.CreateRuntime: IPhpRuntime;
+begin
+  if FThreaded then
+    Result := TPhpThreadRuntime.Create(AcquirePhpThread, CreateDirectRuntime)
+  else
+    Result := CreateDirectRuntime;
+end;
+
+procedure TPhpEngine.ReleaseRuntime;
+var
+  Background: IPhpBackgroundRuntime;
+begin
+  { waits for a running script; a pending run may still hold a reference }
+  if Supports(FRuntime, IPhpBackgroundRuntime, Background) then
+    Background.Close;
+  FRuntime := nil;
+end;
+
+procedure TPhpEngine.SetThreaded(Value: Boolean);
+begin
+  if Value = FThreaded then
+    Exit;
+  if FActive and not (csDesigning in ComponentState) then
+    raise EPhpEmbed.Create('Set Threaded while the engine is inactive');
+  FThreaded := Value;
+end;
+
+function TPhpEngine.CreateDirectRuntime: IPhpRuntime;
 var
   Settings: TStrings;
   WallClockMs: Int64;
@@ -169,7 +206,7 @@ begin
     if Value then
       FRuntime := CreateRuntime
     else
-      FRuntime := nil;
+      ReleaseRuntime;
   FActive := Value;
 end;
 

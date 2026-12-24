@@ -31,6 +31,15 @@ contains
   PhpExt.Engine.Script in '..\src\engine\PhpExt.Engine.Script.pas',
   PhpExt.Engine.Source in '..\src\engine\PhpExt.Engine.Source.pas',
   PhpExt.Process.Launcher in '..\src\embed\PhpExt.Process.Launcher.pas',
-  PhpExt.Process.Runtime in '..\src\embed\PhpExt.Process.Runtime.pas';
+  PhpExt.Process.Runtime in '..\src\embed\PhpExt.Process.Runtime.pas',
+  PhpExt.Components.BackgroundRun in '..\src\components\PhpExt.Components.BackgroundRun.pas',
+  PhpExt.Thread.BackgroundRuntime in '..\src\embed\PhpExt.Thread.BackgroundRuntime.pas',
+  PhpExt.Thread.Call in '..\src\embed\PhpExt.Thread.Call.pas',
+  PhpExt.Thread.Dedicated in '..\src\embed\PhpExt.Thread.Dedicated.pas',
+  PhpExt.Thread.FileCall in '..\src\embed\PhpExt.Thread.FileCall.pas',
+  PhpExt.Thread.PhpThread in '..\src\embed\PhpExt.Thread.PhpThread.pas',
+  PhpExt.Thread.Runtime in '..\src\embed\PhpExt.Thread.Runtime.pas',
+  PhpExt.Thread.Shared in '..\src\embed\PhpExt.Thread.Shared.pas',
+  PhpExt.Thread.Worker in '..\src\embed\PhpExt.Thread.Worker.pas';
 
 end.

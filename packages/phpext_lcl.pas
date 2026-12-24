@@ -17,6 +17,15 @@ uses
   PhpExt.Engine.Bailout, PhpExt.Engine.Base, PhpExt.Engine.Eval, 
   PhpExt.Engine.Host, PhpExt.Engine.PhpHost, PhpExt.Engine.Script, 
   PhpExt.Engine.Source, PhpExt.Process.Launcher, PhpExt.Process.Runtime, 
+  PhpExt.Components.BackgroundRun,
+  PhpExt.Thread.BackgroundRuntime,
+  PhpExt.Thread.Call,
+  PhpExt.Thread.Dedicated,
+  PhpExt.Thread.FileCall,
+  PhpExt.Thread.PhpThread,
+  PhpExt.Thread.Runtime,
+  PhpExt.Thread.Shared,
+  PhpExt.Thread.Worker,
   LazarusPackageIntf;
 
 implementation
