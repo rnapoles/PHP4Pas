@@ -1,30 +1,21 @@
-# Builds one PHP release from source (pinned by commit) and runs every test it
-# supports. See the php80 ... php86 services in docker-compose.yml.
-FROM ubuntu:24.04
-
+# Runs the tests of one PHP release on the official PHP image. See the
+# php80 ... php86 services in docker-compose.yml.
+#
+# zts: ships libphp.so, so every test the version supports is run.
+# nts: (8.6+) ships no libphp.so, so the in-process engine tests are skipped.
 ARG PHP_VERSION=8.6.1
-ARG PHP_COMMIT=0d720c4cbf659b2b50c996c7d0557752ff376815
-ARG PHP_CONFIGURE_EXTRA=""
+ARG PHP_VARIANT=zts
+FROM php:${PHP_VERSION}-${PHP_VARIANT}-bookworm
 
-RUN apt-get update \
- && apt-get install -y --no-install-recommends \
-      autoconf bison build-essential ca-certificates fpc git make pkg-config re2c \
+ARG PHP_VARIANT
+RUN if [ "${PHP_VARIANT}" = nts ]; then echo test; else echo test-all; fi > /etc/test-target \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends fpc make \
  && rm -rf /var/lib/apt/lists/*
-
-RUN git init -q /tmp/php && cd /tmp/php \
- && git fetch -q --depth 1 https://github.com/php/php-src "${PHP_COMMIT}" \
- && git checkout -q FETCH_HEAD \
- && ./buildconf --force \
- && ./configure --prefix=/opt/php --disable-all --enable-embed=shared \
-      --disable-cgi --disable-phpdbg ${PHP_CONFIGURE_EXTRA} \
- && make -j"$(nproc)" \
- && make install \
- && /opt/php/bin/php -r 'exit(PHP_VERSION === getenv("PHP_VERSION") ? 0 : 1);' \
- && rm -rf /tmp/php
 
 WORKDIR /app
 COPY . .
 RUN useradd -m tester && chown -R tester /app
 USER tester
 
-CMD ["make", "test-all", "PHP=/opt/php/bin/php", "PHP_CONFIG=/opt/php/bin/php-config", "PHP_LIB=/opt/php/lib/libphp.so"]
+CMD ["sh", "-c", "exec make \"$(cat /etc/test-target)\""]
