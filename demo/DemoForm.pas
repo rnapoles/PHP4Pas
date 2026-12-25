@@ -18,9 +18,17 @@ uses
   {$IFNDEF FPC}Vcl.Grids{$ELSE}Grids{$ENDIF},
   {$IFNDEF FPC}Vcl.ValEdit{$ELSE}ValEdit{$ENDIF},
   PhpExt.Embed.Errors,
-  PhpExt.Components.Script;
+  PhpExt.Components.Script,
+  PhpExt.Components.PhpLibrary,
+  PhpExt.Components.PhpFunction,
+  PhpExt.Components.FunctionParams,
+  PhpExt.Core.Signature
+  ;
 
 type
+
+  { TDemoForm }
+
   TDemoForm = class(TForm)
   private
     FScript: TPhpScript;
@@ -32,6 +40,8 @@ type
 {$ENDIF}
     procedure CreateVariableList;
     procedure DefineVariables;
+    procedure OnCalcExecute(Sender: TObject; Parameters: TFunctionParams;
+      var ReturnValue: Variant);
     procedure ShowVariables;
 {$IFDEF DEMOOBJECTS}
     procedure ObjectButtonClick(Sender: TObject);
@@ -78,6 +88,8 @@ const
 constructor TDemoForm.CreateDemo(const LibraryPath: string);
 var
   Engine: TPhpEngine;
+  Lib: TPHPLibrary;
+  Func: TPHPFunction;
 
   function AddMemo(AAlign: TAlign): TMemo;
   begin
@@ -108,17 +120,40 @@ begin
   Engine := TPhpEngine.Create(Self);
   Engine.LibraryPath := LibraryPath;
   Engine.Threaded := True;
+
+  {$IFDEF DEMOOBJECTS}
+    Lib := TPHPLibrary.Create(nil);
+    Lib.LibraryName := 'Test';
+    Func := Lib.Functions.Add;
+    Func.FunctionName := 'Calc';
+    Func.Parameters.Add.Name := 'param1';
+    with Func.Parameters.Add do
+    begin
+      Name := 'param2';
+      ParamType := TPhpType.ptInt;
+    end;
+    Func.OnExecute := OnCalcExecute;
+  {$ENDIF}
+
+
 {$IFDEF DEMOOBJECTS}
   Engine.ObjectBridge := True;
 {$ENDIF}
-  Engine.Active := True;
+
   FScript := TPhpScript.Create(Self);
   FScript.Engine := Engine;
   FScript.OnExecuted := ShowResult;
+
+  {$IFDEF DEMOOBJECTS}
+  FScript.AddLibrary(Lib);
+  {$ENDIF}
+
+  Engine.Active := True;
   DefineVariables;
 {$IFDEF DEMOOBJECTS}
   DefineObjects;
 {$ENDIF}
+
 end;
 
 procedure TDemoForm.CreateVariableList;
@@ -140,6 +175,12 @@ begin
   FScript.AddVariable('price', 12.5);
   FScript.AddVariable('taxRate', 0.16);
   FScript.AddVariable('inStock', True);
+end;
+
+procedure TDemoForm.OnCalcExecute(Sender: TObject; Parameters: TFunctionParams;
+  var ReturnValue: Variant);
+begin
+  ReturnValue := 5;
 end;
 
 {$IFDEF DEMOOBJECTS}

@@ -6,3 +6,6 @@
 {$ENDIF}
 {$Q+} { integer overflow checks }
 {$R+} { range checks }
+
+//{$DEFINE PHP84}
+//{$DEFINE PHPZTS}
