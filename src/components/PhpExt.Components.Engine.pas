@@ -23,6 +23,7 @@ type
     FOptions: TPhpOptions;
     FIniPath, FDllFolder, FLastError: string;
     FMaxInputTime: Integer;
+    FObjectBridge, FHasObjects: Boolean;
     FHtmlErrors, FSearchLibraryPath, FReportDllError: Boolean;
     FOnEngineStartup, FOnEngineShutdown: TNotifyEvent;
     FLibraryPath: string;
@@ -69,6 +70,8 @@ type
     function LocateLibrary: string;
     /// Why activation failed when ReportDLLError is False.
     property LastError: string read FLastError;
+    /// True once PHP was given the object functions.
+    property HasObjects: Boolean read FHasObjects;
   published
     /// php.ini file or its folder. Empty: PHP's own search.
     property IniPath: string read FIniPath write FIniPath;
@@ -82,6 +85,8 @@ type
     /// With an empty LibraryPath, the folder that holds PHP.
     property DLLFolder: string read FDllFolder write FDllFolder;
     property ReportDLLError: Boolean read FReportDllError write FReportDllError default True;
+    /// Prepare for AddObjectInstance calls made after activation.
+    property ObjectBridge: Boolean read FObjectBridge write FObjectBridge default False;
     property OnEngineStartup: TNotifyEvent read FOnEngineStartup write FOnEngineStartup;
     property OnEngineShutdown: TNotifyEvent read FOnEngineShutdown write FOnEngineShutdown;
     property LibraryPath: string read FLibraryPath write FLibraryPath;
@@ -195,13 +200,18 @@ end;
 function TPhpEngine.Module: IPhpHostModule;
 var
   I: Integer;
+  Objects: Boolean;
 begin
+  Objects := FObjectBridge;
   for I := 0 to FClients.Count - 1 do
+  begin
     TPhpEngineClient(FClients[I]).CollectLibraries(FLibraries);
-  if FLibraries.Count = 0 then
+    Objects := Objects or TPhpEngineClient(FClients[I]).NeedsObjects;
+  end;
+  if (FLibraries.Count = 0) and not Objects then
     Exit(FHostModule);
   if FHostModule <> nil then
-    raise EPhpEmbed.Create('Use either HostModule or libraries');
+    raise EPhpEmbed.Create('Use either HostModule or libraries and objects');
   if FLibraryModule = nil then
   begin
     FBound.Clear;
@@ -211,7 +221,8 @@ begin
         FBound.Add(FLibraries[I]);
         TPHPLibrary(FLibraries[I]).FreeNotification(Self);
       end;
-    FLibraryModule := BuildLibraryModule(FBound);
+    FLibraryModule := BuildLibraryModule(FBound, Objects);
+    FHasObjects := Objects;
   end;
   Result := FLibraryModule;
 end;

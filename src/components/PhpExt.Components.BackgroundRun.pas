@@ -20,6 +20,7 @@ type
     FCode: RawByteString;
     FContext: TPhpRunContext; { owned }
     FCollectErrors: Boolean;
+    FPrelude: RawByteString;
     FOutcome: TPhpRunResult;
     FOnDone: TPhpRunDone;
     procedure Run;
@@ -27,7 +28,7 @@ type
   public
     constructor Create(const Runtime: IPhpBackgroundRuntime;
       const Code: RawByteString; Context: TPhpRunContext;
-      CollectErrors: Boolean; OnDone: TPhpRunDone);
+      const Prelude: RawByteString; CollectErrors: Boolean; OnDone: TPhpRunDone);
     destructor Destroy; override;
     procedure Start;
     /// The receiver is going away: finish silently. Main thread only.
@@ -42,13 +43,14 @@ uses
 
 constructor TPhpBackgroundRun.Create(const Runtime: IPhpBackgroundRuntime;
   const Code: RawByteString; Context: TPhpRunContext;
-  CollectErrors: Boolean; OnDone: TPhpRunDone);
+  const Prelude: RawByteString; CollectErrors: Boolean; OnDone: TPhpRunDone);
 begin
   inherited Create;
   FRuntime := Runtime;
   FCode := Code;
   FContext := Context; { a snapshot: the thread never sees the collections }
   FCollectErrors := CollectErrors;
+  FPrelude := Prelude;
   FOnDone := OnDone;
 end;
 
@@ -75,7 +77,7 @@ begin
   try
     UserFile := CreatePrivateFile(FCode);
     try
-      FOutcome := RunScriptFile(FRuntime, UserFile, nil, '', FContext,
+      FOutcome := RunScriptFile(FRuntime, UserFile, nil, FPrelude, FContext,
         FCollectErrors);
     finally
       DeleteFile(UserFile);

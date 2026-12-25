@@ -22,7 +22,7 @@ EXT     := $(OUT)\php_pas_sample.dll
 UNITS   := src\core;src\zend;src\embed;src\components;src\engine;src\web;tests\web;sample;sample\cli;tests\unit;tests\support;tests\engine;tests\thread;tests\host;tests\process
 FLAGS   := -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc "-U$(UNITS)" -NSSystem;Winapi -N0$(OUT)\units
 
-.PHONY: all dirs cli pepatch test test-unit test-integration test-process test-engine test-thread test-host test-cli test-pepatch clean
+.PHONY: all dirs cli pepatch test test-unit test-integration test-process test-engine test-thread test-host test-cli test-pepatch demo-dirs demo-app demo-objects clean
 
 all: dirs pepatch
 	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
@@ -75,6 +75,27 @@ test-cli: cli
 
 test-pepatch: pepatch
 	$(PHP) tests\tools\test_pepatch.php $(OUT)\pepatch.exe
+
+# Builds the component package and the VCL demo with dcc64, then runs the demo's
+# self test. The demo does not get the PHP defines of FLAGS, so it has its own.
+DEMO_OUT   = $(OUT)\demo
+DEMO_FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -Isrc "-U$(UNITS)" -NSSystem;Winapi;Vcl -N0$(DEMO_OUT)\units
+PACKAGE    = $(DCC) $(DEMO_FLAGS) -LE$(DEMO_OUT) -LN$(DEMO_OUT)
+DEMO       = $(DCC) $(DEMO_FLAGS) -E$(DEMO_OUT)
+
+demo-dirs:
+	if not exist $(DEMO_OUT)\units mkdir $(DEMO_OUT)\units
+
+demo-app: demo-dirs
+	$(PACKAGE) packages\PhpExtVcl.dpk
+	$(DEMO) demo\phpdemo.dpr
+	$(DEMO_OUT)\phpdemo.exe "$(PHP_LIB)" --selftest
+
+# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.3+).
+demo-objects: demo-dirs
+	$(PACKAGE) -D$(PHP_DEF) $(ZTS_DEF) packages\PhpExtVcl.dpk
+	$(DEMO) -D$(PHP_DEF) $(ZTS_DEF) demo\phpdemo.dpr
+	$(DEMO_OUT)\phpdemo.exe "$(PHP_LIB)" --selftest --objects
 
 clean:
 	if exist $(OUT) rmdir /s /q $(OUT)

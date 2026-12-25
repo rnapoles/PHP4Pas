@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli test-cli lazarus clean
+.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli test-cli lazarus lazarus-objects clean
 
 all: $(EXT)
 
@@ -92,11 +92,21 @@ test-cli: cli
 	$(PHP) tests/cli/run.php $(OUT)/cli/phprun $(PHP_LIB)
 
 # Builds the component package and demo, then runs the demo headless.
+# -B -r rebuilds the package too, because the defines differ between targets.
+LAZBUILD := lazbuild -B -r
+
+lazarus: export PHPEXT_OPTS :=
 lazarus:
 	lazbuild --add-package-link packages/phpext_lcl.lpk
-	lazbuild packages/phpext_lcl.lpk
-	lazbuild demo/phpdemo.lpi
+	$(LAZBUILD) demo/phpdemo.lpi
 	xvfb-run -a build/lazarus/phpdemo $(PHP_LIB) --selftest
+
+# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.3+).
+lazarus-objects: export PHPEXT_OPTS := -d$(PHP_DEF) $(ZTS_DEF)
+lazarus-objects:
+	lazbuild --add-package-link packages/phpext_lcl.lpk
+	$(LAZBUILD) demo/phpdemo.lpi
+	xvfb-run -a build/lazarus/phpdemo $(PHP_LIB) --selftest --objects
 
 clean:
 	rm -rf build
