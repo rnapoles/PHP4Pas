@@ -4,10 +4,6 @@ unit PhpExt.Components.LibraryModule;
 
 {$I ../PhpExt.inc}
 
-{$IF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
-  {$DEFINE PHPLIBRARIES}
-{$IFEND}
-
 interface
 
 uses
@@ -20,7 +16,7 @@ function BuildLibraryModule(Libraries: TList; WithObjects: Boolean): IPhpHostMod
 implementation
 
 uses
-  {$IFDEF PHPLIBRARIES}
+  {$IFDEF PHPHOSTFUNCTIONS}
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Embed.HostExtension,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
@@ -28,7 +24,7 @@ uses
   {$ENDIF}
   PhpExt.Embed.EmbedError;
 
-{$IFDEF PHPLIBRARIES}
+{$IFDEF PHPHOSTFUNCTIONS}
 var
   GProxies: TComponent = nil; { proxies live as long as PHP may call them }
 
@@ -75,7 +71,7 @@ begin
 end;
 {$ENDIF}
 
-{$IFDEF PHPLIBRARIES}
+{$IFDEF PHPHOSTFUNCTIONS}
 initialization
   GProxies := TComponent.Create(nil);
 

@@ -18,17 +18,17 @@ begin
   try
     if ParamStr(2) = '--selftest' then
     begin
-{$IF NOT (DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86))}
+{$IFNDEF PHPHOSTFUNCTIONS}
       if ParamStr(3) = '--objects' then
         Halt(2); { the PHP8x define did not reach the compiler }
-{$IFEND}
+{$ENDIF}
       if (Pos('Hello from PHP 8', Form.Run) <> 1) or
          (Pos('Hello from PHP 8', Form.RunInBackground) <> 1) or
          (Form.ShownValue('total') <> '37.5') or
          (Form.ShownValue('colors') <> 'Array')
-{$IF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
+{$IFDEF PHPHOSTFUNCTIONS}
          or not Form.ObjectsChanged
-{$IFEND} then
+{$ENDIF} then
         Halt(1);
     end
     else

@@ -3,10 +3,6 @@ unit PhpExt.Components.FunctionProxy;
 
 {$I ../PhpExt.inc}
 
-{$IF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
-  {$DEFINE PHPLIBRARIES}
-{$IFEND}
-
 interface
 
 uses
@@ -14,7 +10,7 @@ uses
   PhpExt.Core.Types, PhpExt.Core.ArgumentList,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction;
 
-{$IFDEF PHPLIBRARIES}
+{$IFDEF PHPHOSTFUNCTIONS}
 type
   TFunctionProxy = class(TComponent)
   private
@@ -35,7 +31,7 @@ uses
   {$IFNDEF FPC}System.Variants{$ELSE}Variants{$ENDIF},
   PhpExt.Components.VariantValues, PhpExt.Embed.EmbedError;
 
-{$IFDEF PHPLIBRARIES}
+{$IFDEF PHPHOSTFUNCTIONS}
 constructor TFunctionProxy.Create(AOwner: TComponent; ALibrary: TPHPLibrary;
   ATarget: TPHPFunction);
 begin

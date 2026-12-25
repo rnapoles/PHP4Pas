@@ -32,8 +32,7 @@ const
   PhpThreadTag = {$IFDEF PHPZTS}',TS'{$ELSE}',NTS'{$ENDIF};
   { Official Windows builds append the Visual Studio toolset. }
 {$IFDEF MSWINDOWS}
-  PhpBuildSystem = {$IF DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}',VS17'
-    {$ELSE}',VS16'{$IFEND};
+  PhpBuildSystem = {$IFDEF PHP840}',VS17'{$ELSE}',VS16'{$ENDIF};
 {$ELSE}
   PhpBuildSystem = '';
 {$ENDIF}
@@ -87,7 +86,7 @@ const
     {$ELSEIF DEFINED(PHP86)}512{$ELSE}504{$IFEND};
   { 0: the engine assigns the default handlers itself (before PHP 8.3) }
   ClassHandlersOffset = {$IF DEFINED(PHP86)}368
-    {$ELSEIF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85)}360{$ELSE}0{$IFEND};
+    {$ELSEIF DEFINED(PHP830)}360{$ELSE}0{$IFEND};
   ZvalTypeMask = $FF;
   ZvalStringRefcounted = IS_STRING or (1 shl 8);
   { refcounted and collectable }
@@ -156,11 +155,11 @@ type
     Handler: TZifHandler;
     ArgInfo: PZendArgInfo;
     NumArgs: Cardinal;
-    Flags: {$IFDEF PHP86}UInt64{$ELSE}Cardinal{$ENDIF};
-{$IF DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
+    Flags: {$IFDEF PHP860}UInt64{$ELSE}Cardinal{$ENDIF};
+{$IFDEF PHP840}
     FramelessInfos: Pointer;
     DocComment: PAnsiChar;
-{$IFEND}
+{$ENDIF}
   end;
   PZendFunctionEntry = ^TZendFunctionEntry;
 

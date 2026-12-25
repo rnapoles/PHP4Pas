@@ -20,6 +20,8 @@
 * `TPHPLibrary`, `tests/script` (`make test-script`).
 * `Libraries` items reference a library through their `Target` property.
 * Fixed the unit name in `sample/embed/demo1.dpr`.
+* `sample/library`: `TPhpScript.AddLibrary` sample (`make library`), built and
+  run on Linux only.
 
 ## Structure
 * One class or interface per unit for the new code. `uses` clauses need the unit

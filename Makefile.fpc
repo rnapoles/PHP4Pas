@@ -12,7 +12,7 @@ OUT     := build/win64-fpc
 EXT     := $(OUT)/php_pas_sample.dll
 FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all dirs test test-unit test-integration test-thread test-script lazarus lazarus-objects clean
+.PHONY: all dirs test test-unit test-integration test-thread test-script lazarus lazarus-objects library clean
 
 # Windows PHP rejects modules whose PE linker version differs from its own.
 PHP_DLL ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.dll' : 'php8.dll';")
@@ -63,6 +63,10 @@ test-host: dirs
 test-script: dirs
 	$(FPC) $(FLAGS) -Futests/script -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/script/run_script_tests.dpr
 	build\win64-fpc\tests\run_script_tests.exe "$(PHP_DLL)" "$(PHP_BIN)"
+
+# Sample: TPhpScript.AddLibrary (PHP 8.3+).
+library: dirs
+	$(FPC) $(FLAGS) -Fusample/library -FU$(OUT)/units -FE$(OUT) sample/library/librarydemo.dpr
 
 cli: dirs
 	$(FPC) $(FLAGS) -FU$(OUT)/units -FE$(OUT) sample/cli/phprun.dpr

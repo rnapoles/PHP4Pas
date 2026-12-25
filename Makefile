@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli test-cli lazarus lazarus-objects clean
+.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli library test-cli lazarus lazarus-objects clean
 
 all: $(EXT)
 
@@ -82,6 +82,11 @@ test-script:
 	@mkdir -p $(OUT)/script
 	$(FPC) $(FLAGS) -gl -Futests/script -Futests/support -FU$(OUT)/script -FE$(OUT)/script tests/script/run_script_tests.dpr
 	$(OUT)/script/run_script_tests "$(PHP_LIB)" $(PHP_BIN)
+
+# Sample: TPhpScript.AddLibrary (PHP 8.3+).
+library:
+	@mkdir -p $(OUT)/library/units
+	$(FPC) $(FLAGS) -Fusample/library -FU$(OUT)/library/units -FE$(OUT)/library sample/library/librarydemo.dpr
 
 # Console sample: TPhpScript without any GUI library.
 cli:

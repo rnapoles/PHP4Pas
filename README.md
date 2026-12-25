@@ -186,6 +186,12 @@ share a unit.
 
 
 
+## Selecting the PHP version
+
+Pass `-dPHP8x` (the Makefiles do this) or enable one line at the top of
+`src/PhpExt.inc`. The include file derives `PHP800` to `PHP860` ("or later") and
+`PHPHOSTFUNCTIONS` (8.3+) from it.
+
 ## Script settings, variables and libraries
 
     Engine := TPhpEngine.Create(Self);
@@ -240,6 +246,20 @@ share a unit.
   `Makefile` or `Makefile.fpc`; with Delphi use `demo-objects`.
 * Access runs on the main thread. A script cannot be started from code that a
   script is calling. Instances that are not components must outlive the script.
+
+## Library sample
+
+`sample/library/` publishes two Pascal events as PHP functions with
+`TPhpScript.AddLibrary`. It needs PHP 8.3 or later.
+
+    make library
+    build/linux/library/librarydemo /usr/lib/libphp.so
+    build/linux/library/librarydemo /usr/lib/libphp.so sample/library/scripts/library.php
+
+Windows (thread safe PHP also needs `ZTS=1`, as for the other targets):
+
+    mingw32-make -f Makefile.fpc library
+    build\win64-fpc\librarydemo.exe C:\php\php8ts.dll
 
 ## Command line sample
 

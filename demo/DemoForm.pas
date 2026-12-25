@@ -4,9 +4,9 @@ unit DemoForm;
 {$I ../src/PhpExt.inc}
 
 { the object sample needs PHP 8.3+ and the matching PHP8x define }
-{$IF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
+{$IFDEF PHPHOSTFUNCTIONS}
   {$DEFINE DEMOOBJECTS}
-{$IFEND}
+{$ENDIF}
 
 interface
 

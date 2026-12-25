@@ -3,13 +3,9 @@ unit PhpExt.Components.ObjectFunctions;
 
 {$I ../PhpExt.inc}
 
-{$IF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
-  {$DEFINE PHPOBJECTS}
-{$IFEND}
-
 interface
 
-{$IFDEF PHPOBJECTS}
+{$IFDEF PHPHOSTFUNCTIONS}
 uses
   PhpExt.Core.ModuleDefinition;
 
@@ -18,7 +14,7 @@ procedure AddObjectFunctions(Definition: TModuleDefinition);
 
 implementation
 
-{$IFDEF PHPOBJECTS}
+{$IFDEF PHPHOSTFUNCTIONS}
 uses
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.ArgumentList,
   PhpExt.Core.PhpArray, PhpExt.Components.ObjectCall;
