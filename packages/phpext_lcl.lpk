@@ -10,8 +10,18 @@
         <OtherUnitFiles Value="../src/core;../src/zend;../src/embed;../src/components;../src/engine;../src/web"/>
         <UnitOutputDirectory Value="../build/lazarus/package"/>
       </SearchPaths>
+      <Other>
+        <CustomOptions Value="$Env(PHPEXT_OPTS)"/>
+      </Other>
     </CompilerOptions>
     <Files>
+      <Item><Filename Value="../src/components/PhpExt.Components.ControlMethods.pas"/><UnitName Value="PhpExt.Components.ControlMethods"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ObjectPrelude.pas"/><UnitName Value="PhpExt.Components.ObjectPrelude"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ObjectFunctions.pas"/><UnitName Value="PhpExt.Components.ObjectFunctions"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ObjectCall.pas"/><UnitName Value="PhpExt.Components.ObjectCall"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ObjectAccess.pas"/><UnitName Value="PhpExt.Components.ObjectAccess"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ObjectMethods.pas"/><UnitName Value="PhpExt.Components.ObjectMethods"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ObjectTable.pas"/><UnitName Value="PhpExt.Components.ObjectTable"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.VariantValues.pas"/><UnitName Value="PhpExt.Components.VariantValues"/></Item>
       <Item><Filename Value="../src/embed/PhpExt.Embed.ScalarText.pas"/><UnitName Value="PhpExt.Embed.ScalarText"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.Constant.pas"/><UnitName Value="PhpExt.Components.Constant"/></Item>
@@ -90,7 +100,7 @@
       <Item><Filename Value="../src/web/PhpExt.Web.SessionOptions.pas"/><UnitName Value="PhpExt.Web.SessionOptions"/></Item>
       <Item><Filename Value="../src/web/PhpExt.Web.Text.pas"/><UnitName Value="PhpExt.Web.Text"/></Item>
     </Files>
-    <RequiredPkgs><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
+    <RequiredPkgs><Item><PackageName Value="LCL"/></Item><Item><PackageName Value="FCL"/></Item></RequiredPkgs>
     <UsageOptions><UnitPath Value="$(PkgOutDir)"/></UsageOptions>
   </Package>
 </CONFIG>

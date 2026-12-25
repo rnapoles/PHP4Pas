@@ -218,6 +218,29 @@ share a unit.
 * `php.ini` is chosen when PHP starts. A script `IniPath` starts an inactive
   engine; with the process backend it applies to each run.
 
+## Objects in scripts
+
+    uses PhpExt.Components.ControlMethods;     // Click, Show, Hide, SetFocus
+
+    Engine.ObjectBridge := True;               // if added after activation
+    Script.AddObjectInstance(Button1);         // $Button1, from Button1.Name
+    Script.AddObjectInstance(Button2, 'btn2');
+    Script.RunCode('$Button1->Click(); $btn2->Caption = "Ok";');
+
+* Scripts use PHP syntax (`$object->member`). Variable names are case
+  sensitive; member names are not.
+* Published properties can be read and assigned, including those of nested
+  objects (`$btn2->Font->Size`). An object cannot be assigned to a property.
+* Methods must be registered with `RegisterPhpMethod`
+  (`PhpExt.Components.ObjectMethods`).
+* Needs PHP 8.3 to 8.6, the in-process engine and `-dPHP83` (or 84, 85, 86),
+  plus `-dPHPZTS` for a thread safe PHP, in the custom options of **both** the
+  `phpext_lcl` package and the project.
+  `make lazarus-objects` does this for the demo through `PHPEXT_OPTS`, with
+  `Makefile` or `Makefile.fpc`; with Delphi use `demo-objects`.
+* Access runs on the main thread. A script cannot be started from code that a
+  script is calling. Instances that are not components must outlive the script.
+
 ## Command line sample
 
 `sample/cli/` runs a script with `TPhpScript`, with no GUI library.

@@ -23,6 +23,7 @@ type
     FVariables, FResults: TPHPVariables;
     FConstants: TPHPConstants;
     FLibraries: TPhpLibraryRefs;
+    FObjects: TStringList; { name, handle }
     FOptions: TPhpOptions;
     FRawOutput: RawByteString;
     FErrors: TPhpErrors;
@@ -57,6 +58,7 @@ type
     procedure EngineStarted; override;
     procedure EngineStopped; override;
     procedure CollectLibraries(List: TList); override;
+    function NeedsObjects: Boolean; override;
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// Runs Code. Returns the output as UTF-8 bytes.
@@ -78,6 +80,11 @@ type
     /// Appends name=value lines: the declared variables, then those that the
     /// last run created.
     procedure ListVariables(Target: TStrings);
+    /// Makes $AName in scripts an object with the published properties and
+    /// registered methods of AInstance. AName defaults to the component name.
+    /// Instances that are not components must outlive the script.
+    procedure AddObjectInstance(AInstance: TPersistent; const AName: AnsiString = '');
+    procedure RemoveObjectInstance(const AName: AnsiString);
     /// Returns at once; needs a Threaded engine. OnExecuted fires on the main
     /// thread. Scripts of all engines run one after another. A failure to run
     /// is reported in Errors. Console programs must call CheckSynchronize.
@@ -125,7 +132,9 @@ implementation
 
 uses
   PhpExt.Embed.Script, PhpExt.Embed.ContextRuntime, PhpExt.Embed.EmbedError,
-  PhpExt.Components.Settings, PhpExt.Components.VariableScanner, PhpExt.Embed.TempFile,
+  PhpExt.Components.Settings, PhpExt.Components.VariableScanner,
+  PhpExt.Components.ObjectTable, PhpExt.Components.ObjectCall,
+  PhpExt.Components.ObjectPrelude, PhpExt.Embed.TempFile,
   PhpExt.Thread.BackgroundRuntime,
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
 
@@ -147,6 +156,7 @@ begin
   FConstants := TPHPConstants.Create(Self);
   FLibraries := TPhpLibraryRefs.Create(Self, LibraryAssigned);
   FOptions := TPhpOptions.Create;
+  FObjects := TStringList.Create;
   FHandleErrors := True;
   FRegisterGlobals := True;
   FReportDllError := True;
@@ -159,6 +169,7 @@ begin
   if FEngine <> nil then
     FEngine.Detach(Self);
   FOptions.Free;
+  FObjects.Free;
   FLibraries.Free;
   FConstants.Free;
   FResults.Free;
@@ -249,6 +260,39 @@ procedure TPhpScript.ListVariables(Target: TStrings);
 begin
   Append(FVariables);
   Append(FResults);
+end;
+
+function TPhpScript.NeedsObjects: Boolean;
+begin
+  Result := FObjects.Count > 0;
+end;
+
+procedure TPhpScript.AddObjectInstance(AInstance: TPersistent;
+  const AName: AnsiString);
+var
+  Name: string;
+begin
+  if AInstance = nil then
+    raise EPhpEmbed.Create('An instance is required');
+  Name := string(AName);
+  if (Name = '') and (AInstance is TComponent) then
+    Name := TComponent(AInstance).Name;
+  if not IsValidVariableName(Name) then
+    raise EPhpEmbed.CreateFmt('"%s" is not a usable object name', [Name]);
+  if (FEngine <> nil) and FEngine.Active and not FEngine.HasObjects then
+    raise EPhpEmbed.Create(
+      'Set Engine.ObjectBridge or add objects before the engine is active');
+  RemoveObjectInstance(AnsiString(Name));
+  FObjects.AddObject(Name, TObject(NativeInt(PhpObjects.Add(AInstance))));
+end;
+
+procedure TPhpScript.RemoveObjectInstance(const AName: AnsiString);
+var
+  I: Integer;
+begin
+  for I := FObjects.Count - 1 downto 0 do
+    if FObjects[I] = string(AName) then { case sensitive, like PHP }
+      FObjects.Delete(I);
 end;
 
 procedure TPhpScript.SetCode(Value: TStrings);
@@ -350,6 +394,8 @@ function TPhpScript.CheckReady: Boolean;
 begin
   if Running then
     raise EPhpEmbed.Create('The script is still running');
+  if InPhpObjectCall then
+    raise EPhpEmbed.Create('Scripts cannot run while a script uses an object');
   if FEngine = nil then
     raise EPhpEmbed.Create('An active TPhpEngine is required');
   if not FEngine.Active and ((FDllFolder <> '') or (FIniPath <> '')) then
@@ -369,6 +415,9 @@ begin
   end;
   if not FEngine.Active then
     raise EPhpEmbed.Create('An active TPhpEngine is required');
+  if NeedsObjects and not FEngine.HasObjects then
+    raise EPhpEmbed.Create(
+      'Set Engine.ObjectBridge or add objects before the engine is active');
   Result := True;
 end;
 
@@ -467,7 +516,8 @@ begin
     if FileName = '' then
       UserFile := CreatePrivateFile(Code);
     try
-      Outcome := RunScriptFile(FEngine.Runtime, UserFile, nil, '', Context,
+      Outcome := RunScriptFile(FEngine.Runtime, UserFile, nil,
+        ObjectPrelude(FObjects), Context,
         FHandleErrors);
     finally
       if FileName = '' then
@@ -553,7 +603,7 @@ begin
   Code := UTF8Encode(FCode.Text);
   { the run owns the context; bad names are rejected here, not later }
   FRun := TPhpBackgroundRun.Create(Background, Code, BuildContext(Code),
-    FHandleErrors, RunFinished);
+    ObjectPrelude(FObjects), FHandleErrors, RunFinished);
   try
     FWaitForShutdown := True;
     FRun.Start;

@@ -41,7 +41,8 @@ end;
 
 function THostExtension.ModuleEntry(VersionId: Cardinal; ThreadSafe: Boolean): Pointer;
 const
-  BuiltFor = {$IF DEFINED(PHP83)}803{$ELSEIF DEFINED(PHP84)}804
+  { typed, so that no compiler folds the comparison with 0 below }
+  BuiltFor: Cardinal = {$IF DEFINED(PHP83)}803{$ELSEIF DEFINED(PHP84)}804
     {$ELSEIF DEFINED(PHP85)}805{$ELSEIF DEFINED(PHP86)}806{$ELSE}0{$IFEND};
 begin
   { a layout mismatch would corrupt memory, so refuse before PHP sees it }

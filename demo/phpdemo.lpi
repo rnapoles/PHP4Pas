@@ -54,5 +54,8 @@
         </Win32>
       </Options>
     </Linking>
+    <Other>
+      <CustomOptions Value="$Env(PHPEXT_OPTS)"/>
+    </Other>
   </CompilerOptions>
 </CONFIG>

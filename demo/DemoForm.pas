@@ -3,6 +3,11 @@ unit DemoForm;
 
 {$I ../src/PhpExt.inc}
 
+{ the object sample needs PHP 8.3+ and the matching PHP8x define }
+{$IF DEFINED(PHP83) OR DEFINED(PHP84) OR DEFINED(PHP85) OR DEFINED(PHP86)}
+  {$DEFINE DEMOOBJECTS}
+{$IFEND}
+
 interface
 
 uses
@@ -22,9 +27,16 @@ type
     FCode, FOutput: TMemo;
     FButton: TButton;
     FVariableList: TValueListEditor;
+{$IFDEF DEMOOBJECTS}
+    FObjectButton: TButton;
+{$ENDIF}
     procedure CreateVariableList;
     procedure DefineVariables;
     procedure ShowVariables;
+{$IFDEF DEMOOBJECTS}
+    procedure ObjectButtonClick(Sender: TObject);
+    procedure DefineObjects;
+{$ENDIF}
     procedure ShowResult(Sender: TObject);
     procedure RunClick(Sender: TObject);
   public
@@ -34,12 +46,17 @@ type
     function RunInBackground: string;
     /// The value shown in the list; used by the self test.
     function ShownValue(const Name: string): string;
+{$IFDEF DEMOOBJECTS}
+    /// True when the script reached both buttons; used by the self test.
+    function ObjectsChanged: Boolean;
+{$ENDIF}
   end;
 
 implementation
 
 uses
-  PhpExt.Components.Engine;
+  PhpExt.Components.Engine
+  {$IFDEF DEMOOBJECTS}, PhpExt.Components.ControlMethods{$ENDIF};
 
 const
   SampleCode =
@@ -50,7 +67,13 @@ const
     '$summary = "$quantity x $product = $gross";' + sLineBreak +
     '$colors = ["red", "green"];' + sLineBreak +
     '$phpVersion = PHP_VERSION;' + sLineBreak +
-    'echo "Hello from PHP ", PHP_VERSION, ", $tool", PHP_EOL, $summary;';
+    'echo "Hello from PHP ", PHP_VERSION, ", $tool", PHP_EOL, $summary;'
+{$IFDEF DEMOOBJECTS}
+    + sLineBreak +
+    '$button1->Click();' + sLineBreak +
+    '$btn2->Caption = "Ok";'
+{$ENDIF}
+    ;
 
 constructor TDemoForm.CreateDemo(const LibraryPath: string);
 var
@@ -84,14 +107,18 @@ begin
 
   Engine := TPhpEngine.Create(Self);
   Engine.LibraryPath := LibraryPath;
-  //Engine.Backend:= pbProcess;
   Engine.Threaded := True;
+{$IFDEF DEMOOBJECTS}
+  Engine.ObjectBridge := True;
+{$ENDIF}
   Engine.Active := True;
-
   FScript := TPhpScript.Create(Self);
   FScript.Engine := Engine;
   FScript.OnExecuted := ShowResult;
   DefineVariables;
+{$IFDEF DEMOOBJECTS}
+  DefineObjects;
+{$ENDIF}
 end;
 
 procedure TDemoForm.CreateVariableList;
@@ -114,6 +141,36 @@ begin
   FScript.AddVariable('taxRate', 0.16);
   FScript.AddVariable('inStock', True);
 end;
+
+{$IFDEF DEMOOBJECTS}
+procedure TDemoForm.ObjectButtonClick(Sender: TObject);
+begin
+  Caption := 'Embedded PHP - button1 was clicked by PHP';
+end;
+
+function TDemoForm.ObjectsChanged: Boolean;
+begin
+  Result := (Pos('clicked', Caption) > 0) and
+    (TButton(FindComponent('button2')).Caption = 'Ok');
+end;
+
+procedure TDemoForm.DefineObjects;
+
+  function AddButton(const AName: string): TButton;
+  begin
+    Result := TButton.Create(Self);
+    Result.Name := AName;
+    Result.Parent := Self;
+    Result.Align := alBottom;
+  end;
+
+begin
+  FObjectButton := AddButton('button1');
+  FObjectButton.OnClick := ObjectButtonClick;
+  FScript.AddObjectInstance(FObjectButton); { $button1 }
+  FScript.AddObjectInstance(AddButton('button2'), 'btn2');
+end;
+{$ENDIF}
 
 procedure TDemoForm.ShowVariables;
 begin

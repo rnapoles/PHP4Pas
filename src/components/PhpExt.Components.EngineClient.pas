@@ -15,6 +15,8 @@ type
     procedure EngineStopped; virtual;
     /// Appends the TPHPLibrary instances this client needs.
     procedure CollectLibraries(List: TList); virtual;
+    /// True when the client exposes objects to PHP.
+    function NeedsObjects: Boolean; virtual;
   end;
 
 implementation
@@ -25,6 +27,11 @@ end;
 
 procedure TPhpEngineClient.EngineStopped;
 begin
+end;
+
+function TPhpEngineClient.NeedsObjects: Boolean;
+begin
+  Result := False;
 end;
 
 procedure TPhpEngineClient.CollectLibraries(List: TList);

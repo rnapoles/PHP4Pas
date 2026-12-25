@@ -12,7 +12,7 @@ OUT     := build/win64-fpc
 EXT     := $(OUT)/php_pas_sample.dll
 FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all dirs test test-unit test-integration test-thread test-script clean
+.PHONY: all dirs test test-unit test-integration test-thread test-script lazarus lazarus-objects clean
 
 # Windows PHP rejects modules whose PE linker version differs from its own.
 PHP_DLL ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.dll' : 'php8.dll';")
@@ -69,6 +69,24 @@ cli: dirs
 
 test-cli: cli
 	$(PHP) tests/cli/run.php $(OUT)/phprun.exe $(PHP_DLL)
+
+# Builds the component package and demo with lazbuild, then runs the demo's
+# self test. -B -r rebuilds the package too: the defines differ between targets.
+# GNU make exports the variable itself: "set X=..." in a recipe does nothing
+# when the recipe is run by a Unix style shell, such as one from Git or MSYS.
+lazarus: export PHPEXT_OPTS :=
+lazarus:
+	lazbuild --add-package-link packages/phpext_lcl.lpk
+	lazbuild -B -r demo/phpdemo.lpi
+	build\lazarus\phpdemo.exe "$(PHP_DLL)" --selftest
+
+# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.3+).
+lazarus-objects: export PHPEXT_OPTS := -d$(PHP_DEF) $(ZTS_DEF)
+lazarus-objects:
+	lazbuild --add-package-link packages/phpext_lcl.lpk
+	@echo lazbuild defines: $(PHPEXT_OPTS)
+	lazbuild -B -r demo/phpdemo.lpi
+	build\lazarus\phpdemo.exe "$(PHP_DLL)" --selftest --objects
 
 clean:
 	if exist build\win64-fpc rmdir /s /q build\win64-fpc

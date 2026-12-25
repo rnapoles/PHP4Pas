@@ -11,8 +11,8 @@ procedure RegisterScriptTests(const LibraryPath, Executable: string);
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF},
-  TestKit, ScriptHandlers, PhpExt.Core.Signature, PhpExt.Components.Engine, PhpExt.Components.Script,
+  {$IFNDEF FPC}System.SysUtils, System.Variants, System.Classes{$ELSE}SysUtils, Variants, Classes{$ENDIF},
+  TestKit, ScriptHandlers, TestTarget, PhpExt.Core.Types, PhpExt.Components.ObjectMethods, PhpExt.Core.Signature, PhpExt.Components.Engine, PhpExt.Components.Script,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
   PhpExt.Components.FunctionParam, PhpExt.Components.Options,
   PhpExt.Components.Variables, PhpExt.Components.Constants,
@@ -61,6 +61,7 @@ begin
   Check(Func.Parameters[0].ParamType = ptString, 'default parameter type');
   Func.OnExecute := Handlers.Join;
   Script.AddLibrary(Lib);
+  Engine.ObjectBridge := True;
   Engine.Active := True;
 end;
 
@@ -171,6 +172,49 @@ begin
   Script.RegisterGlobals := True;
 end;
 
+function ClickTarget(Instance: TPersistent;
+  const Args: array of TPhpValue): TPhpValue;
+begin
+  TTestTarget(Instance).Clicks := TTestTarget(Instance).Clicks + 1;
+  Result := TPhpValue.FromInt(TTestTarget(Instance).Clicks);
+end;
+
+procedure ObjectInstances;
+var
+  Button, Other, Inner: TTestTarget;
+begin
+  StartInProcess;
+  Script.Variables.Clear;
+  Button := TTestTarget.Create(nil);
+  Other := TTestTarget.Create(nil);
+  Inner := TTestTarget.Create(nil);
+  try
+    Button.Name := 'button1';
+    Button.Nested := Inner;
+    Script.AddObjectInstance(Button);
+    Script.AddObjectInstance(Other, 'btn2');
+    Same('1|Ok|1', Script.RunCode(
+      'echo $button1->click(), "|"; $btn2->Caption = "Ok"; $btn2->Enabled = true;' +
+      '$button1->Nested->Caption = "deep"; echo $btn2->caption, "|", $btn2->Enabled;'));
+    CheckEquals(1, Button.Clicks);
+    Check((Other.Caption = 'Ok') and Other.Enabled, 'properties');
+    Check(Inner.Caption = 'deep', 'nested property');
+    Script.RunCode('$btn2->missing();');
+    Check(not Script.Succeeded, 'unknown method');
+    Script.RunCode('$btn2->Missing = 1;');
+    Check(not Script.Succeeded, 'unknown property');
+    FreeAndNil(Other);
+    Script.RunCode('$btn2->Caption = "x";');
+    Check(not Script.Succeeded, 'freed instance');
+  finally
+    Script.RemoveObjectInstance('button1');
+    Script.RemoveObjectInstance('btn2');
+    Button.Free;
+    Other.Free;
+    Inner.Free;
+  end;
+end;
+
 procedure ProcessBackend;
 var
   Ini: string;
@@ -234,12 +278,14 @@ begin
   Test('script options override the engine for one run', PerRunOptions);
   Test('log messages reach OnLogMessage', Logging);
   Test('files run and RegisterGlobals off uses $_GET', RunsFilesAndGet);
+  Test('object instances are usable from PHP', ObjectInstances);
   Test('process backend: ini path, options and values', ProcessBackend);
   Test('ReportDLLError off records the failure', SilentLoadFailure);
 end;
 
 initialization
   Handlers := THandlers.Create;
+  RegisterPhpMethod(TTestTarget, 'Click', ClickTarget);
 
 finalization
   Script.Free;

@@ -15,7 +15,7 @@ uses
   PhpExt.Embed.HostModule;
 
 /// One module holding the functions of all Libraries (a list of TPHPLibrary).
-function BuildLibraryModule(Libraries: TList): IPhpHostModule;
+function BuildLibraryModule(Libraries: TList; WithObjects: Boolean): IPhpHostModule;
 
 implementation
 
@@ -24,7 +24,7 @@ uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Embed.HostExtension,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
-  PhpExt.Components.FunctionProxy,
+  PhpExt.Components.FunctionProxy, PhpExt.Components.ObjectFunctions,
   {$ENDIF}
   PhpExt.Embed.EmbedError;
 
@@ -32,7 +32,7 @@ uses
 var
   GProxies: TComponent = nil; { proxies live as long as PHP may call them }
 
-function BuildLibraryModule(Libraries: TList): IPhpHostModule;
+function BuildLibraryModule(Libraries: TList; WithObjects: Boolean): IPhpHostModule;
 var
   Extension: THostExtension;
   Source: TPHPLibrary;
@@ -44,6 +44,8 @@ var
 begin
   Extension := THostExtension.Create('pas_library');
   Result := Extension;
+  if WithObjects then
+    AddObjectFunctions(Extension.Definition);
   for L := 0 to Libraries.Count - 1 do
   begin
     Source := TPHPLibrary(Libraries[L]);
@@ -67,9 +69,9 @@ begin
   end;
 end;
 {$ELSE}
-function BuildLibraryModule(Libraries: TList): IPhpHostModule;
+function BuildLibraryModule(Libraries: TList; WithObjects: Boolean): IPhpHostModule;
 begin
-  raise EPhpEmbed.Create('TPHPLibrary needs a build with PHP83, PHP84, PHP85 or PHP86');
+  raise EPhpEmbed.Create('Libraries and objects need a build with PHP83, PHP84, PHP85 or PHP86');
 end;
 {$ENDIF}
 

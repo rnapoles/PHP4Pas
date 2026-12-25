@@ -3,9 +3,17 @@ package PhpExtVcl;
 { Run- and design-time package. Build and install from the Delphi IDE. }
 
 requires
+  vcl,
   rtl;
 
 contains
+  PhpExt.Components.ControlMethods in '..\src\components\PhpExt.Components.ControlMethods.pas',
+  PhpExt.Components.ObjectPrelude in '..\src\components\PhpExt.Components.ObjectPrelude.pas',
+  PhpExt.Components.ObjectFunctions in '..\src\components\PhpExt.Components.ObjectFunctions.pas',
+  PhpExt.Components.ObjectCall in '..\src\components\PhpExt.Components.ObjectCall.pas',
+  PhpExt.Components.ObjectAccess in '..\src\components\PhpExt.Components.ObjectAccess.pas',
+  PhpExt.Components.ObjectMethods in '..\src\components\PhpExt.Components.ObjectMethods.pas',
+  PhpExt.Components.ObjectTable in '..\src\components\PhpExt.Components.ObjectTable.pas',
   PhpExt.Components.VariantValues in '..\src\components\PhpExt.Components.VariantValues.pas',
   PhpExt.Embed.ScalarText in '..\src\embed\PhpExt.Embed.ScalarText.pas',
   PhpExt.Components.Constant in '..\src\components\PhpExt.Components.Constant.pas',

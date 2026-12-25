@@ -11,6 +11,12 @@
 * `TPhpScript`: `Execute(file)`, `RunCode`, variables, constants, libraries,
   per-run settings, error and log events.
 * `TPhpScript.ListVariables`; the demo lists the variables after each run.
+* `TPhpScript.AddObjectInstance`, `TPhpEngine.ObjectBridge`. The package now
+  requires the LCL.
+* `make demo-app` and `make demo-objects` in the Delphi Makefiles build with
+  `dcc64`.
+* `make lazarus` and `make lazarus-objects` in `Makefile` and `Makefile.fpc`. The package and
+  demo take extra compiler options from the `PHPEXT_OPTS` variable.
 * `TPHPLibrary`, `tests/script` (`make test-script`).
 * `Libraries` items reference a library through their `Target` property.
 * Fixed the unit name in `sample/embed/demo1.dpr`.

@@ -8,6 +8,13 @@ unit phpext_lcl;
 interface
 
 uses
+  PhpExt.Components.ControlMethods,
+  PhpExt.Components.ObjectPrelude,
+  PhpExt.Components.ObjectFunctions,
+  PhpExt.Components.ObjectCall,
+  PhpExt.Components.ObjectAccess,
+  PhpExt.Components.ObjectMethods,
+  PhpExt.Components.ObjectTable,
   PhpExt.Components.VariantValues,
   PhpExt.Embed.ScalarText,
   PhpExt.Components.Constant,
