@@ -1,4 +1,4 @@
-/// The process-wide PHP instance with its own minimal SAPI. PHP 8.1 - 8.6.
+/// The process-wide PHP instance with its own minimal SAPI. PHP 8.0 - 8.6.
 unit PhpExt.Engine.Host;
 
 {$I ../PhpExt.inc}
@@ -30,7 +30,7 @@ uses
 
 const
   { offsets in zend_executor_globals, measured on NTS builds }
-  ExitStatusOffset81 = 428; { 8.1 - 8.4 }
+  ExitStatusOffset81 = 428; { 8.0 - 8.4 }
   ExitStatusOffset85 = 448; { 8.5 - 8.6 }
   { field indexes (pointer sized) in sapi_module_struct }
   SfName = 0;
@@ -146,10 +146,10 @@ begin
   LoadZendApi(LibraryPath, FApi);
   if Module <> nil then
   begin
-    if not Assigned(FApi.VersionId) then
-      raise EPhpEmbed.Create('Host functions need PHP 8.3 or later');
+    if FApi.VersionNumber = 0 then
+      raise EPhpEmbed.Create('Host functions need PHP 8.0 or later');
     FHostModule := Module;
-    FModuleEntry := Module.ModuleEntry(FApi.VersionId(), Assigned(FApi.TsrmGetCache));
+    FModuleEntry := Module.ModuleEntry(FApi.VersionNumber * 100, Assigned(FApi.TsrmGetCache));
   end;
   Start;
 end;
@@ -162,11 +162,12 @@ begin
   { Zend 4.N is PHP 8.N; only the layouts that were measured are accepted }
   if (Pos('Zend Engine v4.5.', Text) + Pos('Zend Engine v4.6.', Text)) > 0 then
     FExitStatusOffset := ExitStatusOffset85
-  else if (Pos('Zend Engine v4.1.', Text) + Pos('Zend Engine v4.2.', Text) +
+  else if (Pos('Zend Engine v4.0.', Text) + Pos('Zend Engine v4.1.', Text) +
+      Pos('Zend Engine v4.2.', Text) +
       Pos('Zend Engine v4.3.', Text) + Pos('Zend Engine v4.4.', Text)) > 0 then
     FExitStatusOffset := ExitStatusOffset81
   else
-    raise EPhpEmbed.Create('Only PHP 8.1 to 8.6 is supported');
+    raise EPhpEmbed.Create('Only PHP 8.0 to 8.6 is supported');
 end;
 
 procedure TPhpSapiHost.Start;
@@ -195,7 +196,7 @@ begin
 
   FApi.SapiStartup(@FModule);
   FModule[SfIniEntries] := PAnsiChar(FIniEntries); { sapi_startup clears it }
-  { the count is read by PHP 8.1 only and ignored by later versions }
+  { PHP 8.0 and 8.1 take an array and this count; later versions one module }
   if FApi.ModuleStartup(@FModule, FModuleEntry, Ord(FModuleEntry <> nil)) <> 0 then
     raise EPhpEmbed.Create('PHP module startup failed');
   CheckVersion; { the version string exists only after startup }

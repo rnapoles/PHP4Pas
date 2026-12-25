@@ -20,9 +20,9 @@ const
   LibraryNames: array[0..1] of string = ('php8ts.dll', 'php8.dll');
   ExecutableName = 'php.exe';
 {$ELSE}
-  LibraryNames: array[0..7] of string = ('libphp.so', 'libphp8.so',
+  LibraryNames: array[0..8] of string = ('libphp.so', 'libphp8.so',
     'libphp8.6.so', 'libphp8.5.so', 'libphp8.4.so', 'libphp8.3.so',
-    'libphp8.2.so', 'libphp8.1.so');
+    'libphp8.2.so', 'libphp8.1.so', 'libphp8.0.so');
   ExecutableName = 'php';
 {$ENDIF}
 

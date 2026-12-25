@@ -49,22 +49,22 @@ test-engine: dirs
 	$(FPC) $(FLAGS) -Futests/engine -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/engine/run_engine_tests.dpr
 	build\win64-fpc\tests\run_engine_tests.exe "$(PHP_DLL)"
 
-# Background execution on the dedicated PHP thread (PHP 8.1+).
+# Background execution on the dedicated PHP thread (PHP 8.0+).
 test-thread: dirs
 	$(FPC) $(FLAGS) -Futests/thread -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/thread/run_thread_tests.dpr
 	build\win64-fpc\tests\run_thread_tests.exe "$(PHP_DLL)"
 
-# Application functions inside the engine (PHP 8.3+).
+# Application functions inside the engine (PHP 8.0+).
 test-host: dirs
 	$(FPC) $(FLAGS) -Futests/host -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/host/run_host_tests.dpr
 	build\win64-fpc\tests\run_host_tests.exe "$(PHP_DLL)"
 
-# TPhpScript settings, values and libraries (PHP 8.3+).
+# TPhpScript settings, values and libraries (PHP 8.0+).
 test-script: dirs
 	$(FPC) $(FLAGS) -Futests/script -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/script/run_script_tests.dpr
 	build\win64-fpc\tests\run_script_tests.exe "$(PHP_DLL)" "$(PHP_BIN)"
 
-# Sample: TPhpScript.AddLibrary (PHP 8.3+).
+# Sample: TPhpScript.AddLibrary (PHP 8.0+).
 library: dirs
 	$(FPC) $(FLAGS) -Fusample/library -FU$(OUT)/units -FE$(OUT) sample/library/librarydemo.dpr
 
@@ -84,7 +84,7 @@ lazarus:
 	lazbuild -B -r demo/phpdemo.lpi
 	build\lazarus\phpdemo.exe "$(PHP_DLL)" --selftest
 
-# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.3+).
+# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.0+).
 lazarus-objects: export PHPEXT_OPTS := -d$(PHP_DEF) $(ZTS_DEF)
 lazarus-objects:
 	lazbuild --add-package-link packages/phpext_lcl.lpk

@@ -1,4 +1,4 @@
-/// Exposes application functions and classes to embedded scripts (PHP 8.3+).
+/// Exposes application functions and classes to embedded scripts (PHP 8.0+).
 unit PhpExt.Embed.HostExtension;
 
 {$I ../PhpExt.inc}
@@ -42,14 +42,15 @@ end;
 function THostExtension.ModuleEntry(VersionId: Cardinal; ThreadSafe: Boolean): Pointer;
 const
   { typed, so that no compiler folds the comparison with 0 below }
-  BuiltFor: Cardinal = {$IF DEFINED(PHP83)}803{$ELSEIF DEFINED(PHP84)}804
+  BuiltFor: Cardinal = {$IF DEFINED(PHP80)}800{$ELSEIF DEFINED(PHP81)}801
+    {$ELSEIF DEFINED(PHP82)}802{$ELSEIF DEFINED(PHP83)}803{$ELSEIF DEFINED(PHP84)}804
     {$ELSEIF DEFINED(PHP85)}805{$ELSEIF DEFINED(PHP86)}806{$ELSE}0{$IFEND};
 begin
   { a layout mismatch would corrupt memory, so refuse before PHP sees it }
   if (BuiltFor = 0) or (VersionId div 100 <> BuiltFor) or
     (ThreadSafe <> (PhpZts = 1)) then
     raise EPhpEmbed.Create(
-      'Host functions need PHP 8.3 to 8.6 matching PHP_DEF and PHPZTS');
+      'Host functions need PHP 8.0 to 8.6 matching PHP_DEF and PHPZTS');
   if FEntry = nil then
     FEntry := BindModule(FDefinition);
   if FEntry = nil then

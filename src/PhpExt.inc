@@ -40,7 +40,7 @@
 {$IFEND}
 
 { Application functions, classes, TPHPLibrary and PasObject inside the engine }
-{$IFDEF PHP830}
+{$IFDEF PHP800}
   {$DEFINE PHPHOSTFUNCTIONS}
 {$ENDIF}
 

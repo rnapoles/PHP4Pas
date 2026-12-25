@@ -58,7 +58,7 @@ test-thread: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\thread\run_thread_tests.dpr
 	$(OUT)\run_thread_tests.exe $(PHP_LIB)
 
-# Application functions inside the engine (PHP 8.3+).
+# Application functions inside the engine (PHP 8.0+).
 test-host: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\host\run_host_tests.dpr
 	$(OUT)\run_host_tests.exe $(PHP_LIB)
@@ -84,7 +84,7 @@ demo-app: demo-dirs
 	$(DEMO) demo\phpdemo.dpr
 	$(DEMO_OUT)\phpdemo.exe "$(PHP_LIB)" --selftest
 
-# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.3+).
+# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.0+).
 demo-objects: demo-dirs
 	$(PACKAGE) -D$(PHP_DEF) $(ZTS_DEF) packages\PhpExtVcl.dpk
 	$(DEMO) -D$(PHP_DEF) $(ZTS_DEF) demo\phpdemo.dpr

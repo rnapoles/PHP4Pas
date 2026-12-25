@@ -23,6 +23,8 @@ type
     SignalStartup: procedure; cdecl;                 { optional }
     Version: function: PAnsiChar; cdecl;
     VersionId: function: Cardinal; cdecl;            { 8.3+ }
+    { major * 100 + minor, known before PHP starts; 0 when not recognized }
+    VersionNumber: Cardinal;
     { execution }
     InitFileHandle: procedure(Handle: Pointer; FileName: PAnsiChar); cdecl;
     DestroyFileHandle: procedure(Handle: Pointer); cdecl;
@@ -129,6 +131,23 @@ begin
   Api.ExecutorGlobalsOffset := Need(Module, 'executor_globals_offset', 0);
 end;
 
+{ PHP 8.0 - 8.2 export no version function, and get_zend_version answers only
+  after startup, when the host module must already have been chosen. Each of
+  these releases is recognized by a class entry that it introduced. }
+function DetectVersion(const Api: TZendApi; Module: TLibrary): Cardinal;
+begin
+  if Assigned(Api.VersionId) then
+    Result := Api.VersionId() div 100
+  else if Find(Module, 'zend_ce_sensitive_parameter_value', 0) <> nil then
+    Result := 802
+  else if Find(Module, 'zend_ce_fiber', 0) <> nil then
+    Result := 801
+  else if Find(Module, 'zend_ce_stringable', 0) <> nil then
+    Result := 800
+  else
+    Result := 0;
+end;
+
 procedure LoadZendApi(const LibraryPath: string; out Api: TZendApi);
 var
   M: TLibrary;
@@ -167,6 +186,7 @@ begin
   @Api.AlterIni := Find(M, 'zend_alter_ini_entry_chars', 40);
   LoadSetJmp(Api, M);
   LoadThreadSafety(Api, M);
+  Api.VersionNumber := DetectVersion(Api, M);
 end;
 
 end.

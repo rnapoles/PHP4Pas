@@ -39,15 +39,15 @@ Verified on Linux x86_64 with FPC 3.2.2, PHP built from the release tags:
 
 | PHP | Mode | Suites |
 |-----|------|--------|
-| 8.0.30 | NTS | unit, integration, process, CLI |
-| 8.1.34, 8.2.37 | NTS | the above and in-process engines |
-| 8.3.38, 8.4.29, 8.5.14, 8.6.1 | NTS | the above and host functions |
-| 8.6.1 | ZTS | the above and host functions |
+| 8.0.30, 8.1.34, 8.2.37, 8.3.38, 8.6.1 | NTS | unit, integration, process, engine, thread, host, script |
+| 8.0.30 | ZTS | the above and web |
 
-The LCL package and demo self-test were run on 8.3 NTS (Lazarus 3.0).
+The web suite needs the PHP session extension. The NTS builds were made without
+it, so its two session tests failed there. The library sample and the object demo
+were run on 8.0.30 and 8.2.37 NTS.
 
-Not verified: ZTS builds older than 8.6 (not re-run for this release), Windows, Delphi 13, the VCL package and demo, IDE
-installation, the Docker files and the CI workflow.
+Not re-run for this change: PHP 8.4 and 8.5, ZTS 8.1 and later, Windows, Delphi,
+the VCL package, IDE installation, Docker and the CI workflow.
 
 ## Web requests
 
@@ -159,7 +159,7 @@ Declare application functions and classes before the first engine starts:
 
 - `AddEvent` and `AddEventMethod` take methods of your objects; the objects must
   outlive the engine. Classes, constants, settings and hooks work as in extensions.
-- Needs PHP 8.3 to 8.6, and a host compiled with the matching `PHP_DEF`
+- Needs PHP 8.0 to 8.6, and a host compiled with the matching `PHP_DEF`
   (and `PHPZTS`) with `src/zend` on the unit path. In process only.
 - A callback cannot start another script.
 - Test: `make test-host PHP_LIB=/usr/lib/libphp.so`.
@@ -190,7 +190,7 @@ share a unit.
 
 Pass `-dPHP8x` (the Makefiles do this) or enable one line at the top of
 `src/PhpExt.inc`. The include file derives `PHP800` to `PHP860` ("or later") and
-`PHPHOSTFUNCTIONS` (8.3+) from it.
+`PHPHOSTFUNCTIONS` (any selected version) from it.
 
 ## Script settings, variables and libraries
 
@@ -216,7 +216,7 @@ Pass `-dPHP8x` (the Makefiles do this) or enable one line at the top of
   process backend and `RegisterGlobals = False` generate PHP code instead.
 * Variables the script creates are read back when their `$name` appears in the
   code or file being run. Arrays and objects read as `Array` and `Object`.
-* `TPHPLibrary` needs the in-process engine, PHP 8.3 to 8.6 and the matching
+* `TPHPLibrary` needs the in-process engine, PHP 8.0 to 8.6 and the matching
   `PHP8x` define. PHP starts once per process, so add all libraries first.
   With a threaded engine `OnExecute` runs on the PHP thread.
 * `OnLogMessage` is raised by the in-process engines only, for messages that PHP
@@ -239,7 +239,7 @@ Pass `-dPHP8x` (the Makefiles do this) or enable one line at the top of
   objects (`$btn2->Font->Size`). An object cannot be assigned to a property.
 * Methods must be registered with `RegisterPhpMethod`
   (`PhpExt.Components.ObjectMethods`).
-* Needs PHP 8.3 to 8.6, the in-process engine and `-dPHP83` (or 84, 85, 86),
+* Needs PHP 8.0 to 8.6, the in-process engine and `-dPHP80` ... `-dPHP86`,
   plus `-dPHPZTS` for a thread safe PHP, in the custom options of **both** the
   `phpext_lcl` package and the project.
   `make lazarus-objects` does this for the demo through `PHPEXT_OPTS`, with
@@ -250,7 +250,7 @@ Pass `-dPHP8x` (the Makefiles do this) or enable one line at the top of
 ## Library sample
 
 `sample/library/` publishes two Pascal events as PHP functions with
-`TPhpScript.AddLibrary`. It needs PHP 8.3 or later.
+`TPhpScript.AddLibrary`. It needs PHP 8.0 or later.
 
     make library
     build/linux/library/librarydemo /usr/lib/libphp.so
@@ -295,7 +295,7 @@ The in-process engines use no `php_embed` function. `PhpExt.Engine.Host`
 registers a minimal SAPI itself, so they load the ordinary `php8ts.dll`,
 `php8.dll` or `libphp.so`.
 
-- PHP 8.1 to 8.6, 64-bit. One PHP instance per process, used from one thread.
+- PHP 8.0 to 8.6, 64-bit. One PHP instance per process, used from one thread.
   Both engine classes share it; it cannot be restarted after release.
 - Each run is a new request. A fatal error does not stop the host, but a crash
   inside PHP or an extension does. The process backend isolates that.

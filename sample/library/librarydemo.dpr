@@ -1,5 +1,5 @@
 /// TPhpScript.AddLibrary: PHP calls functions written in Pascal.
-/// Build with PHP83, PHP84, PHP85 or PHP86 to match the PHP library (8.3+).
+/// Build with PHP80 ... PHP86 to match the PHP library.
 /// Usage: librarydemo [path to the PHP embed library] [script.php]
 /// Without a library path, PHP_LIB_PATH and PATH are searched.
 program librarydemo;

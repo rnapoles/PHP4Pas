@@ -1,5 +1,5 @@
 /// Turns TPHPLibrary instances into a host module.
-/// Needs the in-process engine, PHP 8.3+ and the PHP83 ... PHP86 define.
+/// Needs the in-process engine, PHP 8.0+ and the PHP80 ... PHP86 define.
 unit PhpExt.Components.LibraryModule;
 
 {$I ../PhpExt.inc}
@@ -67,7 +67,7 @@ end;
 {$ELSE}
 function BuildLibraryModule(Libraries: TList; WithObjects: Boolean): IPhpHostModule;
 begin
-  raise EPhpEmbed.Create('Libraries and objects need a build with PHP83, PHP84, PHP85 or PHP86');
+  raise EPhpEmbed.Create('Libraries and objects need a build with one of PHP80 ... PHP86');
 end;
 {$ENDIF}
 

@@ -1,5 +1,5 @@
 /// Registers settings, constants and variables with Zend engine functions and
-/// reads variables back from the global symbol table. 64-bit, PHP 8.1 - 8.6.
+/// reads variables back from the global symbol table. 64-bit, PHP 8.0 - 8.6.
 unit PhpExt.Engine.Values;
 
 {$I ../PhpExt.inc}

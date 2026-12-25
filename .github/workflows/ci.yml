@@ -67,13 +67,11 @@ jobs:
           $def = 'PHP' + ('${{ matrix.php }}' -replace '\.', '')
           $zts = if ('${{ matrix.ts }}' -eq 'ts') { 1 } else { 0 }
           mingw32-make -f Makefile.fpc test "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts"
-          if ('${{ matrix.php }}' -ne '8.0') {
-            $dll = if ($zts) { 'php8ts.dll' } else { 'php8.dll' }
-            $lib = Join-Path (Split-Path (Get-Command php).Source) $dll
-            mingw32-make -f Makefile.fpc test-engine "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
-            mingw32-make -f Makefile.fpc test-thread "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
-            if ($def -in 'PHP83','PHP84','PHP85','PHP86') { mingw32-make -f Makefile.fpc test-host "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib" }
-          }
+          $dll = if ($zts) { 'php8ts.dll' } else { 'php8.dll' }
+          $lib = Join-Path (Split-Path (Get-Command php).Source) $dll
+          mingw32-make -f Makefile.fpc test-engine "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
+          mingw32-make -f Makefile.fpc test-thread "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
+          mingw32-make -f Makefile.fpc test-host "FPC=$fpc" "PHP_DEF=$def" "ZTS=$zts" "PHP_LIB=$lib"
 
   # Delphi is licensed: needs your own runner labelled "delphi" with dcc64,
   # make (from RAD Studio) and PHP on PATH. Enable with the repository

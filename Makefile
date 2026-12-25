@@ -32,8 +32,8 @@ test-integration: $(EXT)
 test: test-unit test-integration test-process test-web
 
 # Web requests through the php executable and, when libphp is present, inside
-# the engine (PHP 8.1+).
-WEB_LIB := $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo $(PHP_LIB))
+# the engine (PHP 8.0+).
+WEB_LIB := $(PHP_LIB)
 
 test-web:
 	@mkdir -p $(OUT)/webtests
@@ -45,10 +45,8 @@ web:
 	@mkdir -p $(OUT)/web/units
 	$(FPC) $(FLAGS) -FU$(OUT)/web/units -FE$(OUT)/web sample/web/webserver.dpr
 
-# Everything the PHP version supports: in-process engines need 8.1,
-# host functions 8.3.
-ALL_TESTS := test $(shell [ $(PHP_VERNUM) -ge 80100 ] && echo test-engine test-thread) \
-	$(shell [ $(PHP_VERNUM) -ge 80300 ] && echo test-host test-script)
+# Every suite runs on PHP 8.0 and later.
+ALL_TESTS := test test-engine test-thread test-host test-script
 
 test-all: $(ALL_TESTS)
 
@@ -65,25 +63,25 @@ test-engine:
 	$(FPC) $(FLAGS) -gl -Futests/engine -Futests/support -FU$(OUT)/engine -FE$(OUT)/engine tests/engine/run_engine_tests.dpr
 	$(OUT)/engine/run_engine_tests $(PHP_LIB)
 
-# Background execution on the dedicated PHP thread (PHP 8.1+).
+# Background execution on the dedicated PHP thread (PHP 8.0+).
 test-thread:
 	@mkdir -p $(OUT)/thread
 	$(FPC) $(FLAGS) -gl -Futests/thread -Futests/support -FU$(OUT)/thread -FE$(OUT)/thread tests/thread/run_thread_tests.dpr
 	$(OUT)/thread/run_thread_tests $(PHP_LIB)
 
-# Application functions and classes inside the embedded engine (PHP 8.3+).
+# Application functions and classes inside the embedded engine (PHP 8.0+).
 test-host:
 	@mkdir -p $(OUT)/host
 	$(FPC) $(FLAGS) -gl -Futests/host -Futests/support -FU$(OUT)/host -FE$(OUT)/host tests/host/run_host_tests.dpr
 	$(OUT)/host/run_host_tests $(PHP_LIB)
 
-# TPhpScript settings, values and libraries (PHP 8.3+).
+# TPhpScript settings, values and libraries (PHP 8.0+).
 test-script:
 	@mkdir -p $(OUT)/script
 	$(FPC) $(FLAGS) -gl -Futests/script -Futests/support -FU$(OUT)/script -FE$(OUT)/script tests/script/run_script_tests.dpr
 	$(OUT)/script/run_script_tests "$(PHP_LIB)" $(PHP_BIN)
 
-# Sample: TPhpScript.AddLibrary (PHP 8.3+).
+# Sample: TPhpScript.AddLibrary (PHP 8.0+).
 library:
 	@mkdir -p $(OUT)/library/units
 	$(FPC) $(FLAGS) -Fusample/library -FU$(OUT)/library/units -FE$(OUT)/library sample/library/librarydemo.dpr
@@ -106,7 +104,7 @@ lazarus:
 	$(LAZBUILD) demo/phpdemo.lpi
 	xvfb-run -a build/lazarus/phpdemo $(PHP_LIB) --selftest
 
-# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.3+).
+# The same with DEMOOBJECTS: PHP scripts drive the form's buttons (PHP 8.0+).
 lazarus-objects: export PHPEXT_OPTS := -d$(PHP_DEF) $(ZTS_DEF)
 lazarus-objects:
 	lazbuild --add-package-link packages/phpext_lcl.lpk

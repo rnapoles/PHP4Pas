@@ -6,6 +6,8 @@
 * `TPhpScript.Execute` is now a function returning the output.
 
 ## Added
+* Host functions, `TPHPLibrary` and `PasObject` on PHP 8.0, 8.1 and 8.2
+  (previously 8.3 and later). The in-process engine now also runs on PHP 8.0.
 * `TPhpEngine`: `IniPath`, `Options`, `MaxInputTime`, `HTMLErrors`,
   `SearchLibraryPath`, `DLLFolder`, `ReportDLLError`, startup/shutdown events.
 * `TPhpScript`: `Execute(file)`, `RunCode`, variables, constants, libraries,
