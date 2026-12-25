@@ -12,21 +12,11 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF},
-  TestKit, PhpExt.Components.Engine, PhpExt.Components.Script,
-  PhpExt.Components.Libraries, PhpExt.Components.Options;
-
-type
-  THandlers = class
-    ErrorText, LogText: string;
-    ErrorKind: TPHPErrorType;
-    Startups: Integer;
-    procedure Join(Sender: TObject; Parameters: TFunctionParams;
-      var ReturnValue: Variant);
-    procedure ScriptError(Sender: TObject; AText: string; AType: TPHPErrorType;
-      AFileName: string; ALineNo: Integer);
-    procedure LogMessage(Sender: TObject; AText: string);
-    procedure Startup(Sender: TObject);
-  end;
+  TestKit, ScriptHandlers, PhpExt.Core.Signature, PhpExt.Components.Engine, PhpExt.Components.Script,
+  PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
+  PhpExt.Components.FunctionParam, PhpExt.Components.Options,
+  PhpExt.Components.Variables, PhpExt.Components.Constants,
+  PhpExt.Components.ScriptErrors;
 
 var
   Handlers: THandlers;
@@ -34,29 +24,6 @@ var
   Script, ChildScript: TPhpScript;
   Lib: TPHPLibrary;
   LibraryFile, ExecutableFile: string;
-
-procedure THandlers.Join(Sender: TObject; Parameters: TFunctionParams;
-  var ReturnValue: Variant);
-begin
-  ReturnValue := VarToStr(Parameters[0].Value) + ':' + VarToStr(Parameters[1].Value);
-end;
-
-procedure THandlers.ScriptError(Sender: TObject; AText: string;
-  AType: TPHPErrorType; AFileName: string; ALineNo: Integer);
-begin
-  ErrorText := AText;
-  ErrorKind := AType;
-end;
-
-procedure THandlers.LogMessage(Sender: TObject; AText: string);
-begin
-  LogText := LogText + AText;
-end;
-
-procedure THandlers.Startup(Sender: TObject);
-begin
-  Inc(Startups);
-end;
 
 procedure Same(const Expected: string; const Actual: AnsiString);
 begin
@@ -91,6 +58,7 @@ begin
     Name := 'param2';
     ParamType := tpInteger;
   end;
+  Check(Func.Parameters[0].ParamType = ptString, 'default parameter type');
   Func.OnExecute := Handlers.Join;
   Script.AddLibrary(Lib);
   Engine.Active := True;
@@ -230,6 +198,9 @@ begin
       '$z = $x * 3; $s = "a|b";'));
     CheckEquals(6, ChildScript.VariableByName('z').AsInteger);
     Same('a|b', AnsiString(ChildScript.VariableByName('s').Value));
+    ChildScript.RunCode('$inf = INF; $half = 0.5;');
+    Same('INF', AnsiString(ChildScript.VariableByName('inf').Value));
+    Check(ChildScript.VariableByName('half').AsFloat = 0.5, 'float');
   finally
     ChildScript.Free;
     Child.Free;

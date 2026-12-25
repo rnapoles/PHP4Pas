@@ -14,6 +14,21 @@
 * `Libraries` items reference a library through their `Target` property.
 * Fixed the unit name in `sample/embed/demo1.dpr`.
 
+## Structure
+* One class or interface per unit for the new code. `uses` clauses need the unit
+  of each type named, for example `PhpExt.Components.PhpLibrary`,
+  `PhpExt.Components.PhpFunction` and `PhpExt.Components.FunctionParams`.
+* `zend/` is the single source for zval, string and reference layouts, type
+  constants, executor offsets, function records and value marshalling.
+* `PhpExt.Zend.Abi` now compiles without a `PHP8x` define, so that host packages
+  can use it. `PhpModuleApi` is then undefined, so extensions still fail to build.
+
+## Core types
+* `ParamType` is now the core `TPhpType`; `tpString`, `tpInteger`, `tpFloat`,
+  `tpBoolean` and `tpUnknown` remain as constants.
+* Script values are carried as the core `TPhpValue` instead of a second set of
+  scalar kinds.
+
 ## Verified
 FPC on Linux x86_64 with PHP 8.3 NTS: unit, process, web, engine, thread, host,
 script and CLI tests pass. Not compiled or run with Delphi, Lazarus (`lazbuild`),

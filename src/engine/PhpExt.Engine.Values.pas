@@ -20,125 +20,61 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.Marshal,
   PhpExt.Embed.EmbedError;
 
-const
-  TypeUndef = 0;
-  TypeNull = 1;
-  TypeFalse = 2;
-  TypeTrue = 3;
-  TypeLong = 4;
-  TypeDouble = 5;
-  TypeString = 6;
-  TypeArray = 7;
-  TypeObject = 8;
-  TypeReference = 10;
-  TypeIndirect = 12;
-  RefcountedString = TypeString or $100;
-  StringGcInfo = TypeString or $10;
-  UserConstant = $7FFFFF;     { PHP_USER_CONSTANT; flags 0 ends with the request }
-  ModifySystem = 4;           { ZEND_INI_SYSTEM }
-  StageRuntime = 16;          { ZEND_INI_STAGE_RUNTIME }
-
-type
-  TRawZval = record
-    case Integer of
-      0: (Lval: Int64; TypeInfo, Extra: Cardinal);
-      1: (Dval: Double);
-      2: (Ptr: Pointer);
-  end;
-  PRawZval = ^TRawZval;
-
-  TRawString = record
-    RefCount, TypeInfo: Cardinal;
-    Hash: UInt64;
-    Len: NativeUInt;
-    Val: array[0..0] of Byte;
-  end;
-  PRawString = ^TRawString;
-
-  TRawReference = record
-    Gc: UInt64;
-    Val: TRawZval;
-  end;
-  PRawReference = ^TRawReference;
-
 { request memory: the engine releases it when the request ends }
-function NewString(const Api: TZendApi; const Value: RawByteString): PRawString;
-begin
-  Result := Api.Alloc(32 + NativeUInt(Length(Value)));
-  Result.RefCount := 1;
-  Result.TypeInfo := StringGcInfo;
-  Result.Hash := 0;
-  Result.Len := Length(Value);
-  if Value <> '' then
-    Move(Value[1], Result.Val[0], Length(Value));
-  PByte(PByte(@Result.Val[0]) + Length(Value))^ := 0;
-end;
-
-function FloatFormat: TFormatSettings;
+function NewZval(const Api: TZendApi; const Value: TPhpValue): TZval;
 begin
   FillChar(Result, SizeOf(Result), 0);
-  Result.DecimalSeparator := '.';
+  WriteValue(Api.Zend, @Result, Value);
 end;
 
 procedure SetConstant(const Api: TZendApi; const Item: TPhpNamed);
 var
   Name: PAnsiChar;
   Len: NativeUInt;
+  Value: TPhpValue;
 begin
   Name := PAnsiChar(Item.Name);
   Len := Length(Item.Name);
-  case Item.Kind of
-    skInt:
-      Api.LongConstant(Name, Len, StrToInt64(string(Item.Text)), 0, UserConstant);
-    skFloat:
-      Api.DoubleConstant(Name, Len, StrToFloat(string(Item.Text), FloatFormat),
-        0, UserConstant);
-    skBool:
-      if Assigned(Api.BoolConstant) then
-        Api.BoolConstant(Name, Len, Item.Text = '1', 0, UserConstant)
+  Value := Item.Value;
+  case Value.Kind of
+    pvInt:
+      Api.Config.LongConstant(Name, Len, Value.Int, 0, PhpUserConstant);
+    pvFloat:
+      Api.Config.DoubleConstant(Name, Len, Value.Float, 0, PhpUserConstant);
+    pvBool:
+      if Assigned(Api.Config.BoolConstant) then
+        Api.Config.BoolConstant(Name, Len, Value.Int <> 0, 0, PhpUserConstant)
       else
-        Api.LongConstant(Name, Len, Ord(Item.Text = '1'), 0, UserConstant);
+        Api.Config.LongConstant(Name, Len, Value.Int, 0, PhpUserConstant);
   else
-    if (Item.Kind in [skNull, skUnassigned]) and Assigned(Api.NullConstant) then
-      Api.NullConstant(Name, Len, 0, UserConstant)
+    if (Value.Kind = pvNull) and Assigned(Api.NullConstant) then
+      Api.NullConstant(Name, Len, 0, PhpUserConstant)
     else
-      Api.StringConstant(Name, Len, PAnsiChar(Item.Text), Length(Item.Text), 0,
-        UserConstant);
+      Api.Config.StringConstant(Name, Len, PAnsiChar(Value.Str),
+        Length(Value.Str), 0, PhpUserConstant);
   end;
 end;
 
 procedure SetVariable(const Api: TZendApi; Table: Pointer; const Item: TPhpNamed);
 var
-  Value: TRawZval;
+  Value: TZval;
 begin
-  FillChar(Value, SizeOf(Value), 0);
-  case Item.Kind of
-    skUnassigned: Exit;
-    skNull: Value.TypeInfo := TypeNull;
-    skBool:
-      if Item.Text = '1' then
-        Value.TypeInfo := TypeTrue
-      else
-        Value.TypeInfo := TypeFalse;
-    skInt:
-      begin
-        Value.Lval := StrToInt64(string(Item.Text));
-        Value.TypeInfo := TypeLong;
-      end;
-    skFloat:
-      begin
-        Value.Dval := StrToFloat(string(Item.Text), FloatFormat);
-        Value.TypeInfo := TypeDouble;
-      end;
-    skString:
-      begin
-        Value.Ptr := NewString(Api, Item.Text);
-        Value.TypeInfo := RefcountedString;
-      end;
-  end;
-  Api.HashUpdate(Table, PAnsiChar(Item.Name), Length(Item.Name), @Value);
+  if not Item.Assigned then
+    Exit;
+  Value := NewZval(Api, Item.Value);
+  Api.Zend.PutString(Table, PAnsiChar(Item.Name), Length(Item.Name), @Value);
+end;
+
+procedure SetIni(const Api: TZendApi; const Item: TPhpNamed);
+var
+  Name: TZval;
+begin
+  Name := NewZval(Api, TPhpValue.FromString(Item.Name));
+  Api.AlterIni(Name.Value.Ptr, PAnsiChar(Item.Value.Str), Length(Item.Value.Str),
+    ZendIniSystem, ZendIniStageRuntime);
 end;
 
 procedure ApplyContext(const Api: TZendApi; SymbolTable: Pointer;
@@ -152,9 +88,7 @@ begin
     if (Length(Context.Settings) > 0) and not Assigned(Api.AlterIni) then
       raise EPhpEmbed.Create('The PHP library cannot change settings');
     for I := 0 to High(Context.Settings) do
-      with Context.Settings[I] do
-        Api.AlterIni(NewString(Api, Name), PAnsiChar(Text), Length(Text),
-          ModifySystem, StageRuntime);
+      SetIni(Api, Context.Settings[I]);
     if Context.NativeConstants then
       for I := 0 to High(Context.Constants) do
         SetConstant(Api, Context.Constants[I]);
@@ -167,37 +101,28 @@ begin
   end;
 end;
 
-procedure ReadValue(Value: PRawZval; const Name: RawByteString;
+procedure ReadValue(Source: PZval; const Name: RawByteString;
   Context: TPhpRunContext);
-var
-  Str: PRawString;
-  Text: RawByteString;
+
+  procedure Keep(const Value: TPhpValue);
+  begin
+    AddNamed(Context.Results, Name, Value);
+  end;
+
 begin
-  if Value.TypeInfo and $FF = TypeIndirect then
-    Value := Value.Ptr;
-  if Value.TypeInfo and $FF = TypeReference then
-    Value := @PRawReference(Value.Ptr).Val;
-  case Value.TypeInfo and $FF of
-    TypeUndef: ;
-    TypeNull: AddNamed(Context.Results, Name, skNull, '');
-    TypeFalse: AddNamed(Context.Results, Name, skBool, '0');
-    TypeTrue: AddNamed(Context.Results, Name, skBool, '1');
-    TypeLong:
-      AddNamed(Context.Results, Name, skInt,
-        RawByteString(AnsiString(IntToStr(Value.Lval))));
-    TypeDouble:
-      AddNamed(Context.Results, Name, skFloat,
-        RawByteString(AnsiString(FloatToStr(Value.Dval, FloatFormat))));
-    TypeString:
-      begin
-        Str := Value.Ptr;
-        SetLength(Text, Str.Len);
-        if Str.Len > 0 then
-          Move(Str.Val[0], Text[1], Str.Len);
-        AddNamed(Context.Results, Name, skString, Text);
-      end;
-    TypeArray: AddNamed(Context.Results, Name, skString, 'Array');
-    TypeObject: AddNamed(Context.Results, Name, skString, 'Object');
+  if Source.TypeInfo and ZvalTypeMask = IS_INDIRECT then
+    Source := Source.Value.Ptr;
+  if Source.TypeInfo and ZvalTypeMask = IS_REFERENCE then
+    Source := @PZendReference(Source.Value.Ptr).Val;
+  case Source.TypeInfo and ZvalTypeMask of
+    IS_NULL: Keep(TPhpValue.Null);
+    IS_FALSE: Keep(TPhpValue.FromBool(False));
+    IS_TRUE: Keep(TPhpValue.FromBool(True));
+    IS_LONG: Keep(TPhpValue.FromInt(Source.Value.Lval));
+    IS_DOUBLE: Keep(TPhpValue.FromFloat(Source.Value.Dval));
+    IS_STRING: Keep(TPhpValue.FromString(ZendStringToRaw(Source.Value.Ptr)));
+    IS_ARRAY: Keep(TPhpValue.FromString('Array'));
+    IS_OBJECT: Keep(TPhpValue.FromString('Object'));
   end;
 end;
 
@@ -205,7 +130,7 @@ procedure ReadContext(const Api: TZendApi; SymbolTable: Pointer;
   Context: TPhpRunContext);
 var
   I: Integer;
-  Value: PRawZval;
+  Value: PZval;
 begin
   if (Context = nil) or not Context.NativeVariables then
     Exit;

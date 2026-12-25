@@ -24,9 +24,9 @@ const
   PhpModuleApi = 20250925;
 {$ELSEIF DEFINED(PHP86)}
   PhpModuleApi = 20261112;
-{$ELSE}
-  {$MESSAGE FATAL 'Define one of PHP80 ... PHP86'}
 {$IFEND}
+  { Without PHP80 ... PHP86 there is no PhpModuleApi, so building an extension
+    still fails; hosts need only the version independent layout. }
 
   PhpZts = {$IFDEF PHPZTS}1{$ELSE}0{$ENDIF};
   PhpThreadTag = {$IFDEF PHPZTS}',TS'{$ELSE}',NTS'{$ENDIF};
@@ -49,11 +49,17 @@ const
   IS_OBJECT = 8;
   IS_RESOURCE = 9;
   IS_REFERENCE = 10;
+  IS_INDIRECT = 12;
+  PhpUserConstant = $7FFFFF; { module number of constants made at run time }
+  ZendIniSystem = 4;
+  ZendIniStageRuntime = 16;
   MayBeCallable = 1 shl 12;
   ZvalRefcountedFlags = $FF00;
   ZvalResourceRefcounted = IS_RESOURCE or (1 shl 8);
   { offset of bailout in zend_executor_globals, measured for 8.0 - 8.6 }
   ExecutorBailoutOffset = 416;
+  { symbol_table precedes included_files (56 bytes each) and bailout }
+  ExecutorSymbolTableOffset = ExecutorBailoutOffset - 112;
   { zend_type masks used in arginfo }
   MayBeNull = 1 shl IS_NULL;
   MayBeBool = (1 shl IS_FALSE) or (1 shl IS_TRUE);

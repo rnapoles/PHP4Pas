@@ -12,7 +12,7 @@ implementation
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Components.Engine, PhpExt.Components.Script,
-  PhpExt.Components.WebScript, PhpExt.Components.Libraries;
+  PhpExt.Components.WebScript, PhpExt.Components.PhpLibrary;
 
 procedure Register;
 begin

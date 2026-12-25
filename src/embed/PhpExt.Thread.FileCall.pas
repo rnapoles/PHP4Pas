@@ -6,7 +6,7 @@ unit PhpExt.Thread.FileCall;
 interface
 
 uses
-  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Embed.Context;
+  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Embed.Context, PhpExt.Embed.ContextRuntime;
 
 type
   TPhpFileCall = class

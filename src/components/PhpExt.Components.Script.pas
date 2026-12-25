@@ -9,35 +9,13 @@ uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts, PhpExt.Embed.Context, PhpExt.Embed.Errors,
   PhpExt.Components.Engine, PhpExt.Components.BackgroundRun,
-  PhpExt.Components.Options, PhpExt.Components.Values,
-  PhpExt.Components.Libraries;
+  PhpExt.Components.Options, PhpExt.Components.EngineClient,
+  PhpExt.Components.Variable, PhpExt.Components.Variables,
+  PhpExt.Components.Constant, PhpExt.Components.Constants,
+  PhpExt.Components.PhpLibrary, PhpExt.Components.LibraryRefs,
+  PhpExt.Components.ScriptErrors;
 
 type
-  TPHPErrorType = (etError, etWarning, etParse, etNotice, etCoreError,
-    etCoreWarning, etCompileError, etCompileWarning, etUserError,
-    etUserWarning, etUserNotice, etUnknown);
-
-  TPHPErrorEvent = procedure(Sender: TObject; AText: string;
-    AType: TPHPErrorType; AFileName: string; ALineNo: Integer) of object;
-  TPHPLogMessage = procedure(Sender: TObject; AText: string) of object;
-
-  TPhpLibraryRef = class(TCollectionItem)
-  private
-    FLibrary: TPHPLibrary;
-    procedure SetLibrary(Value: TPHPLibrary);
-  published
-    property Target: TPHPLibrary read FLibrary write SetLibrary;
-  end;
-
-  TPhpLibraryRefs = class(TOwnedCollection)
-  private
-    function GetItem(Index: Integer): TPhpLibraryRef;
-  public
-    constructor Create(AOwner: TPersistent);
-    function Add: TPhpLibraryRef;
-    property Items[Index: Integer]: TPhpLibraryRef read GetItem; default;
-  end;
-
   TPhpScript = class(TPhpEngineClient)
   private
     FEngine: TPhpEngine;
@@ -74,10 +52,11 @@ type
     function GetOutput: string;
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    procedure LibraryAssigned(Value: TPHPLibrary);
+  public
     procedure EngineStarted; override;
     procedure EngineStopped; override;
     procedure CollectLibraries(List: TList); override;
-  public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// Runs Code. Returns the output as UTF-8 bytes.
@@ -142,7 +121,8 @@ type
 implementation
 
 uses
-  PhpExt.Embed.Script, PhpExt.Embed.EmbedError, PhpExt.Embed.TempFile,
+  PhpExt.Embed.Script, PhpExt.Embed.ContextRuntime, PhpExt.Embed.EmbedError,
+  PhpExt.Components.Settings, PhpExt.Components.VariableScanner, PhpExt.Embed.TempFile,
   PhpExt.Thread.BackgroundRuntime,
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
 
@@ -155,75 +135,6 @@ begin
 {$ENDIF}
 end;
 
-function ErrorType(const Error: TPhpError): TPHPErrorType;
-const
-  Names: array[TPHPErrorType] of string = ('E_ERROR', 'E_WARNING', 'E_PARSE',
-    'E_NOTICE', 'E_CORE_ERROR', 'E_CORE_WARNING', 'E_COMPILE_ERROR',
-    'E_COMPILE_WARNING', 'E_USER_ERROR', 'E_USER_WARNING', 'E_USER_NOTICE', '');
-var
-  Value: TPHPErrorType;
-begin
-  for Value := Low(TPHPErrorType) to Pred(etUnknown) do
-    if Error.TypeName = Names[Value] then
-      Exit(Value);
-  if Error.Kind in [pekException, pekFatal] then
-    Result := etError
-  else
-    Result := etUnknown;
-end;
-
-{ Every $name in the code, so that variables the script creates can be read. }
-procedure WantVariables(const Code: RawByteString; Context: TPhpRunContext);
-var
-  I, Start: Integer;
-  Name: RawByteString;
-begin
-  I := 1;
-  while (I <= Length(Code)) and (Length(Context.Wanted) < 1000) do
-  begin
-    if Code[I] <> '$' then
-    begin
-      Inc(I);
-      Continue;
-    end;
-    Inc(I);
-    Start := I;
-    while (I <= Length(Code)) and (Code[I] in ['a'..'z', 'A'..'Z', '0'..'9', '_']) do
-      Inc(I);
-    Name := Copy(Code, Start, I - Start);
-    if (Name <> '') and IsValidVariableName(string(Name)) then
-      Context.Want(Name);
-  end;
-end;
-
-procedure TPhpLibraryRef.SetLibrary(Value: TPHPLibrary);
-var
-  Script: TPhpScript;
-begin
-  FLibrary := Value;
-  if Value = nil then
-    Exit;
-  Script := TPhpScript(TPhpLibraryRefs(Collection).Owner);
-  Value.FreeNotification(Script);
-  if (Script.FEngine <> nil) and not (csLoading in Script.ComponentState) then
-    Script.FEngine.AddLibrary(Value);
-end;
-
-constructor TPhpLibraryRefs.Create(AOwner: TPersistent);
-begin
-  inherited Create(AOwner, TPhpLibraryRef);
-end;
-
-function TPhpLibraryRefs.Add: TPhpLibraryRef;
-begin
-  Result := TPhpLibraryRef(inherited Add);
-end;
-
-function TPhpLibraryRefs.GetItem(Index: Integer): TPhpLibraryRef;
-begin
-  Result := TPhpLibraryRef(inherited GetItem(Index));
-end;
-
 constructor TPhpScript.Create(AOwner: TComponent);
 begin
   inherited;
@@ -231,7 +142,7 @@ begin
   FVariables := TPHPVariables.Create(Self);
   FResults := TPHPVariables.Create(Self);
   FConstants := TPHPConstants.Create(Self);
-  FLibraries := TPhpLibraryRefs.Create(Self);
+  FLibraries := TPhpLibraryRefs.Create(Self, LibraryAssigned);
   FOptions := TPhpOptions.Create;
   FHandleErrors := True;
   FRegisterGlobals := True;
@@ -251,6 +162,13 @@ begin
   FVariables.Free;
   FCode.Free;
   inherited;
+end;
+
+procedure TPhpScript.LibraryAssigned(Value: TPHPLibrary);
+begin
+  Value.FreeNotification(Self);
+  if (FEngine <> nil) and not (csLoading in ComponentState) then
+    FEngine.AddLibrary(Value);
 end;
 
 procedure TPhpScript.SetEngine(Value: TPhpEngine);
@@ -461,7 +379,7 @@ begin
       AddSetting(Result.Settings, 'html_errors', '1');
     for I := 0 to FConstants.Count - 1 do
       with FConstants[I].Named do
-        AddNamed(Result.Constants, Name, Kind, Text);
+        AddNamed(Result.Constants, Name, Value, Assigned);
     for I := 0 to FVariables.Count - 1 do
     begin
       Item := FVariables[I];
@@ -469,7 +387,7 @@ begin
         raise EPhpEmbed.CreateFmt('Invalid variable name: %s', [Item.Name]);
       with Item.Named do
       begin
-        AddNamed(Result.Variables, Name, Kind, Text);
+        AddNamed(Result.Variables, Name, Value, Assigned);
         Result.Want(Name);
       end;
     end;
@@ -500,12 +418,12 @@ begin
         Item := FResults.Add;
         Item.Name := string(Context.Results[I].Name);
       end;
-      Item.Load(Context.Results[I].Kind, Context.Results[I].Text);
+      Item.Load(Context.Results[I].Value);
     end;
   end;
   if Assigned(FOnScriptError) then
     for Error in Outcome.Errors do
-      FOnScriptError(Self, Error.Message, ErrorType(Error), Error.FileName, Error.Line);
+      FOnScriptError(Self, Error.Message, ErrorTypeOf(Error), Error.FileName, Error.Line);
   if Assigned(FOnLogMessage) then
     for I := 0 to High(Outcome.LogMessages) do
       FOnLogMessage(Self, FromUtf8(Outcome.LogMessages[I]));

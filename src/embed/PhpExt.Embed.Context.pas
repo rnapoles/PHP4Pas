@@ -6,17 +6,14 @@ unit PhpExt.Embed.Context;
 interface
 
 uses
-  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime;
+  PhpExt.Core.Types;
 
 type
-  { skUnassigned: the variable is read back but not set before the run }
-  TPhpScalarKind = (skUnassigned, skNull, skBool, skInt, skFloat, skString);
-
-  { Text is canonical: '1'/'0' for booleans, '.' as decimal separator }
+  { Assigned False: the variable is read back but not set before the run }
   TPhpNamed = record
     Name: RawByteString;
-    Kind: TPhpScalarKind;
-    Text: RawByteString;
+    Assigned: Boolean;
+    Value: TPhpValue;
   end;
 
   TPhpNamedList = array of TPhpNamed;
@@ -36,26 +33,18 @@ type
     procedure Want(const Name: RawByteString);
   end;
 
-  IPhpContextRuntime = interface(IPhpRuntime)
-    ['{3F6C1A8E-9B2D-4C47-A5E1-7D0F4B93C265}']
-    /// True when constants and variables are registered with Zend functions.
-    function NativeValues: Boolean;
-    function RunFileWith(const FileName: string;
-      Context: TPhpRunContext): TPhpRunResult;
-  end;
-
 procedure AddNamed(var List: TPhpNamedList; const Name: RawByteString;
-  Kind: TPhpScalarKind; const Text: RawByteString);
+  const Value: TPhpValue; Assigned: Boolean = True);
 
 implementation
 
 procedure AddNamed(var List: TPhpNamedList; const Name: RawByteString;
-  Kind: TPhpScalarKind; const Text: RawByteString);
+  const Value: TPhpValue; Assigned: Boolean);
 begin
   SetLength(List, Length(List) + 1);
   List[High(List)].Name := Name;
-  List[High(List)].Kind := Kind;
-  List[High(List)].Text := Text;
+  List[High(List)].Value := Value;
+  List[High(List)].Assigned := Assigned;
 end;
 
 constructor TPhpRunContext.Create;

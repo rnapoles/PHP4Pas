@@ -23,13 +23,13 @@ function AcquirePhpHost(const LibraryPath: string;
 implementation
 
 uses
+  PhpExt.Zend.Abi,
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF},
   PhpExt.Embed.EmbedError;
 
 const
   { offsets in zend_executor_globals, measured on NTS builds }
-  BailoutOffset = 416;
   ExitStatusOffset81 = 428; { 8.1 - 8.4 }
   ExitStatusOffset85 = 448; { 8.5 - 8.6 }
   { field indexes (pointer sized) in sapi_module_struct }
@@ -43,8 +43,6 @@ const
   SfReadCookies = 15;
   SfLogMessage = 17;
   SfIniPathOverride = 20;
-  { zend_executor_globals: symbol_table precedes included_files and bailout }
-  SymbolTableOffset = 304;
   MaxLogMessages = 1000;
   SfIniEntries = 32; { offset 256, equal for 8.0 - 8.4 }
   SapiSlots = 128; { larger than the struct }
@@ -222,7 +220,7 @@ begin
   FRunning := FApi.RequestStartup() = 0;
   if not FRunning then
     raise EPhpEmbed.Create('PHP request startup failed');
-  zend_bind(FApi, PPointer(Globals + BailoutOffset));
+  zend_bind(FApi, PPointer(Globals + ExecutorBailoutOffset));
   { request startup does not reset the status left by the previous script }
   PInteger(Globals + FExitStatusOffset)^ := 0;
   GOutput.Clear;
@@ -250,7 +248,7 @@ end;
 
 function TPhpSapiHost.SymbolTable: Pointer;
 begin
-  Result := Globals + SymbolTableOffset;
+  Result := Globals + ExecutorSymbolTableOffset;
 end;
 
 function TPhpSapiHost.Run(Body, Cleanup: TZendProc; Data: Pointer): TPhpRunResult;

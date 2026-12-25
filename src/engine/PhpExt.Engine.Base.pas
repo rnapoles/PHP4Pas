@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Engine.Host, PhpExt.Embed.Context,
+  PhpExt.Embed.Contracts, PhpExt.Engine.Host, PhpExt.Embed.Context, PhpExt.Embed.ContextRuntime,
   PhpExt.Embed.PhpRuntime, PhpExt.Engine.PhpHost, PhpExt.Embed.HostModule;
 
 const

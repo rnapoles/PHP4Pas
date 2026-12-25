@@ -8,20 +8,13 @@ interface
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Embed.HostModule, PhpExt.Core.Limits,
-  PhpExt.Components.Options, PhpExt.Components.Libraries;
+  PhpExt.Components.Options, PhpExt.Components.EngineClient,
+  PhpExt.Components.PhpLibrary;
 
 type
   { pbAuto: a .dll or .so is loaded in process (pbScript), anything else is run
     as an executable. pbScript uses php_execute_*, pbEval zend_eval_*. }
   TPhpBackend = (pbAuto, pbScript, pbEval, pbProcess);
-
-  /// A component that follows the life of an engine, such as TPhpScript.
-  TPhpEngineClient = class(TComponent)
-  protected
-    procedure EngineStarted; virtual;
-    procedure EngineStopped; virtual;
-    procedure CollectLibraries(List: TList); virtual;
-  end;
 
   TPhpEngine = class(TComponent)
   private
@@ -118,19 +111,8 @@ uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Embed.EmbedError, PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
   PhpExt.Embed.TempFile, PhpExt.Thread.BackgroundRuntime, PhpExt.Thread.Runtime,
-  PhpExt.Thread.Shared, PhpExt.Embed.Context, PhpExt.Embed.Locate;
-
-procedure TPhpEngineClient.EngineStarted;
-begin
-end;
-
-procedure TPhpEngineClient.EngineStopped;
-begin
-end;
-
-procedure TPhpEngineClient.CollectLibraries(List: TList);
-begin
-end;
+  PhpExt.Thread.Shared, PhpExt.Embed.Context, PhpExt.Embed.Locate,
+  PhpExt.Components.Settings, PhpExt.Components.LibraryModule;
 
 function IsSharedLibrary(const Path: string): Boolean;
 var

@@ -10,7 +10,7 @@ uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Embed.Contracts,
   PhpExt.Embed.PhpRuntime,
-  PhpExt.Embed.Context;
+  PhpExt.Embed.Context, PhpExt.Embed.ContextRuntime;
 
 const
   DefaultTimeoutMs = 30000;
@@ -132,10 +132,10 @@ begin
       Add('-d');
     {$IFDEF FPC}
       Add(string(AnsiString(FContext.Settings[I].Name + '="' +
-        FContext.Settings[I].Text + '"')));
+        FContext.Settings[I].Value.Str + '"')));
     {$ELSE}
       Add(UTF8ToString(FContext.Settings[I].Name + '="' +
-        FContext.Settings[I].Text + '"'));
+        FContext.Settings[I].Value.Str + '"'));
     {$ENDIF}
     end;
   Add(Mode);
