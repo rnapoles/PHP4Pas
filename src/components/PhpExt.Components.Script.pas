@@ -75,6 +75,9 @@ type
     function AddVariable(const AName: AnsiString;
       const AValue: Variant): TPHPVariable; overload;
     procedure AddLibrary(PHPLibrary: TPHPLibrary);
+    /// Appends name=value lines: the declared variables, then those that the
+    /// last run created.
+    procedure ListVariables(Target: TStrings);
     /// Returns at once; needs a Threaded engine. OnExecuted fires on the main
     /// thread. Scripts of all engines run one after another. A failure to run
     /// is reported in Errors. Console programs must call CheckSynchronize.
@@ -231,6 +234,21 @@ begin
   if FEngine <> nil then
     FEngine.AddLibrary(PHPLibrary); { raises when it is too late }
   FLibraries.Add.Target := PHPLibrary;
+end;
+
+procedure TPhpScript.ListVariables(Target: TStrings);
+
+  procedure Append(Source: TPHPVariables);
+  var
+    I: Integer;
+  begin
+    for I := 0 to Source.Count - 1 do
+      Target.Add(Source[I].Name + '=' + Source[I].Value);
+  end;
+
+begin
+  Append(FVariables);
+  Append(FResults);
 end;
 
 procedure TPhpScript.SetCode(Value: TStrings);

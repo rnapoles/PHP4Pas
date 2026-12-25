@@ -10,6 +10,7 @@
   `SearchLibraryPath`, `DLLFolder`, `ReportDLLError`, startup/shutdown events.
 * `TPhpScript`: `Execute(file)`, `RunCode`, variables, constants, libraries,
   per-run settings, error and log events.
+* `TPhpScript.ListVariables`; the demo lists the variables after each run.
 * `TPHPLibrary`, `tests/script` (`make test-script`).
 * `Libraries` items reference a library through their `Target` property.
 * Fixed the unit name in `sample/embed/demo1.dpr`.
@@ -31,8 +32,10 @@
 
 ## Verified
 FPC on Linux x86_64 with PHP 8.3 NTS: unit, process, web, engine, thread, host,
-script and CLI tests pass. Not compiled or run with Delphi, Lazarus (`lazbuild`),
-Windows, thread safe PHP or other PHP versions.
+script and CLI tests pass. `lazbuild` 3.0 on Linux builds `demo/phpdemo.lpi` and
+the three sample projects. The package units (without the LCL registration unit)
+also cross-compile for Win64 with FPC 3.2.2, not linked or run. Not tested with
+Delphi, `lazbuild` on Windows, thread safe PHP or other PHP versions.
 
 ## Legacy sources
 The requested `lib\` files were not in the archive; the copies in
