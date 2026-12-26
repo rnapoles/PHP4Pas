@@ -16,6 +16,7 @@ type
   private
     FPropertyType: TPhpType;
     FVisibility: TVisibility;
+    FIsStatic: Boolean;
   public
     constructor Create(ACollection: TCollection); override;
     procedure Assign(Source: TPersistent); override;
@@ -25,6 +26,7 @@ type
     /// ptString, ptInt, ptFloat or ptBool. PHP enforces it.
     property PropertyType: TPhpType read FPropertyType write FPropertyType default ptString;
     property Visibility: TVisibility read FVisibility write FVisibility default viPublic;
+    property IsStatic: Boolean read FIsStatic write FIsStatic default False;
   end;
 
 implementation
@@ -46,6 +48,7 @@ begin
   begin
     FPropertyType := TClassProperty(Source).FPropertyType;
     FVisibility := TClassProperty(Source).FVisibility;
+    FIsStatic := TClassProperty(Source).FIsStatic;
   end;
 end;
 

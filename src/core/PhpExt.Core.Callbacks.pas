@@ -20,6 +20,8 @@ type
     const Args: IArgumentList): TPhpValue;
   { Methods of application objects. The object must outlive the engine. }
   TPhpEvent = function(const Args: IArgumentList): TPhpValue of object;
+  TPhpStaticEvent = function(const Statics: IPhpProperties;
+    const Args: IArgumentList): TPhpValue of object;
   TPhpMethodEvent = function(const Self: IPhpObject;
     const Args: IArgumentList): TPhpValue of object;
 

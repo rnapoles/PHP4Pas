@@ -19,7 +19,7 @@ function GetExtensionModule(Factory: TPHPExtensionFactory;
 implementation
 
 uses
-  PhpExt.Core.ModuleDefinition, PhpExt.Zend.Binding,
+  PhpExt.Core.ModuleDefinition, PhpExt.Zend.Binding, PhpExt.Zend.Api, PhpExt.Zend.Config,
   PhpExt.Components.ExtensionBuilder;
 
 var
@@ -27,6 +27,14 @@ var
   GExtension: TPHPExtension = nil;
   GDefinition: TModuleDefinition = nil;
   GRejected: TZendModuleEntry; { API number 0: PHP refuses to load it }
+
+procedure ProvideSettings;
+var
+  Api: TZendConfigApi;
+begin
+  if LoadZendConfigApi(Api) then
+    GExtension.UseSettings(CreateSettingsReader(Api));
+end;
 
 function GetExtensionModule(Factory: TPHPExtensionFactory;
   const ModuleName: PAnsiChar): PZendModuleEntry;
@@ -41,6 +49,7 @@ begin
       GExtension := Factory();
       GDefinition := BuildExtensionDefinition(GExtension);
       GEntry := BindModule(GDefinition);
+      ProvideSettings;
     end;
     if GEntry <> nil then
       Result := GEntry;

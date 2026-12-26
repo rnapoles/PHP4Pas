@@ -7,7 +7,9 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
+  PhpExt.Core.Members,
   PhpExt.Components.ClassProperties, PhpExt.Components.PHPClassMethods,
+  PhpExt.Components.Constants,
   PhpExt.Components.PHPExtension;
 
 type
@@ -17,6 +19,12 @@ type
     FProperties: TClassProperties;
     FMethods: TPHPClassMethods;
     FExtension: TPHPExtension;
+    FParentClass: string;
+    FBuiltInParent: TBuiltInParent;
+    FImplements: TStrings;
+    FConstants: TPHPConstants;
+    procedure SetImplements(Value: TStrings);
+    procedure SetConstants(Value: TPHPConstants);
     procedure SetProperties(Value: TClassProperties);
     procedure SetMethods(Value: TPHPClassMethods);
     procedure SetExtension(Value: TPHPExtension);
@@ -29,6 +37,14 @@ type
     property PHPClassName: string read FPHPClassName write FPHPClassName;
     property Properties: TClassProperties read FProperties write SetProperties;
     property Methods: TPHPClassMethods read FMethods write SetMethods;
+    property Constants: TPHPConstants read FConstants write SetConstants;
+    /// Name of another TPHPClass of the same module.
+    property ParentClass: string read FParentClass write FParentClass;
+    /// A PHP exception class to extend. Excludes ParentClass.
+    property BuiltInParent: TBuiltInParent read FBuiltInParent write FBuiltInParent
+      default bpNone;
+    /// Names of TPHPInterfaces of the same module.
+    property ImplementsInterfaces: TStrings read FImplements write SetImplements;
     /// The module that exposes the class.
     property Extension: TPHPExtension read FExtension write SetExtension;
   end;
@@ -40,11 +56,15 @@ begin
   inherited;
   FProperties := TClassProperties.Create(Self);
   FMethods := TPHPClassMethods.Create(Self);
+  FConstants := TPHPConstants.Create(Self);
+  FImplements := TStringList.Create;
 end;
 
 destructor TPHPClass.Destroy;
 begin
   inherited;
+  FImplements.Free;
+  FConstants.Free;
   FMethods.Free;
   FProperties.Free;
 end;
@@ -73,6 +93,16 @@ end;
 procedure TPHPClass.SetProperties(Value: TClassProperties);
 begin
   FProperties.Assign(Value);
+end;
+
+procedure TPHPClass.SetImplements(Value: TStrings);
+begin
+  FImplements.Assign(Value);
+end;
+
+procedure TPHPClass.SetConstants(Value: TPHPConstants);
+begin
+  FConstants.Assign(Value);
 end;
 
 procedure TPHPClass.SetMethods(Value: TPHPClassMethods);

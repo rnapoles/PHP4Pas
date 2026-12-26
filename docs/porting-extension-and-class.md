@@ -25,6 +25,15 @@
 * `OnModuleInfo` receives an `IInfoTable` and adds rows to the standard table.
 * Events have no `TSRMLS` argument.
 
+## Classes, interfaces and settings
+* Bases are referenced by name and must belong to the same module. PHP's own
+  interfaces, such as `Countable`, cannot be implemented.
+* Component parameters and results are `mixed`, so a PHP class implementing a
+  `TPHPInterface` must declare `mixed` types.
+* A private parent property is visible only to the parent's methods.
+* INI names start with `<ModuleName>.`.
+* Static properties are reachable from static methods only.
+
 ## Not ported
 `TPHPApplication` and its module pooling, `OnActivation`, `OnDeactivation`,
 `ModuleType`, the `About` property, `ProduceInstance` (creating an object from

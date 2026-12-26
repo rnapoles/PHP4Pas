@@ -7,10 +7,15 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Components.FunctionParams, PhpExt.Components.PHPClassInstance;
+  PhpExt.Components.FunctionParams, PhpExt.Components.PHPClassInstance,
+  PhpExt.Components.PHPPropertyValues;
 
 type
   TPHPClassMethodExecute = procedure(Sender: TObject; Instance: TPHPClassInstance;
+    Parameters: TFunctionParams; var ReturnValue: Variant) of object;
+
+  /// Statics reads and writes the static properties of the class.
+  TPHPStaticMethodExecute = procedure(Sender: TObject; Statics: TPHPPropertyValues;
     Parameters: TFunctionParams; var ReturnValue: Variant) of object;
 
   TPHPClassMethod = class(TCollectionItem)
@@ -19,6 +24,8 @@ type
     FTag: Integer;
     FParameters: TFunctionParams;
     FOnExecute: TPHPClassMethodExecute;
+    FIsStatic: Boolean;
+    FOnExecuteStatic: TPHPStaticMethodExecute;
     procedure SetParameters(Value: TFunctionParams);
   protected
     function GetDisplayName: string; override;
@@ -32,6 +39,10 @@ type
     property Tag: Integer read FTag write FTag default 0;
     property Parameters: TFunctionParams read FParameters write SetParameters;
     property OnExecute: TPHPClassMethodExecute read FOnExecute write FOnExecute;
+    /// A static method raises OnExecuteStatic instead of OnExecute.
+    property IsStatic: Boolean read FIsStatic write FIsStatic default False;
+    property OnExecuteStatic: TPHPStaticMethodExecute read FOnExecuteStatic
+      write FOnExecuteStatic;
   end;
 
 implementation
@@ -56,6 +67,8 @@ begin
     FTag := TPHPClassMethod(Source).FTag;
     FParameters.Assign(TPHPClassMethod(Source).FParameters);
     FOnExecute := TPHPClassMethod(Source).FOnExecute;
+    FIsStatic := TPHPClassMethod(Source).FIsStatic;
+    FOnExecuteStatic := TPHPClassMethod(Source).FOnExecuteStatic;
   end
   else
     inherited;

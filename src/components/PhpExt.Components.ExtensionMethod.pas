@@ -8,16 +8,16 @@ interface
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Core.Types, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject,
-  PhpExt.Components.ClassProperties, PhpExt.Components.PHPClassMethod;
+  PhpExt.Components.PHPPropertyValues, PhpExt.Components.PHPClassMethod;
 
 type
   TExtensionMethod = class(TComponent)
   private
     FTarget: TPHPClassMethod;
-    FProperties: TClassProperties;
+    FDeclared: TClassPropertyArray;
   public
     constructor Create(AOwner: TComponent; ATarget: TPHPClassMethod;
-      AProperties: TClassProperties); reintroduce;
+      const ADeclared: TClassPropertyArray); reintroduce;
     function Invoke(const Target: IPhpObject; const Args: IArgumentList): TPhpValue;
   end;
 
@@ -30,11 +30,11 @@ uses
   PhpExt.Components.PHPClassInstance;
 
 constructor TExtensionMethod.Create(AOwner: TComponent; ATarget: TPHPClassMethod;
-  AProperties: TClassProperties);
+  const ADeclared: TClassPropertyArray);
 begin
   inherited Create(AOwner);
   FTarget := ATarget;
-  FProperties := AProperties;
+  FDeclared := ADeclared;
 end;
 
 function TExtensionMethod.Invoke(const Target: IPhpObject;
@@ -44,7 +44,7 @@ var
   Returned: Variant;
   Params: TFunctionParams;
 begin
-  Instance := TPHPClassInstance.Create(Target, FProperties);
+  Instance := TPHPClassInstance.Create(Target, FDeclared);
   try
     Params := CreateCallParams(FTarget.Parameters, Args);
     try

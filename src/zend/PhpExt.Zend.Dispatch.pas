@@ -119,8 +119,14 @@ begin
     raise EPhpExtension.Create('Unknown method');
   Outcome.Args := Bind(ExecuteData, Method.Signature);
   if Method.IsStatic then
-    Outcome.Value := Method.StaticHandler(
-      CreateStaticProperties(GClassApi, Owner.Entry), Outcome.Args)
+  begin
+    if Assigned(Method.StaticHandler) then
+      Outcome.Value := Method.StaticHandler(
+        CreateStaticProperties(GClassApi, Owner.Entry), Outcome.Args)
+    else
+      Outcome.Value := Method.StaticEvent(
+        CreateStaticProperties(GClassApi, Owner.Entry), Outcome.Args);
+  end
   else
   begin
     if (ExecuteData.This.TypeInfo and ZvalTypeMask) <> IS_OBJECT then

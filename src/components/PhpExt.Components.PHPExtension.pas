@@ -7,7 +7,9 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Core.InfoTable, PhpExt.Components.PhpFunctions;
+  PhpExt.Core.InfoTable, PhpExt.Core.Settings,
+  PhpExt.Components.PhpFunctions, PhpExt.Components.Constants,
+  PhpExt.Components.PHPIniEntries;
 
 type
   TPHPModuleInfoEvent = procedure(Sender: TObject; const Table: IInfoTable) of object;
@@ -17,8 +19,13 @@ type
     FModuleName, FVersion: string;
     FFunctions: TPHPFunctions;
     FClasses: TList;
+    FConstants: TPHPConstants;
+    FIniEntries: TPHPIniEntries;
+    FSettings: ISettingsReader;
     FOnModuleInit, FOnModuleShutdown, FOnRequestInit, FOnRequestShutdown: TNotifyEvent;
     FOnModuleInfo: TPHPModuleInfoEvent;
+    procedure SetConstants(Value: TPHPConstants);
+    procedure SetIniEntries(Value: TPHPIniEntries);
     procedure SetFunctions(Value: TPHPFunctions);
     function GetClassCount: Integer;
     function GetClassComponent(Index: Integer): TComponent;
@@ -27,7 +34,14 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    /// Called by TPHPClass.Extension. Classes register in this order.
+    /// Set by the module at load time.
+    procedure UseSettings(const Reader: ISettingsReader);
+    /// The current value of a declared setting; its default before PHP loads it.
+    function IniValue(const Name: string): string;
+    /// PHP quantity such as 64 or 16K. Raises when malformed.
+    function IniInteger(const Name: string): Int64;
+    function IniBoolean(const Name: string): Boolean;
+    /// Called by TPHPClass.Extension and TPHPInterface.Extension.
     procedure AttachClass(AClass: TComponent);
     procedure DetachClass(AClass: TComponent);
     property ClassCount: Integer read GetClassCount;
@@ -36,6 +50,8 @@ type
     property ModuleName: string read FModuleName write FModuleName;
     property Version: string read FVersion write FVersion;
     property Functions: TPHPFunctions read FFunctions write SetFunctions;
+    property Constants: TPHPConstants read FConstants write SetConstants;
+    property IniEntries: TPHPIniEntries read FIniEntries write SetIniEntries;
     property OnModuleInit: TNotifyEvent read FOnModuleInit write FOnModuleInit;
     property OnModuleShutdown: TNotifyEvent read FOnModuleShutdown write FOnModuleShutdown;
     property OnRequestInit: TNotifyEvent read FOnRequestInit write FOnRequestInit;
@@ -45,19 +61,70 @@ type
 
 implementation
 
+uses
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Core.ExtensionError, PhpExt.Components.PHPIniEntry;
+
 constructor TPHPExtension.Create(AOwner: TComponent);
 begin
   inherited;
   FVersion := '1.0.0';
   FFunctions := TPHPFunctions.Create(Self);
   FClasses := TList.Create;
+  FConstants := TPHPConstants.Create(Self);
+  FIniEntries := TPHPIniEntries.Create(Self);
 end;
 
 destructor TPHPExtension.Destroy;
 begin
   inherited; { sends the free notifications first }
+  FIniEntries.Free;
+  FConstants.Free;
   FClasses.Free;
   FFunctions.Free;
+end;
+
+procedure TPHPExtension.SetConstants(Value: TPHPConstants);
+begin
+  FConstants.Assign(Value);
+end;
+
+procedure TPHPExtension.SetIniEntries(Value: TPHPIniEntries);
+begin
+  FIniEntries.Assign(Value);
+end;
+
+procedure TPHPExtension.UseSettings(const Reader: ISettingsReader);
+begin
+  FSettings := Reader;
+end;
+
+function TPHPExtension.IniValue(const Name: string): string;
+var
+  Entry: TPHPIniEntry;
+  Raw: RawByteString;
+begin
+  Entry := FIniEntries.ByName(Name);
+  if Entry = nil then
+    raise EPhpExtension.CreateFmt('Unknown setting %s', [Name]);
+  Result := Entry.DefaultValue;
+  if (FSettings <> nil) and FSettings.TryRead(UTF8Encode(Name), Raw) then
+  {$IFDEF FPC}
+    Result := string(AnsiString(Raw));
+  {$ELSE}
+    Result := UTF8ToString(Raw);
+  {$ENDIF}
+end;
+
+function TPHPExtension.IniInteger(const Name: string): Int64;
+begin
+  if not TryParseQuantity(UTF8Encode(IniValue(Name)), Result) then
+    raise EPhpExtension.CreateFmt('Setting %s is not a number', [Name]);
+end;
+
+function TPHPExtension.IniBoolean(const Name: string): Boolean;
+begin
+  Result := IniToBool(UTF8Encode(IniValue(Name)));
 end;
 
 procedure TPHPExtension.AttachClass(AClass: TComponent);

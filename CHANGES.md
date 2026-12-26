@@ -1,5 +1,12 @@
 # Changes
 
+## Class model, constants and INI settings
+* `TPHPClass`: static methods and properties, `Constants`, `ParentClass`,
+  `BuiltInParent`, `ImplementsInterfaces`. New `TPHPInterface`.
+* `TPHPExtension`: `Constants`, `IniEntries`, `IniValue`, `IniInteger`, `IniBoolean`.
+* `core/`: static event methods (`AddStaticEventMethod`).
+* `TPHPClassInstance` now descends from `TPHPPropertyValues`.
+
 ## Optional and default parameters in the components
 * `TFunctionParam` has `Optional`, `DefaultValue`, `DefaultIsNull` and, during a
   call, `Supplied`. Used by `TPHPClass`, `TPHPExtension` and `TPHPLibrary`.

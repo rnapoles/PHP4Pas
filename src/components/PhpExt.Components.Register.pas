@@ -13,12 +13,14 @@ uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Components.Engine, PhpExt.Components.Script,
   PhpExt.Components.WebScript, PhpExt.Components.PhpLibrary,
-  PhpExt.Components.PHPExtension, PhpExt.Components.PHPClass;
+  PhpExt.Components.PHPExtension, PhpExt.Components.PHPClass,
+  PhpExt.Components.PHPInterface;
 
 procedure Register;
 begin
   RegisterComponents('PHP', [TPhpEngine, TPhpScript, TPhpWebScript, TPHPLibrary,
-    TPHPExtension, TPHPClass]);
+    TPHPExtension, TPHPClass,
+    TPHPInterface]);
 end;
 
 end.

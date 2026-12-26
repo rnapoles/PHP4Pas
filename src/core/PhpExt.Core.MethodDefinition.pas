@@ -19,6 +19,7 @@ type
     Handler: TPhpMethod;             { instance methods }
     Event: TPhpMethodEvent;          { instance methods of application objects }
     StaticHandler: TPhpStaticMethod; { static methods }
+    StaticEvent: TPhpStaticEvent;     { static methods of application objects }
     destructor Destroy; override;
   end;
 
