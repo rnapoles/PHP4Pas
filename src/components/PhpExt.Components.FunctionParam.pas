@@ -26,6 +26,7 @@ type
     FValue: Variant;
   public
     constructor Create(ACollection: TCollection); override;
+    procedure Assign(Source: TPersistent); override;
     /// The argument of the current call.
     property Value: Variant read FValue write FValue;
   published
@@ -41,6 +42,18 @@ constructor TFunctionParam.Create(ACollection: TCollection);
 begin
   inherited;
   FParamType := ptString;
+end;
+
+procedure TFunctionParam.Assign(Source: TPersistent);
+begin
+  if Source is TFunctionParam then
+  begin
+    FName := TFunctionParam(Source).FName;
+    FParamType := TFunctionParam(Source).FParamType;
+    FValue := TFunctionParam(Source).FValue;
+  end
+  else
+    inherited;
 end;
 
 end.

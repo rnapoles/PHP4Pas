@@ -22,7 +22,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Variants{$ELSE}Variants{$ENDIF},
-  PhpExt.Components.ArgumentBinder, PhpExt.Components.VariantValues;
+  PhpExt.Components.ArgumentBinder, PhpExt.Components.FunctionParams,
+  PhpExt.Components.VariantValues;
 
 constructor TExtensionFunction.Create(AOwner: TComponent; ATarget: TPHPFunction);
 begin
@@ -33,11 +34,16 @@ end;
 function TExtensionFunction.Invoke(const Args: IArgumentList): TPhpValue;
 var
   Returned: Variant;
+  Params: TFunctionParams;
 begin
-  BindArguments(FTarget.Parameters, Args);
-  Returned := Null;
-  FTarget.OnExecute(FTarget, FTarget.Parameters, Returned);
-  Result := FromVariant(Returned);
+  Params := CreateCallParams(FTarget.Parameters, Args);
+  try
+    Returned := Null;
+    FTarget.OnExecute(FTarget, Params, Returned);
+    Result := FromVariant(Returned);
+  finally
+    Params.Free;
+  end;
 end;
 
 end.

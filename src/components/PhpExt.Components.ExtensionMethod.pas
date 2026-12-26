@@ -25,7 +25,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Variants{$ELSE}Variants{$ENDIF},
-  PhpExt.Components.ArgumentBinder, PhpExt.Components.VariantValues,
+  PhpExt.Components.ArgumentBinder, PhpExt.Components.FunctionParams,
+  PhpExt.Components.VariantValues,
   PhpExt.Components.PHPClassInstance;
 
 constructor TExtensionMethod.Create(AOwner: TComponent; ATarget: TPHPClassMethod;
@@ -41,13 +42,18 @@ function TExtensionMethod.Invoke(const Target: IPhpObject;
 var
   Instance: TPHPClassInstance;
   Returned: Variant;
+  Params: TFunctionParams;
 begin
   Instance := TPHPClassInstance.Create(Target, FProperties);
   try
-    BindArguments(FTarget.Parameters, Args);
-    Returned := Null;
-    FTarget.OnExecute(FTarget, Instance, FTarget.Parameters, Returned);
-    Result := FromVariant(Returned);
+    Params := CreateCallParams(FTarget.Parameters, Args);
+    try
+      Returned := Null;
+      FTarget.OnExecute(FTarget, Instance, Params, Returned);
+      Result := FromVariant(Returned);
+    finally
+      Params.Free;
+    end;
   finally
     Instance.Free;
   end;

@@ -16,6 +16,8 @@ type
   public
     constructor Create(AOwner: TPersistent);
     function Add: TFunctionParam;
+    /// An independent copy with the same owner. The caller frees it.
+    function Clone: TFunctionParams;
     function ParamByName(const AName: string): TFunctionParam;
     property Items[Index: Integer]: TFunctionParam read GetItem; default;
   end;
@@ -33,6 +35,17 @@ end;
 function TFunctionParams.Add: TFunctionParam;
 begin
   Result := TFunctionParam(inherited Add);
+end;
+
+function TFunctionParams.Clone: TFunctionParams;
+begin
+  Result := TFunctionParams.Create(Owner);
+  try
+    Result.Assign(Self);
+  except
+    Result.Free;
+    raise;
+  end;
 end;
 
 function TFunctionParams.GetItem(Index: Integer): TFunctionParam;

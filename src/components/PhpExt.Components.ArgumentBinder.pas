@@ -1,4 +1,5 @@
-/// Moves the arguments of a call into the published parameters.
+/// Gives every call its own copy of the published parameters, so recursive and
+/// concurrent calls cannot overwrite each other's values.
 unit PhpExt.Components.ArgumentBinder;
 
 {$I ../PhpExt.inc}
@@ -8,19 +9,28 @@ interface
 uses
   PhpExt.Core.ArgumentList, PhpExt.Components.FunctionParams;
 
-procedure BindArguments(Params: TFunctionParams; const Args: IArgumentList);
+/// Declared is only read. The caller frees the result.
+function CreateCallParams(Declared: TFunctionParams;
+  const Args: IArgumentList): TFunctionParams;
 
 implementation
 
 uses
   PhpExt.Components.VariantValues;
 
-procedure BindArguments(Params: TFunctionParams; const Args: IArgumentList);
+function CreateCallParams(Declared: TFunctionParams;
+  const Args: IArgumentList): TFunctionParams;
 var
   I: Integer;
 begin
-  for I := 0 to Params.Count - 1 do
-    Params[I].Value := ToVariant(Args.Value(I), Params[I].ParamType);
+  Result := Declared.Clone;
+  try
+    for I := 0 to Result.Count - 1 do
+      Result[I].Value := ToVariant(Args.Value(I), Result[I].ParamType);
+  except
+    Result.Free;
+    raise;
+  end;
 end;
 
 end.

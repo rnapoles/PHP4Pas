@@ -1,5 +1,12 @@
 # Changes
 
+## Per-call parameters
+* Breaking: `OnExecute` of `TPHPLibrary`, `TPHPExtension` and `TPHPClass` now
+  receives a per-call copy of the parameters. The declared collection no longer
+  holds argument values.
+* Fixed: assigning a parameter or function parameter collection raised a
+  conversion error because `TFunctionParam` had no `Assign`.
+
 ## TPHPExtension and TPHPClass
 * New components port `phpModules.pas` and `phpClass.pas` on top of `core/` and
   `zend/`. See `docs/porting-extension-and-class.md` and `samples/`.

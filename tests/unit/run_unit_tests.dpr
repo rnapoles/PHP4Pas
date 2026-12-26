@@ -6,6 +6,10 @@ program run_unit_tests;
 uses
   {$IFDEF FPC}{$IFDEF UNIX}cthreads,{$ENDIF}{$ENDIF}
   TestKit,
+  FunctionParamAssignTests in 'FunctionParamAssignTests.pas',
+  LibraryReentrancyTests in 'LibraryReentrancyTests.pas',
+  MethodReentrancyTests in 'MethodReentrancyTests.pas',
+  FunctionReentrancyTests in 'FunctionReentrancyTests.pas',
   PhpClassComponentTests in 'PhpClassComponentTests.pas',
   ExtensionBuilderTests in 'ExtensionBuilderTests.pas',
   BackgroundRunTests in 'BackgroundRunTests.pas',

@@ -16,8 +16,10 @@
 * Properties have a `PropertyType` (string, int, float, bool) that PHP enforces.
 * `OnExecute` receives a `TPHPClassInstance`, valid during that call only.
 * Method and function parameters are all required.
-* `Parameters[i].Value` is shared per method: read it before calling back into
-  PHP, because a recursive call overwrites it.
+* The `Parameters` passed to `OnExecute` is a copy made for that call and freed
+  afterwards: do not keep a reference to it. Read values from it, not from
+  `Sender`'s `Parameters`, which only declares names and types. This also
+  applies to `TPHPLibrary`. Your own fields are still shared between calls.
 * `OnModuleInfo` receives an `IInfoTable` and adds rows to the standard table.
 * Events have no `TSRMLS` argument.
 
