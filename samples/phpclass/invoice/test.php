@@ -42,4 +42,17 @@ expect($named->total() === 116, 'named arguments');
 $quantity = (new ReflectionMethod(Invoice::class, 'addLine'))->getParameters()[1];
 expect($quantity->isOptional() && $quantity->getDefaultValue() === 1, 'reflection default');
 
+try {
+    $invoice->addLine('1', 1);
+    expect(false, 'string accepted for int');
+} catch (TypeError) {
+}
+expect((string) (new ReflectionMethod('Invoice', 'total'))->getReturnType() === 'int', 'reflection');
+
+try {
+    $invoice->addLine();
+    expect(false, 'missing argument accepted');
+} catch (ArgumentCountError) {
+}
+
 echo "PASS invoice sample\n";

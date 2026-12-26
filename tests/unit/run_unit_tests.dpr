@@ -6,6 +6,7 @@ program run_unit_tests;
 uses
   {$IFDEF FPC}{$IFDEF UNIX}cthreads,{$ENDIF}{$ENDIF}
   TestKit,
+  StrictTypesTests in 'StrictTypesTests.pas',
   ModuleSettingsBuildTests in 'ModuleSettingsBuildTests.pas',
   InheritanceBuildTests in 'InheritanceBuildTests.pas',
   OptionalArgumentBindingTests in 'OptionalArgumentBindingTests.pas',

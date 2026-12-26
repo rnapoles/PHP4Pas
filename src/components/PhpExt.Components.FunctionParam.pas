@@ -24,7 +24,7 @@ type
     FName: string;
     FParamType: TPhpType;
     FValue: Variant;
-    FSupplied, FOptional, FDefaultIsNull: Boolean;
+    FSupplied, FOptional, FDefaultIsNull, FNullable: Boolean;
     FDefaultValue: string;
   public
     constructor Create(ACollection: TCollection); override;
@@ -35,6 +35,8 @@ type
     property Supplied: Boolean read FSupplied write FSupplied;
   published
     property Name: string read FName write FName;
+    /// With StrictTypes, PHP may also pass null.
+    property Nullable: Boolean read FNullable write FNullable default False;
     /// The argument is converted to ptString, ptInt, ptFloat or ptBool;
     /// any other type passes it on unchanged.
     property ParamType: TPhpType read FParamType write FParamType default ptString;
@@ -65,6 +67,7 @@ begin
     FOptional := TFunctionParam(Source).FOptional;
     FDefaultValue := TFunctionParam(Source).FDefaultValue;
     FDefaultIsNull := TFunctionParam(Source).FDefaultIsNull;
+    FNullable := TFunctionParam(Source).FNullable;
   end
   else
     inherited;

@@ -17,7 +17,7 @@ uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Core.Signature, PhpExt.Core.ExtensionError,
   PhpExt.Components.PhpFunction, PhpExt.Components.PHPClass,
-  PhpExt.Components.PHPInterface, PhpExt.Components.ParamSignature,
+  PhpExt.Components.PHPInterface, PhpExt.Components.DeclaredReturn, PhpExt.Components.ParamSignature,
   PhpExt.Components.ExtensionFunction, PhpExt.Components.ExtensionLifecycle,
   PhpExt.Components.ExtensionInfo, PhpExt.Components.TypeOrder,
   PhpExt.Components.ClassBuilder, PhpExt.Components.InterfaceBuilder;
@@ -35,7 +35,10 @@ begin
       raise EPhpExtension.CreateFmt('Function %s has no OnExecute', [Source.FunctionName]);
     Adapter := TExtensionFunction.Create(Extension, Source);
     Definition.Functions.AddEvent(UTF8Encode(Source.FunctionName),
-      ParamsSignature(Source.Parameters), ptMixed, Adapter.Invoke);
+      ParamsSignature(Source.Parameters, Source.StrictTypes),
+      DeclaredReturn(Source), Adapter.Invoke, DeclaredReturnNullable(Source));
+    Definition.Functions.Find(UTF8Encode(Source.FunctionName))
+      .Signature.TypeErrors := Source.StrictTypes;
   end;
 end;
 

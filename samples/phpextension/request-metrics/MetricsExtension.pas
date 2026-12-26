@@ -48,6 +48,8 @@ begin
   Fn := FExtension.Functions.Add;
   Fn.FunctionName := 'metrics_hit';
   Fn.OnExecute := Hit;
+  Fn.StrictTypes := True;
+  Fn.ReturnType := ptInt;
   Argument := Fn.Parameters.Add;
   Argument.Name := 'count';
   Argument.ParamType := ptInt;

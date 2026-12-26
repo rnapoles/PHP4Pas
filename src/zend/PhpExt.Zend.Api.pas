@@ -55,6 +55,7 @@ type
       Value: PAnsiChar; ValueLen: NativeUInt): Integer; cdecl;
     { addresses of the engine's zend_class_entry* variables }
     ExceptionClass, RuntimeClass, InvalidArgumentClass, OverflowClass, LogicClass: PPointer;
+    TypeErrorClass, ArgumentCountErrorClass: PPointer;
     UpdateLong: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt; Value: Int64); cdecl;
     UpdateString: procedure(Scope, Obj: Pointer; Name: PAnsiChar; NameLen: NativeUInt;
       Value: PAnsiChar; ValueLen: NativeUInt); cdecl;
@@ -173,6 +174,8 @@ begin
   Api.InvalidArgumentClass := ResolveSymbol('spl_ce_InvalidArgumentException', 0);
   Api.OverflowClass := ResolveSymbol('spl_ce_OverflowException', 0);
   Api.LogicClass := ResolveSymbol('spl_ce_LogicException', 0);
+  Api.TypeErrorClass := ResolveSymbol('zend_ce_type_error', 0);
+  Api.ArgumentCountErrorClass := ResolveSymbol('zend_ce_argument_count_error', 0);
   @Api.UpdateLong := ResolveSymbol('zend_update_property_long', 40);
   @Api.UpdateString := ResolveSymbol('zend_update_property_stringl', 48);
   @Api.ReadProperty := ResolveSymbol('zend_read_property', 48);
@@ -198,6 +201,8 @@ begin
     (Api.ExceptionClass <> nil) and
     (Api.RuntimeClass <> nil) and
     (Api.InvalidArgumentClass <> nil) and
+    (Api.TypeErrorClass <> nil) and
+    (Api.ArgumentCountErrorClass <> nil) and
     (Api.OverflowClass <> nil) and
     (Api.LogicClass <> nil) and
     Assigned(Api.UpdateLong) and Assigned(Api.UpdateString) and

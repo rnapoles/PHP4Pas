@@ -460,3 +460,22 @@ from `Output`:
   too low to start it, `ErrorsCollected` is False and messages stay in `Output`.
 - The report passes through a private temporary file that the script itself
   could modify. Do not treat it as trustworthy for untrusted code.
+
+## Strict types in components
+
+Set `StrictTypes` on a `TPHPFunction`, `TPHPClassMethod` or
+`TPHPInterfaceMethod` to declare each parameter's `ParamType` and the
+`ReturnType` to PHP (visible through reflection).
+
+    Method.StrictTypes := True;
+    Method.ReturnType := ptInt;       // ptMixed, ptBool, ptInt, ptFloat, ptString, ptVoid
+    Param.ParamType := ptInt;
+    Param.Nullable := True;           // ?int
+
+* No conversion takes place, as with `declare(strict_types=1)`, even when the
+  calling script is not strict. An int is accepted where a float is declared.
+* A wrong argument or return value raises `TypeError`; a missing argument raises
+  `ArgumentCountError`.
+* Array and callable types are rejected, because events cannot receive them.
+* A method and the interface or parent method it implements must use the same
+  types, so set `StrictTypes` on both.

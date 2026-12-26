@@ -64,6 +64,7 @@ var
   begin
     Result := Invoice.Methods.Add;
     Result.Name := Name;
+    Result.StrictTypes := True;
     Result.OnExecute := Handler;
   end;
 
@@ -103,7 +104,9 @@ begin
   Argument(Target, 'unitCents', ptInt);
   OptionalArgument(Target, 'quantity', ptInt, '1');
 
-  Method('total', Total);
+  Target.ReturnType := ptVoid;
+
+  Method('total', Total).ReturnType := ptInt;
 end;
 
 procedure TInvoiceModule.Construct(Sender: TObject; Invoice: TPHPClassInstance;

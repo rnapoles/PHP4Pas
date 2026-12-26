@@ -17,7 +17,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpCallable, PhpExt.Core.PhpArray;
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.TypeMismatch, PhpExt.Core.ArgumentCount,
+  PhpExt.Core.PhpCallable, PhpExt.Core.PhpArray;
 
 type
   TSlot = record
@@ -140,6 +141,29 @@ begin
   NewValue := FSlots[Index].Output;
 end;
 
+procedure RaiseMismatch(Signature: TPhpSignature; Index: Integer;
+  const Declared: TPhpParam);
+var
+  Text: string;
+begin
+  Text := Format('Argument #%d ($%s) must be of type %s',
+    [Index + 1, string(Declared.Name), TypeName(Declared.Kind)]);
+  if Signature.TypeErrors then
+    raise EPhpTypeMismatch.Create(Text);
+  raise EPhpArgument.Create(Text);
+end;
+
+procedure RaiseTooFew(Signature: TPhpSignature; Given: Integer);
+var
+  Text: string;
+begin
+  Text := Format('%s() expects at least %d argument(s), %d given',
+    [string(Signature.Name), Signature.Required, Given]);
+  if Signature.TypeErrors then
+    raise EPhpArgumentCount.Create(Text);
+  raise EPhpArgument.Create(Text);
+end;
+
 function BindArguments(Signature: TPhpSignature;
   const Passed: array of TPhpValue; const Present: array of Boolean): IArgumentList;
 var
@@ -161,15 +185,13 @@ begin
     if Args.FSlots[I].Supplied then
     begin
       if not Accepts(Declared.Kind, Declared.Nullable, Passed[I]) then
-        raise EPhpArgument.CreateFmt('Argument #%d ($%s) must be of type %s',
-          [I + 1, string(Declared.Name), TypeName(Declared.Kind)]);
+        RaiseMismatch(Signature, I, Declared);
       Args.FSlots[I].Value := Passed[I];
     end
     else if Declared.Optional then
       Args.FSlots[I].Value := Declared.Default
     else
-      raise EPhpArgument.CreateFmt('%s() expects at least %d argument(s), %d given',
-        [string(Signature.Name), Signature.Required, Length(Passed)]);
+      RaiseTooFew(Signature, Length(Passed));
   end;
 end;
 

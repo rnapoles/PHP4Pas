@@ -42,6 +42,7 @@ uses
   PhpExt.Components.PHPInterfaceMethod,
   PhpExt.Components.PHPInterfaceMethods,
   PhpExt.Components.PHPInterface,
+  PhpExt.Components.TypedCallable, PhpExt.Components.DeclaredReturn, PhpExt.Core.TypeMismatch, PhpExt.Core.ArgumentCount, 
   PhpExt.Components.PhpFunction,
   PhpExt.Components.PhpFunctions,
   PhpExt.Components.PhpLibrary,

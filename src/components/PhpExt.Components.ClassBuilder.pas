@@ -19,7 +19,7 @@ uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.Signature, PhpExt.Core.Members, PhpExt.Core.ExtensionError,
   PhpExt.Core.ClassDefinition, PhpExt.Components.PHPClassMethod,
-  PhpExt.Components.ClassProperty, PhpExt.Components.ParamSignature,
+  PhpExt.Components.ClassProperty, PhpExt.Components.DeclaredReturn, PhpExt.Components.ParamSignature,
   PhpExt.Components.ExtensionMethod, PhpExt.Components.ExtensionStaticMethod,
   PhpExt.Components.DeclaredProperties;
 
@@ -40,7 +40,9 @@ begin
   Adapter := TExtensionStaticMethod.Create(Extension, Source,
     DeclaredProperties(Extension, Owner, True));
   Target.AddStaticEventMethod(UTF8Encode(Source.Name),
-    ParamsSignature(Source.Parameters), ptMixed, Adapter.Invoke);
+    ParamsSignature(Source.Parameters, Source.StrictTypes),
+    DeclaredReturn(Source), Adapter.Invoke, DeclaredReturnNullable(Source));
+  Target.FindMethod(UTF8Encode(Source.Name)).Signature.TypeErrors := Source.StrictTypes;
 end;
 
 procedure AddInstance(Extension: TPHPExtension; Owner: TPHPClass;
@@ -48,15 +50,22 @@ procedure AddInstance(Extension: TPHPExtension; Owner: TPHPClass;
 var
   Adapter: TExtensionMethod;
   Returns: TPhpType;
+  Nullable: Boolean;
 begin
   RequireHandler(Assigned(Source.OnExecute), Owner, Source);
-  Returns := ptMixed;
-  if SameText(Source.Name, '__construct') then
-    Returns := ptNone;
+  Returns := ptNone;
+  Nullable := False;
+  if not SameText(Source.Name, '__construct') then
+  begin
+    Returns := DeclaredReturn(Source);
+    Nullable := DeclaredReturnNullable(Source);
+  end;
   Adapter := TExtensionMethod.Create(Extension, Source,
     DeclaredProperties(Extension, Owner, False));
   Target.AddEventMethod(UTF8Encode(Source.Name),
-    ParamsSignature(Source.Parameters), Returns, Adapter.Invoke);
+    ParamsSignature(Source.Parameters, Source.StrictTypes), Returns,
+    Adapter.Invoke, Nullable);
+  Target.FindMethod(UTF8Encode(Source.Name)).Signature.TypeErrors := Source.StrictTypes;
 end;
 
 procedure AddBases(Source: TPHPClass; Definition: TModuleDefinition;

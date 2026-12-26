@@ -15,7 +15,7 @@ implementation
 
 uses
   PhpExt.Core.Signature, PhpExt.Core.ClassDefinition,
-  PhpExt.Components.ParamSignature;
+  PhpExt.Components.DeclaredReturn, PhpExt.Components.ParamSignature;
 
 procedure BuildInterface(Source: TPHPInterface; Definition: TModuleDefinition);
 var
@@ -31,7 +31,8 @@ begin
       Source.Constants[I].ConstantValue);
   for I := 0 to Source.Methods.Count - 1 do
     Target.AddAbstractMethod(UTF8Encode(Source.Methods[I].Name),
-      ParamsSignature(Source.Methods[I].Parameters), ptMixed);
+      ParamsSignature(Source.Methods[I].Parameters, Source.Methods[I].StrictTypes),
+      DeclaredReturn(Source.Methods[I]), DeclaredReturnNullable(Source.Methods[I]));
 end;
 
 end.

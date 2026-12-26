@@ -61,7 +61,8 @@ type
       ReturnNullable: Boolean = False; Visibility: TVisibility = viPublic);
     /// A static method implemented by an application object.
     procedure AddStaticEventMethod(const AName: RawByteString;
-      const Params: array of TPhpParam; Returns: TPhpType; Event: TPhpStaticEvent);
+      const Params: array of TPhpParam; Returns: TPhpType; Event: TPhpStaticEvent;
+      ReturnNullable: Boolean = False);
     /// Interface method.
     procedure AddAbstractMethod(const AName: RawByteString;
       const Params: array of TPhpParam; Returns: TPhpType;
@@ -277,14 +278,15 @@ begin
 end;
 
 procedure TClassDefinition.AddStaticEventMethod(const AName: RawByteString;
-  const Params: array of TPhpParam; Returns: TPhpType; Event: TPhpStaticEvent);
+  const Params: array of TPhpParam; Returns: TPhpType; Event: TPhpStaticEvent;
+  ReturnNullable: Boolean);
 var
   Method: TMethodDefinition;
 begin
   RequireKind(ckClass);
   if not Assigned(Event) then
     raise EPhpExtension.Create('Method handler is required');
-  Method := NewMethod(AName, Params, Returns, False, viPublic);
+  Method := NewMethod(AName, Params, Returns, ReturnNullable, viPublic);
   Method.StaticEvent := Event;
   Method.IsStatic := True;
   FMethods.Add(Method);

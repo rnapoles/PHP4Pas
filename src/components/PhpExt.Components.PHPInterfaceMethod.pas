@@ -7,10 +7,11 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Components.FunctionParams;
+  PhpExt.Components.FunctionParams,
+  PhpExt.Components.TypedCallable;
 
 type
-  TPHPInterfaceMethod = class(TCollectionItem)
+  TPHPInterfaceMethod = class(TTypedCallable)
   private
     FName: string;
     FParameters: TFunctionParams;
@@ -44,6 +45,7 @@ procedure TPHPInterfaceMethod.Assign(Source: TPersistent);
 begin
   if Source is TPHPInterfaceMethod then
   begin
+    inherited;
     FName := TPHPInterfaceMethod(Source).FName;
     FParameters.Assign(TPHPInterfaceMethod(Source).FParameters);
   end

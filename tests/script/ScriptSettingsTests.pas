@@ -60,6 +60,16 @@ begin
   end;
   Check(Func.Parameters[0].ParamType = ptString, 'default parameter type');
   Func.OnExecute := Handlers.Join;
+  Func := Lib.Functions.Add;
+  Func.FunctionName := 'typed_join';
+  Func.StrictTypes := True;
+  Func.ReturnType := ptString;
+  with Func.Parameters.Add do
+  begin
+    Name := 'number';
+    ParamType := ptInt;
+  end;
+  Func.OnExecute := Handlers.Join;
   Script.AddLibrary(Lib);
   Engine.ObjectBridge := True;
   Engine.Active := True;
@@ -77,6 +87,15 @@ begin
   Script.RunCode('$z = $x + $y;');
   Same('5', AnsiString(Script.VariableByName('z').Value));
   CheckEquals(2, Script.VariableCount);
+end;
+
+procedure StrictLibraryFunction;
+begin
+  StartInProcess;
+  Same('TypeError,int,string', Script.RunCode(
+    'try { typed_join("5"); } catch (TypeError $e) { echo "TypeError"; }' +
+    '$f = new ReflectionFunction("typed_join");' +
+    'echo ",", $f->getParameters()[0]->getType(), ",", $f->getReturnType();'));
 end;
 
 procedure TypedValuesAndConstants;
@@ -280,6 +299,7 @@ begin
   Test('files run and RegisterGlobals off uses $_GET', RunsFilesAndGet);
   Test('object instances are usable from PHP', ObjectInstances);
   Test('process backend: ini path, options and values', ProcessBackend);
+  Test('a strict library function raises TypeError', StrictLibraryFunction);
   Test('ReportDLLError off records the failure', SilentLoadFailure);
 end;
 

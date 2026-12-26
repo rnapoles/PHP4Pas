@@ -8,7 +8,8 @@ interface
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   PhpExt.Components.FunctionParams, PhpExt.Components.PHPClassInstance,
-  PhpExt.Components.PHPPropertyValues;
+  PhpExt.Components.PHPPropertyValues,
+  PhpExt.Components.TypedCallable;
 
 type
   TPHPClassMethodExecute = procedure(Sender: TObject; Instance: TPHPClassInstance;
@@ -18,7 +19,7 @@ type
   TPHPStaticMethodExecute = procedure(Sender: TObject; Statics: TPHPPropertyValues;
     Parameters: TFunctionParams; var ReturnValue: Variant) of object;
 
-  TPHPClassMethod = class(TCollectionItem)
+  TPHPClassMethod = class(TTypedCallable)
   private
     FName: string;
     FTag: Integer;
@@ -63,6 +64,7 @@ procedure TPHPClassMethod.Assign(Source: TPersistent);
 begin
   if Source is TPHPClassMethod then
   begin
+    inherited;
     FName := TPHPClassMethod(Source).FName;
     FTag := TPHPClassMethod(Source).FTag;
     FParameters.Assign(TPHPClassMethod(Source).FParameters);

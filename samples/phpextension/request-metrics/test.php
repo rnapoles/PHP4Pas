@@ -20,6 +20,11 @@ try {
 } catch (Exception $error) {
 }
 
+try {
+    metrics_hit('2');
+    expect(false, 'string accepted');
+} catch (TypeError) {
+}
 ob_start();
 phpinfo(INFO_MODULES);
 expect(str_contains(ob_get_clean(), 'Requests served'), 'phpinfo row');

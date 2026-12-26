@@ -21,7 +21,7 @@ uses
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Embed.HostExtension,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
   PhpExt.Components.FunctionProxy, PhpExt.Components.ObjectFunctions,
-  PhpExt.Components.ParamSignature,
+  PhpExt.Components.DeclaredReturn, PhpExt.Components.ParamSignature,
   {$ENDIF}
   PhpExt.Embed.EmbedError;
 
@@ -51,7 +51,10 @@ begin
         raise EPhpEmbed.CreateFmt('Function %s has no OnExecute', [Target.FunctionName]);
       Proxy := TFunctionProxy.Create(GProxies, Source, Target);
       Extension.Definition.Functions.AddEvent(UTF8Encode(Target.FunctionName),
-        ParamsSignature(Target.Parameters), ptMixed, Proxy.Invoke);
+        ParamsSignature(Target.Parameters, Target.StrictTypes),
+        DeclaredReturn(Target), Proxy.Invoke, DeclaredReturnNullable(Target));
+      Extension.Definition.Functions.Find(UTF8Encode(Target.FunctionName))
+        .Signature.TypeErrors := Target.StrictTypes;
     end;
   end;
 end;

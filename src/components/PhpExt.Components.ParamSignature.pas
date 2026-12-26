@@ -11,8 +11,9 @@ uses
 type
   TPhpParamArray = array of TPhpParam;
 
-/// Parameters are untyped in PHP; FunctionCall converts them to ParamType.
-function ParamsSignature(Params: TFunctionParams): TPhpParamArray;
+/// Unless Strict, parameters are untyped in PHP.
+function ParamsSignature(Params: TFunctionParams;
+  Strict: Boolean = False): TPhpParamArray;
 
 implementation
 
@@ -29,7 +30,21 @@ begin
     raise EPhpExtension.CreateFmt('Parameter %s: invalid default value', [Name]);
 end;
 
-function ParamsSignature(Params: TFunctionParams): TPhpParamArray;
+{ Untyped parameters accept anything; the binder converts to ParamType. }
+function DeclaredParam(Source: TFunctionParam; const Name: string;
+  Strict: Boolean): TPhpParam;
+begin
+  if not Strict then
+    Exit(Param(UTF8Encode(Name), ptMixed));
+  if Source.ParamType in [ptArray, ptCallable] then
+    raise EPhpExtension.CreateFmt('Parameter %s: events cannot receive this type', [Name]);
+  Result := Param(UTF8Encode(Name), Source.ParamType);
+  if Source.Nullable and (Source.ParamType <> ptMixed) then
+    Result := Result.AsNullable;
+end;
+
+function ParamsSignature(Params: TFunctionParams;
+  Strict: Boolean): TPhpParamArray;
 var
   I: Integer;
   Name: string;
@@ -40,7 +55,7 @@ begin
     Name := Params[I].Name;
     if Name = '' then
       Name := 'arg' + IntToStr(I + 1);
-    Result[I] := Param(UTF8Encode(Name), ptMixed);
+    Result[I] := DeclaredParam(Params[I], Name, Strict);
     if Params[I].Optional then
       Result[I] := Result[I].WithDefault(DeclaredDefault(Params[I], Name));
   end;

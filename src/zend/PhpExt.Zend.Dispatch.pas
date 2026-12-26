@@ -26,7 +26,8 @@ uses
   PhpExt.Core.MethodDefinition, PhpExt.Core.ThrowError,
   PhpExt.Zend.Marshal, PhpExt.Zend.Objects, PhpExt.Zend.StaticProperties,
   PhpExt.Zend.Guard,
-  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.CallbackAborted, PhpExt.Core.ArgumentList;
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.TypeMismatch, PhpExt.Core.ArgumentCount,
+  PhpExt.Core.CallbackAborted, PhpExt.Core.ArgumentList;
 
 var
   GApi: TZendApi;
@@ -73,7 +74,12 @@ begin
   if (Signature.Returns = ptVoid) and (Value.Kind <> pvNull) then
     raise EPhpExtension.Create('A void function returned a value');
   if not Accepts(Signature.Returns, Signature.ReturnNullable, Value) then
+  begin
+    if Signature.TypeErrors then
+      raise EPhpTypeMismatch.CreateFmt('%s(): Return value must be of type %s',
+        [string(Signature.Name), TypeName(Signature.Returns)]);
     raise EPhpExtension.Create('Function returned an unexpected type');
+  end;
   { a float return type must produce a float zval }
   if (Signature.Returns = ptFloat) and (Value.Kind = pvInt) then
     Result := TPhpValue.FromFloat(Value.Int);
@@ -164,6 +170,14 @@ begin
     Result := GClassApi.InvalidArgumentClass^;
 end;
 
+function EngineEntry(Variable: PPointer): Pointer;
+begin
+  if (GClasses = nil) or (Variable = nil) then
+    Result := nil
+  else
+    Result := Variable^;
+end;
+
 { No Pascal exception may unwind into the C engine. }
 function Invoke(ExecuteData: PZendExecuteData): TOutcome;
 begin
@@ -187,6 +201,16 @@ begin
       Result.Error := AnsiString(E.Message);
       Result.ErrorClass := ThrowableEntry(E.PhpClassName);
       Result.ErrorCode := E.Code;
+    end;
+    on E: EPhpArgumentCount do
+    begin
+      Result.Error := AnsiString(E.Message);
+      Result.ErrorClass := EngineEntry(GClassApi.ArgumentCountErrorClass);
+    end;
+    on E: EPhpTypeMismatch do
+    begin
+      Result.Error := AnsiString(E.Message);
+      Result.ErrorClass := EngineEntry(GClassApi.TypeErrorClass);
     end;
     on E: EPhpArgument do
     begin

@@ -29,6 +29,7 @@ type
     FReturns: TPhpType;
     FReturnNullable: Boolean;
     FRequired: Integer;
+    FTypeErrors: Boolean;
     function GetParam(Index: Integer): TPhpParam;
     function GetCount: Integer;
   public
@@ -38,6 +39,8 @@ type
     property Count: Integer read GetCount;
     property Required: Integer read FRequired;
     property Params[Index: Integer]: TPhpParam read GetParam; default;
+    /// Mismatches raise TypeError instead of InvalidArgumentException.
+    property TypeErrors: Boolean read FTypeErrors write FTypeErrors;
     property Returns: TPhpType read FReturns;
     property ReturnNullable: Boolean read FReturnNullable;
   end;

@@ -1,5 +1,12 @@
 # Changes
 
+## Opt-in strict types
+* `StrictTypes`, `ReturnType` and `ReturnNullable` on component functions, class
+  methods and interface methods; `Nullable` on parameters.
+* Strict signatures raise `TypeError` / `ArgumentCountError`. Untyped ones are
+  unchanged (`InvalidArgumentException`).
+* `TPHPFunction` can now be assigned.
+
 ## Class model, constants and INI settings
 * `TPHPClass`: static methods and properties, `Constants`, `ParentClass`,
   `BuiltInParent`, `ImplementsInterfaces`. New `TPHPInterface`.
