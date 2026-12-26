@@ -29,7 +29,8 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Variants{$ELSE}Variants{$ENDIF},
-  PhpExt.Components.VariantValues, PhpExt.Embed.EmbedError;
+  PhpExt.Components.VariantValues, PhpExt.Components.ArgumentBinder,
+  PhpExt.Embed.EmbedError;
 
 {$IFDEF PHPHOSTFUNCTIONS}
 constructor TFunctionProxy.Create(AOwner: TComponent; ALibrary: TPHPLibrary;
@@ -53,14 +54,11 @@ end;
 
 function TFunctionProxy.Invoke(const Args: IArgumentList): TPhpValue;
 var
-  I: Integer;
   Returned: Variant;
 begin
   if (FTarget = nil) or not Assigned(FTarget.OnExecute) then
     raise EPhpEmbed.Create('The function is no longer available');
-  for I := 0 to FTarget.Parameters.Count - 1 do
-    FTarget.Parameters[I].Value :=
-      ToVariant(Args.Value(I), FTarget.Parameters[I].ParamType);
+  BindArguments(FTarget.Parameters, Args);
   Returned := Null;
   FTarget.OnExecute(FTarget, FTarget.Parameters, Returned);
   Result := FromVariant(Returned);

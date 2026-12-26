@@ -90,5 +90,21 @@ demo-objects: demo-dirs
 	$(DEMO) -D$(PHP_DEF) $(ZTS_DEF) demo\phpdemo.dpr
 	$(DEMO_OUT)\phpdemo.exe "$(PHP_LIB)" --selftest --objects
 
+# TPHPExtension and TPHPClass sample extensions.
+SAMPLES = $(OUT)\samples
+
+samples: dirs
+	if not exist $(SAMPLES)\invoice mkdir $(SAMPLES)\invoice
+	if not exist $(SAMPLES)\metrics mkdir $(SAMPLES)\metrics
+	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
+	$(DCC) $(FLAGS) -N0$(SAMPLES)\invoice -E$(SAMPLES) samples\phpclass\invoice\pas_invoice.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll $(PHP_LIB)
+	$(DCC) $(FLAGS) -N0$(SAMPLES)\metrics -E$(SAMPLES) samples\phpextension\request-metrics\pas_metrics.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll $(PHP_LIB)
+
+test-samples: samples
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_metrics.dll samples\phpextension\request-metrics\test.php
+
 clean:
 	if exist $(OUT) rmdir /s /q $(OUT)

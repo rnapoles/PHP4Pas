@@ -92,5 +92,21 @@ lazarus-objects:
 	lazbuild -B -r demo/phpdemo.lpi
 	build\lazarus\phpdemo.exe "$(PHP_DLL)" --selftest --objects
 
+# TPHPExtension and TPHPClass sample extensions.
+SAMPLES = $(OUT)\samples
+
+samples: dirs
+	if not exist $(SAMPLES)\invoice mkdir $(SAMPLES)\invoice
+	if not exist $(SAMPLES)\metrics mkdir $(SAMPLES)\metrics
+	$(FPC) -FU$(OUT)/units -FE$(OUT) tools/pepatch.dpr
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/invoice -FE$(SAMPLES) -opas_invoice.dll samples/phpclass/invoice/pas_invoice.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll "$(PHP_DLL)"
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/metrics -FE$(SAMPLES) -opas_metrics.dll samples/phpextension/request-metrics/pas_metrics.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll "$(PHP_DLL)"
+
+test-samples: samples
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_metrics.dll samples\phpextension\request-metrics\test.php
+
 clean:
 	if exist build\win64-fpc rmdir /s /q build\win64-fpc

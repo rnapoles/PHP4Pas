@@ -1,5 +1,12 @@
 # Changes
 
+## TPHPExtension and TPHPClass
+* New components port `phpModules.pas` and `phpClass.pas` on top of `core/` and
+  `zend/`. See `docs/porting-extension-and-class.md` and `samples/`.
+* `TPHPLibrary` now shares argument binding and parameter declaration with them
+  (`ArgumentBinder`, `ParamSignature`).
+* `make samples`, `make test-samples`; `make test` includes the latter.
+
 ## Breaking
 * `TPhpScript.Variables` is now `TPHPVariables` (was `TStrings`). Use
   `Variables.AddRawString('name=value')` or `AddVariable`.

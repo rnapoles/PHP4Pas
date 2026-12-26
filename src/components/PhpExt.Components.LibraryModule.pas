@@ -21,6 +21,7 @@ uses
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Embed.HostExtension,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
   PhpExt.Components.FunctionProxy, PhpExt.Components.ObjectFunctions,
+  PhpExt.Components.ParamSignature,
   {$ENDIF}
   PhpExt.Embed.EmbedError;
 
@@ -34,9 +35,7 @@ var
   Source: TPHPLibrary;
   Target: TPHPFunction;
   Proxy: TFunctionProxy;
-  Params: array of TPhpParam;
-  L, F, P: Integer;
-  Name: string;
+  L, F: Integer;
 begin
   Extension := THostExtension.Create('pas_library');
   Result := Extension;
@@ -50,17 +49,9 @@ begin
       Target := Source.Functions[F];
       if not Assigned(Target.OnExecute) then
         raise EPhpEmbed.CreateFmt('Function %s has no OnExecute', [Target.FunctionName]);
-      SetLength(Params, Target.Parameters.Count);
-      for P := 0 to High(Params) do
-      begin
-        Name := Target.Parameters[P].Name;
-        if Name = '' then
-          Name := 'arg' + IntToStr(P + 1);
-        Params[P] := Param(UTF8Encode(Name), ptMixed);
-      end;
       Proxy := TFunctionProxy.Create(GProxies, Source, Target);
       Extension.Definition.Functions.AddEvent(UTF8Encode(Target.FunctionName),
-        Params, ptMixed, Proxy.Invoke);
+        ParamsSignature(Target.Parameters), ptMixed, Proxy.Invoke);
     end;
   end;
 end;

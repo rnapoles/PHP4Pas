@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli library test-cli lazarus lazarus-objects clean
+.PHONY: all samples test-samples test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli library test-cli lazarus lazarus-objects clean
 
 all: $(EXT)
 
@@ -29,7 +29,19 @@ test-unit:
 test-integration: $(EXT)
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration test-process test-web
+test: test-unit test-integration test-process test-web test-samples
+
+# TPHPExtension and TPHPClass sample extensions.
+SAMPLES := $(OUT)/samples
+
+samples:
+	@mkdir -p $(SAMPLES)/invoice $(SAMPLES)/metrics
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/invoice -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_invoice.so samples/phpclass/invoice/pas_invoice.dpr
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/metrics -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_metrics.so samples/phpextension/request-metrics/pas_metrics.dpr
+
+test-samples: samples
+	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_invoice.so samples/phpclass/invoice/test.php
+	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_metrics.so samples/phpextension/request-metrics/test.php
 
 # Web requests through the php executable and, when libphp is present, inside
 # the engine (PHP 8.0+).

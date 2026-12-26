@@ -33,6 +33,15 @@
       <Item><Filename Value="../src/components/PhpExt.Components.LibraryRef.pas"/><UnitName Value="PhpExt.Components.LibraryRef"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.LibraryRefs.pas"/><UnitName Value="PhpExt.Components.LibraryRefs"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.Options.pas"/><UnitName Value="PhpExt.Components.Options"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ParamSignature.pas"/><UnitName Value="PhpExt.Components.ParamSignature"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ArgumentBinder.pas"/><UnitName Value="PhpExt.Components.ArgumentBinder"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ClassProperty.pas"/><UnitName Value="PhpExt.Components.ClassProperty"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.ClassProperties.pas"/><UnitName Value="PhpExt.Components.ClassProperties"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.PHPClassInstance.pas"/><UnitName Value="PhpExt.Components.PHPClassInstance"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.PHPClassMethod.pas"/><UnitName Value="PhpExt.Components.PHPClassMethod"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.PHPClassMethods.pas"/><UnitName Value="PhpExt.Components.PHPClassMethods"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.PHPExtension.pas"/><UnitName Value="PhpExt.Components.PHPExtension"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.PHPClass.pas"/><UnitName Value="PhpExt.Components.PHPClass"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PhpFunction.pas"/><UnitName Value="PhpExt.Components.PhpFunction"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PhpFunctions.pas"/><UnitName Value="PhpExt.Components.PhpFunctions"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PhpLibrary.pas"/><UnitName Value="PhpExt.Components.PhpLibrary"/></Item>
