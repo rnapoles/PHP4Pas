@@ -15,7 +15,9 @@
 * The library's `get_module` calls `GetExtensionModule` with a factory function.
 * Properties have a `PropertyType` (string, int, float, bool) that PHP enforces.
 * `OnExecute` receives a `TPHPClassInstance`, valid during that call only.
-* Method and function parameters are all required.
+* Parameters are required unless `Optional` is set. An omitted argument gets
+  `DefaultValue` (or null with `DefaultIsNull`) and `Supplied` is False. This
+  also applies to `TPHPLibrary`.
 * The `Parameters` passed to `OnExecute` is a copy made for that call and freed
   afterwards: do not keep a reference to it. Read values from it, not from
   `Sender`'s `Parameters`, which only declares names and types. This also

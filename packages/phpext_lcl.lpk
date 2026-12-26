@@ -35,6 +35,7 @@
       <Item><Filename Value="../src/components/PhpExt.Components.Options.pas"/><UnitName Value="PhpExt.Components.Options"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.ParamSignature.pas"/><UnitName Value="PhpExt.Components.ParamSignature"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.ArgumentBinder.pas"/><UnitName Value="PhpExt.Components.ArgumentBinder"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.DeclaredValue.pas"/><UnitName Value="PhpExt.Components.DeclaredValue"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.ClassProperty.pas"/><UnitName Value="PhpExt.Components.ClassProperty"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.ClassProperties.pas"/><UnitName Value="PhpExt.Components.ClassProperties"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PHPClassInstance.pas"/><UnitName Value="PhpExt.Components.PHPClassInstance"/></Item>

@@ -67,13 +67,22 @@ var
     Result.OnExecute := Handler;
   end;
 
-  procedure Argument(Target: TPHPClassMethod; const Name: string; Kind: TPhpType);
+  function Argument(Target: TPHPClassMethod; const Name: string;
+    Kind: TPhpType): TFunctionParam;
+  begin
+    Result := Target.Parameters.Add;
+    Result.Name := Name;
+    Result.ParamType := Kind;
+  end;
+
+  procedure OptionalArgument(Target: TPHPClassMethod; const Name: string;
+    Kind: TPhpType; const Default: string);
   var
     Item: TFunctionParam;
   begin
-    Item := Target.Parameters.Add;
-    Item.Name := Name;
-    Item.ParamType := Kind;
+    Item := Argument(Target, Name, Kind);
+    Item.Optional := True;
+    Item.DefaultValue := Default;
   end;
 
 var
@@ -88,11 +97,11 @@ begin
 
   Target := Method('__construct', Construct);
   Argument(Target, 'customer', ptString);
-  Argument(Target, 'taxPercent', ptInt);
+  OptionalArgument(Target, 'taxPercent', ptInt, '16');
 
   Target := Method('addLine', AddLine);
   Argument(Target, 'unitCents', ptInt);
-  Argument(Target, 'quantity', ptInt);
+  OptionalArgument(Target, 'quantity', ptInt, '1');
 
   Method('total', Total);
 end;

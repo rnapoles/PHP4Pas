@@ -17,7 +17,17 @@ function ParamsSignature(Params: TFunctionParams): TPhpParamArray;
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF};
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
+  PhpExt.Core.Types, PhpExt.Core.ExtensionError,
+  PhpExt.Components.FunctionParam, PhpExt.Components.DeclaredValue;
+
+function DeclaredDefault(Source: TFunctionParam; const Name: string): TPhpValue;
+begin
+  if Source.DefaultIsNull then
+    Exit(TPhpValue.Null);
+  if not TryTextToDeclared(Source.ParamType, Source.DefaultValue, Result) then
+    raise EPhpExtension.CreateFmt('Parameter %s: invalid default value', [Name]);
+end;
 
 function ParamsSignature(Params: TFunctionParams): TPhpParamArray;
 var
@@ -31,6 +41,8 @@ begin
     if Name = '' then
       Name := 'arg' + IntToStr(I + 1);
     Result[I] := Param(UTF8Encode(Name), ptMixed);
+    if Params[I].Optional then
+      Result[I] := Result[I].WithDefault(DeclaredDefault(Params[I], Name));
   end;
 end;
 

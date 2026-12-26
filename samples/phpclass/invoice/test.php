@@ -31,4 +31,15 @@ try {
 } catch (TypeError) {
 }
 
+$short = new Invoice('Cy');
+$short->addLine(100);
+expect($short->total() === 116, 'default tax and quantity');
+
+$named = new Invoice(customer: 'Di');
+$named->addLine(unitCents: 100);
+expect($named->total() === 116, 'named arguments');
+
+$quantity = (new ReflectionMethod(Invoice::class, 'addLine'))->getParameters()[1];
+expect($quantity->isOptional() && $quantity->getDefaultValue() === 1, 'reflection default');
+
 echo "PASS invoice sample\n";

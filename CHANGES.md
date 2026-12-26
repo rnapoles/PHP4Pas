@@ -1,5 +1,9 @@
 # Changes
 
+## Optional and default parameters in the components
+* `TFunctionParam` has `Optional`, `DefaultValue`, `DefaultIsNull` and, during a
+  call, `Supplied`. Used by `TPHPClass`, `TPHPExtension` and `TPHPLibrary`.
+
 ## Per-call parameters
 * Breaking: `OnExecute` of `TPHPLibrary`, `TPHPExtension` and `TPHPClass` now
   receives a per-call copy of the parameters. The declared collection no longer

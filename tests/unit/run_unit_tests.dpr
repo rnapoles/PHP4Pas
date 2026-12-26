@@ -6,6 +6,8 @@ program run_unit_tests;
 uses
   {$IFDEF FPC}{$IFDEF UNIX}cthreads,{$ENDIF}{$ENDIF}
   TestKit,
+  OptionalArgumentBindingTests in 'OptionalArgumentBindingTests.pas',
+  OptionalParamSignatureTests in 'OptionalParamSignatureTests.pas',
   FunctionParamAssignTests in 'FunctionParamAssignTests.pas',
   LibraryReentrancyTests in 'LibraryReentrancyTests.pas',
   MethodReentrancyTests in 'MethodReentrancyTests.pas',

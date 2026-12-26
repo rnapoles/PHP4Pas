@@ -26,7 +26,10 @@ begin
   Result := Declared.Clone;
   try
     for I := 0 to Result.Count - 1 do
+    begin
       Result[I].Value := ToVariant(Args.Value(I), Result[I].ParamType);
+      Result[I].Supplied := Args.Supplied(I);
+    end;
   except
     Result.Free;
     raise;

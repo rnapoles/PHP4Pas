@@ -24,16 +24,26 @@ type
     FName: string;
     FParamType: TPhpType;
     FValue: Variant;
+    FSupplied, FOptional, FDefaultIsNull: Boolean;
+    FDefaultValue: string;
   public
     constructor Create(ACollection: TCollection); override;
     procedure Assign(Source: TPersistent); override;
     /// The argument of the current call.
     property Value: Variant read FValue write FValue;
+    /// False when the current call omitted the argument and Value is the default.
+    property Supplied: Boolean read FSupplied write FSupplied;
   published
     property Name: string read FName write FName;
     /// The argument is converted to ptString, ptInt, ptFloat or ptBool;
     /// any other type passes it on unchanged.
     property ParamType: TPhpType read FParamType write FParamType default ptString;
+    /// PHP may omit the argument. Every later parameter must be optional too.
+    property Optional: Boolean read FOptional write FOptional default False;
+    /// Used when an optional argument is omitted; converted to ParamType.
+    property DefaultValue: string read FDefaultValue write FDefaultValue;
+    /// The default is null. Required for array and callable parameters.
+    property DefaultIsNull: Boolean read FDefaultIsNull write FDefaultIsNull default False;
   end;
 
 implementation
@@ -51,6 +61,10 @@ begin
     FName := TFunctionParam(Source).FName;
     FParamType := TFunctionParam(Source).FParamType;
     FValue := TFunctionParam(Source).FValue;
+    FSupplied := TFunctionParam(Source).FSupplied;
+    FOptional := TFunctionParam(Source).FOptional;
+    FDefaultValue := TFunctionParam(Source).FDefaultValue;
+    FDefaultIsNull := TFunctionParam(Source).FDefaultIsNull;
   end
   else
     inherited;

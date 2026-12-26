@@ -28,6 +28,7 @@ uses
   PhpExt.Components.Options,
   PhpExt.Components.ParamSignature,
   PhpExt.Components.ArgumentBinder,
+  PhpExt.Components.DeclaredValue,
   PhpExt.Components.ClassProperty,
   PhpExt.Components.ClassProperties,
   PhpExt.Components.PHPClassInstance,

@@ -51,6 +51,8 @@ begin
   Argument := Fn.Parameters.Add;
   Argument.Name := 'count';
   Argument.ParamType := ptInt;
+  Argument.Optional := True;
+  Argument.DefaultValue := '1';
 
   Fn := FExtension.Functions.Add;
   Fn.FunctionName := 'metrics_requests';

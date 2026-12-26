@@ -30,7 +30,7 @@ type
 implementation
 
 uses
-  PhpExt.Core.ExtensionError, PhpExt.Embed.ScalarText;
+  PhpExt.Core.ExtensionError, PhpExt.Components.DeclaredValue;
 
 constructor TClassProperty.Create(ACollection: TCollection);
 begin
@@ -50,36 +50,11 @@ begin
 end;
 
 function TClassProperty.DefaultValue: TPhpValue;
-var
-  Text: RawByteString;
-
-  procedure Require(Kind: TPhpValueKind);
-  begin
-    Result := TextToScalar(Kind, Text);
-    if Result.Kind <> Kind then
-      raise EPhpExtension.CreateFmt('Property %s: invalid default value', [Name]);
-  end;
-
 begin
-  Text := UTF8Encode(AsString);
-  case FPropertyType of
-    ptString: Result := TPhpValue.FromString(Text);
-    ptBool: Result := TPhpValue.FromBool(AsBoolean);
-    ptInt:
-      begin
-        if Text = '' then
-          Text := '0';
-        Require(pvInt);
-      end;
-    ptFloat:
-      begin
-        if Text = '' then
-          Text := '0';
-        Require(pvFloat);
-      end;
-  else
+  if not (FPropertyType in [ptString, ptBool, ptInt, ptFloat]) then
     raise EPhpExtension.CreateFmt('Property %s: unsupported type', [Name]);
-  end;
+  if not TryTextToDeclared(FPropertyType, AsString, Result) then
+    raise EPhpExtension.CreateFmt('Property %s: invalid default value', [Name]);
 end;
 
 end.

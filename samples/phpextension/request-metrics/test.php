@@ -12,6 +12,7 @@ function expect(bool $ok, string $what): void
 expect(metrics_requests() === 1, 'request event');
 expect(metrics_hit(2) === 2, 'first hit');
 expect(metrics_hit(3) === 5, 'hits accumulate');
+expect(metrics_hit() === 6, 'default step');
 
 try {
     metrics_hit(0);

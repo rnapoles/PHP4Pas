@@ -27,6 +27,7 @@ contains
   PhpExt.Components.Options in '..\src\components\PhpExt.Components.Options.pas',
   PhpExt.Components.ParamSignature in '..\src\components\PhpExt.Components.ParamSignature.pas',
   PhpExt.Components.ArgumentBinder in '..\src\components\PhpExt.Components.ArgumentBinder.pas',
+  PhpExt.Components.DeclaredValue in '..\src\components\PhpExt.Components.DeclaredValue.pas',
   PhpExt.Components.ClassProperty in '..\src\components\PhpExt.Components.ClassProperty.pas',
   PhpExt.Components.ClassProperties in '..\src\components\PhpExt.Components.ClassProperties.pas',
   PhpExt.Components.PHPClassInstance in '..\src\components\PhpExt.Components.PHPClassInstance.pas',
