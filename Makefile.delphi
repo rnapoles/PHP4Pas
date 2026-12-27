@@ -18,7 +18,7 @@ PHP_BIN = C:\php\php.exe
 PHP_LIB = C:\php\php8ts.dll
 !endif
 OUT   = build\win64-delphi
-FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc -Usrc\core;src\zend;src\embed;src\components;src\engine;src\web;tests\web;tests\engine;tests\thread;tests\host;tests\process;sample\cli;sample;tests\unit;tests\support -NSSystem;Winapi -N0$(OUT)\units
+FLAGS = -B -Q -$$O+ -$$Q+ -$$R+ -D$(PHP_DEF) $(ZTS_DEF) -Isrc "-Usrc\core;src\zend;src\embed;src\components;src\engine;src\web;tests\web;tests\engine;tests\thread;tests\host;tests\script;sample\library;tests\process;sample\cli;sample;tests\unit;tests\support" -NSSystem;Winapi -N0$(OUT)\units
 
 all: dirs
 	$(DCC) $(FLAGS) -E$(OUT) sample\pas_sample.dpr
@@ -36,7 +36,7 @@ test-unit: dirs
 test-integration: all
 	$(PHP) tests\integration\run.php $(OUT)\php_pas_sample.dll
 
-test: test-unit test-integration test-process test-web
+test: test-unit test-integration test-process test-web test-samples test-stubs
 
 test-web: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\web\run_web_tests.dpr
@@ -62,6 +62,9 @@ test-thread: dirs
 test-host: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tests\host\run_host_tests.dpr
 	$(OUT)\run_host_tests.exe $(PHP_LIB)
+
+pepatch: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
 
 cli: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) sample\cli\phprun.dpr
@@ -90,10 +93,19 @@ demo-objects: demo-dirs
 	$(DEMO) -D$(PHP_DEF) $(ZTS_DEF) demo\phpdemo.dpr
 	$(DEMO_OUT)\phpdemo.exe "$(PHP_LIB)" --selftest --objects
 
+# TPhpScript settings, values and libraries (PHP 8.0+).
+test-script: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) tests\script\run_script_tests.dpr
+	$(OUT)\run_script_tests.exe "$(PHP_LIB)" "$(PHP_BIN)"
+
+# Sample: TPhpScript.AddLibrary (PHP 8.0+).
+library: dirs
+	$(DCC) $(FLAGS) -CC -E$(OUT) sample\library\librarydemo.dpr
+
 # TPHPExtension and TPHPClass sample extensions.
 SAMPLES = $(OUT)\samples
 
-samples: dirs
+samples: pepatch
 	if not exist $(SAMPLES)\invoice mkdir $(SAMPLES)\invoice
 	if not exist $(SAMPLES)\tickets mkdir $(SAMPLES)\tickets
 	if not exist $(SAMPLES)\metrics mkdir $(SAMPLES)\metrics
@@ -101,21 +113,20 @@ samples: dirs
 	if not exist $(SAMPLES)\shipping mkdir $(SAMPLES)\shipping
 	if not exist $(SAMPLES)\journal mkdir $(SAMPLES)\journal
 	if not exist $(SAMPLES)\report mkdir $(SAMPLES)\report
-	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\invoice -E$(SAMPLES) samples\phpclass\invoice\pas_invoice.dpr
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll $(PHP_LIB)
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll "$(PHP_LIB)"
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\tickets -E$(SAMPLES) samples\phpclass\support-tickets\pas_tickets.dpr
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_tickets.dll $(PHP_LIB)
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_tickets.dll "$(PHP_LIB)"
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\metrics -E$(SAMPLES) samples\phpextension\request-metrics\pas_metrics.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll "$(PHP_LIB)"
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\payments -E$(SAMPLES) samples\phpclass\payments\pas_payments.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_payments.dll "$(PHP_LIB)"
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\shipping -E$(SAMPLES) samples\phpextension\shipping-settings\pas_shipping.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_shipping.dll "$(PHP_LIB)"
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\journal -E$(SAMPLES) samples\nativeobject\journal\pas_journal.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_journal.dll "$(PHP_LIB)"
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\report -E$(SAMPLES) samples\collections\order-report\pas_report.dpr
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll $(PHP_LIB)
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_payments.dll $(PHP_LIB)
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_shipping.dll $(PHP_LIB)
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_journal.dll $(PHP_LIB)
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_report.dll $(PHP_LIB)
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_report.dll "$(PHP_LIB)"
 
 test-samples: samples
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
@@ -125,6 +136,26 @@ test-samples: samples
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_shipping.dll -d pas_shipping.free_from_cents=20000 samples\phpextension\shipping-settings\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_journal.dll samples\nativeobject\journal\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_report.dll samples\collections\order-report\test.php
+
+# PHP stubs for editors and analysers, see docs/stub-generator.md.
+STUBS = $(OUT)\stubs
+
+stubs: all samples
+	if not exist $(STUBS) mkdir $(STUBS)
+	$(PHP) -n -d extension=$(MAKEDIR)\$(OUT)\php_pas_sample.dll tools\gen-stubs.php pas_sample $(STUBS)\pas_sample.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_invoice.dll tools\gen-stubs.php pas_invoice $(STUBS)\pas_invoice.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_tickets.dll tools\gen-stubs.php pas_tickets $(STUBS)\pas_tickets.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_metrics.dll tools\gen-stubs.php pas_metrics $(STUBS)\pas_metrics.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_payments.dll tools\gen-stubs.php pas_payments $(STUBS)\pas_payments.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_shipping.dll tools\gen-stubs.php pas_shipping $(STUBS)\pas_shipping.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_journal.dll tools\gen-stubs.php pas_journal $(STUBS)\pas_journal.stub.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_report.dll tools\gen-stubs.php pas_report $(STUBS)\pas_report.stub.php
+
+test-stubs: all samples
+	$(PHP) tests\stubgen\run.php $(OUT)\php_pas_sample.dll $(SAMPLES)\pas_invoice.dll
+
+# Every suite runs on PHP 8.0 and later.
+test-all: test test-engine test-thread test-host test-script
 
 clean:
 	if exist $(OUT) rmdir /s /q $(OUT)

@@ -1,5 +1,16 @@
 # Changes
 
+## Windows makefiles
+* `Makefile.fpc`, `Makefile-mingw32.delphi` and `Makefile.delphi` have the
+  `samples`, `stubs`, `test-stubs`, `test-script`, `library` and `test-all` targets.
+* `make test` also runs the sample and stub tests.
+* Fixed forward slashes in the FPC `pepatch.exe` commands of the `samples` target.
+
+## PHP stub generator
+* `tools/gen-stubs.php` writes editor and analyser stubs for a loaded extension
+  (`docs/stub-generator.md`).
+* `make stubs`, `make test-stubs`; `make test` includes the latter.
+
 ## ProduceInstance
 * `TPHPClass.ProduceInstance` and `TPHPClassInstance.ToVariant` create PHP
   objects from Pascal. New value kind `pvObject`.

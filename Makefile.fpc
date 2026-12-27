@@ -9,10 +9,13 @@ PHP_BIN ?= $(shell $(PHP) -r "echo PHP_BINARY;")
 
 ZTS_DEF := $(if $(filter 1,$(ZTS)),-dPHPZTS)
 OUT     := build/win64-fpc
+# cmd.exe reads "/" as a switch in commands, so programs need backslashes.
+WOUT    := $(subst /,\,$(OUT))
 EXT     := $(OUT)/php_pas_sample.dll
 FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all dirs test test-unit test-integration test-thread test-script lazarus lazarus-objects library clean
+.PHONY: all dirs cli samples stubs test test-all test-unit test-integration test-process test-web test-engine \
+	test-thread test-host test-script test-cli test-samples test-stubs lazarus lazarus-objects library clean
 
 # Windows PHP rejects modules whose PE linker version differs from its own.
 PHP_DLL ?= $(shell $(PHP) -r "echo dirname(PHP_BINARY), '/', PHP_ZTS ? 'php8ts.dll' : 'php8.dll';")
@@ -33,7 +36,7 @@ test-unit: dirs
 test-integration: all
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration test-process test-web
+test: test-unit test-integration test-process test-web test-samples test-stubs
 
 test-web: dirs
 	$(FPC) $(FLAGS) -Futests/web -Futests/support -FU$(OUT)/tests -FE$(OUT)/tests tests/web/run_web_tests.dpr
@@ -93,7 +96,7 @@ lazarus-objects:
 	build\lazarus\phpdemo.exe "$(PHP_DLL)" --selftest --objects
 
 # TPHPExtension and TPHPClass sample extensions.
-SAMPLES = $(OUT)\samples
+SAMPLES = $(WOUT)\samples
 
 samples: dirs
 	if not exist $(SAMPLES)\invoice mkdir $(SAMPLES)\invoice
@@ -105,19 +108,19 @@ samples: dirs
 	if not exist $(SAMPLES)\report mkdir $(SAMPLES)\report
 	$(FPC) -FU$(OUT)/units -FE$(OUT) tools/pepatch.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/invoice -FE$(SAMPLES) -opas_invoice.dll samples/phpclass/invoice/pas_invoice.dpr
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll "$(PHP_DLL)"
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/tickets -FE$(SAMPLES) -opas_tickets.dll samples/phpclass/support-tickets/pas_tickets.dpr
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_tickets.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_tickets.dll "$(PHP_DLL)"
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/metrics -FE$(SAMPLES) -opas_metrics.dll samples/phpextension/request-metrics/pas_metrics.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/payments -FE$(SAMPLES) -opas_payments.dll samples/phpclass/payments/pas_payments.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/shipping -FE$(SAMPLES) -opas_shipping.dll samples/phpextension/shipping-settings/pas_shipping.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/journal -FE$(SAMPLES) -opas_journal.dll samples/nativeobject/journal/pas_journal.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/report -FE$(SAMPLES) -opas_report.dll samples/collections/order-report/pas_report.dpr
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll "$(PHP_DLL)"
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_payments.dll "$(PHP_DLL)"
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_shipping.dll "$(PHP_DLL)"
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_journal.dll "$(PHP_DLL)"
-	$(OUT)\pepatch.exe $(SAMPLES)\pas_report.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_payments.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_shipping.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_journal.dll "$(PHP_DLL)"
+	$(WOUT)\pepatch.exe $(SAMPLES)\pas_report.dll "$(PHP_DLL)"
 
 test-samples: samples
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
@@ -127,6 +130,26 @@ test-samples: samples
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_shipping.dll -d pas_shipping.free_from_cents=20000 samples\phpextension\shipping-settings\test.php
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_journal.dll samples\nativeobject\journal\test.php
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_report.dll samples\collections\order-report\test.php
+
+# PHP stubs for editors and analysers, see docs/stub-generator.md.
+STUBS = $(WOUT)\stubs
+
+stubs: all samples
+	if not exist $(STUBS) mkdir $(STUBS)
+	$(PHP) -n -d extension=$(CURDIR)\$(EXT) tools\gen-stubs.php pas_sample $(STUBS)\pas_sample.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_invoice.dll tools\gen-stubs.php pas_invoice $(STUBS)\pas_invoice.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_tickets.dll tools\gen-stubs.php pas_tickets $(STUBS)\pas_tickets.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_metrics.dll tools\gen-stubs.php pas_metrics $(STUBS)\pas_metrics.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_payments.dll tools\gen-stubs.php pas_payments $(STUBS)\pas_payments.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_shipping.dll tools\gen-stubs.php pas_shipping $(STUBS)\pas_shipping.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_journal.dll tools\gen-stubs.php pas_journal $(STUBS)\pas_journal.stub.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_report.dll tools\gen-stubs.php pas_report $(STUBS)\pas_report.stub.php
+
+test-stubs: all samples
+	$(PHP) tests\stubgen\run.php $(EXT) $(SAMPLES)\pas_invoice.dll
+
+# Every suite runs on PHP 8.0 and later.
+test-all: test test-engine test-thread test-host test-script
 
 clean:
 	if exist build\win64-fpc rmdir /s /q build\win64-fpc

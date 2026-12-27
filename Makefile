@@ -13,7 +13,7 @@ EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
 FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
-.PHONY: all samples test-samples test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli library test-cli lazarus lazarus-objects clean
+.PHONY: all stubs test-stubs samples test-samples test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli library test-cli lazarus lazarus-objects clean
 
 all: $(EXT)
 
@@ -29,7 +29,21 @@ test-unit:
 test-integration: $(EXT)
 	$(PHP) tests/integration/run.php $(EXT)
 
-test: test-unit test-integration test-process test-web test-samples
+test: test-unit test-integration test-process test-web test-samples test-stubs
+
+# PHP stubs for editors and analysers, see docs/stub-generator.md.
+STUBS := $(OUT)/stubs
+
+stubs: $(EXT) samples
+	@mkdir -p $(STUBS)
+	$(PHP) -n -d extension=$(abspath $(EXT)) tools/gen-stubs.php pas_sample $(STUBS)/pas_sample.stub.php
+	@for name in $(SAMPLES)/*.so; do \
+		ext=$$(basename $$name .so); \
+		$(PHP) -n -d extension=$(abspath $(OUT))/samples/$$ext.so tools/gen-stubs.php $$ext $(STUBS)/$$ext.stub.php || exit 1; \
+	done
+
+test-stubs: $(EXT) samples
+	$(PHP) tests/stubgen/run.php $(EXT) $(SAMPLES)/pas_invoice.so
 
 # TPHPExtension and TPHPClass sample extensions.
 SAMPLES := $(OUT)/samples
