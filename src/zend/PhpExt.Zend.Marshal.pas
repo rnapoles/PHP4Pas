@@ -39,7 +39,7 @@ implementation
 
 uses
   PhpExt.Core.SafeMath, PhpExt.Core.Arrays,
-  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray;
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray, PhpExt.Zend.ZvalHolder;
 
 const
   { sizeof(zend_execute_data) rounded up to whole zval slots }
@@ -263,6 +263,17 @@ begin
   end;
 end;
 
+{ The target gets its own reference to the object. }
+procedure WriteObject(Target: PZval; const Value: TPhpValue);
+var
+  Source: PZval;
+begin
+  Source := (Value.Ref as IZvalHolder).Source;
+  Inc(PCardinal(Source.Value.Ptr)^);
+  Target.Value := Source.Value;
+  Target.TypeInfo := Source.TypeInfo;
+end;
+
 procedure WriteValue(const Api: TZendApi; Target: PZval; const Value: TPhpValue);
 begin
   case Value.Kind of
@@ -288,6 +299,8 @@ begin
         WriteArray(Api, Target, NewPhpArray)
       else
         WriteArray(Api, Target, ArrayOf(Value));
+    pvObject:
+      WriteObject(Target, Value);
   else
     Target.TypeInfo := IS_NULL;
   end;

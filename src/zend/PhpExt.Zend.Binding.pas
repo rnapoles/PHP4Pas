@@ -18,7 +18,8 @@ uses
   PhpExt.Core.ExtensionError, PhpExt.Zend.Api, PhpExt.Zend.NativeApi,
   PhpExt.Zend.InfoApi, PhpExt.Zend.Module, PhpExt.Zend.Dispatch,
   PhpExt.Zend.Guard, PhpExt.Zend.Callables, PhpExt.Zend.Resources,
-  PhpExt.Zend.Config, PhpExt.Zend.Lifecycle, PhpExt.Zend.Hooks;
+  PhpExt.Zend.Config, PhpExt.Zend.Lifecycle, PhpExt.Zend.Hooks,
+  PhpExt.Zend.ObjectFactory;
 
 var
   GModule: TPhpModule = nil;
@@ -52,6 +53,7 @@ begin
   ConfigureGuard(NativeApi);
   ConfigureCallables(Api, NativeApi);
   ConfigureResources(NativeApi);
+  ConfigureObjectFactory(Api, ClassApi);
   ConfigureMethods(ClassApi, Definition.Classes);
   AttachLifecycle(GModule.Entry, ConfigApi, Definition.Constants,
     Definition.Settings, ClassApi, Definition.Classes, PhpDispatch,

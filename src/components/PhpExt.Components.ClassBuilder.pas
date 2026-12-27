@@ -90,6 +90,7 @@ var
   Item: TClassProperty;
 begin
   Target := Definition.Classes.Add(UTF8Encode(Source.PHPClassName));
+  Source.BindDefinition(Target);
   if Source.NativeObject then
     Target.EnableNative;
   AddBases(Source, Definition, Target);

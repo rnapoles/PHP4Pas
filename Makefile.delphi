@@ -95,6 +95,7 @@ SAMPLES = $(OUT)\samples
 
 samples: dirs
 	if not exist $(SAMPLES)\invoice mkdir $(SAMPLES)\invoice
+	if not exist $(SAMPLES)\tickets mkdir $(SAMPLES)\tickets
 	if not exist $(SAMPLES)\metrics mkdir $(SAMPLES)\metrics
 	if not exist $(SAMPLES)\payments mkdir $(SAMPLES)\payments
 	if not exist $(SAMPLES)\shipping mkdir $(SAMPLES)\shipping
@@ -103,6 +104,8 @@ samples: dirs
 	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\invoice -E$(SAMPLES) samples\phpclass\invoice\pas_invoice.dpr
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll $(PHP_LIB)
+	$(DCC) $(FLAGS) -N0$(SAMPLES)\tickets -E$(SAMPLES) samples\phpclass\support-tickets\pas_tickets.dpr
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_tickets.dll $(PHP_LIB)
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\metrics -E$(SAMPLES) samples\phpextension\request-metrics\pas_metrics.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\payments -E$(SAMPLES) samples\phpclass\payments\pas_payments.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\shipping -E$(SAMPLES) samples\phpextension\shipping-settings\pas_shipping.dpr
@@ -116,6 +119,7 @@ samples: dirs
 
 test-samples: samples
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_tickets.dll samples\phpclass\support-tickets\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_metrics.dll samples\phpextension\request-metrics\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_payments.dll samples\phpclass\payments\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_shipping.dll -d pas_shipping.free_from_cents=20000 samples\phpextension\shipping-settings\test.php

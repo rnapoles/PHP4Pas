@@ -11,14 +11,14 @@ const
   MaxArrayDepth = 32;
 
 type
-  TPhpValueKind = (pvNull, pvBool, pvInt, pvFloat, pvString, pvArray, pvCallable);
+  TPhpValueKind = (pvNull, pvBool, pvInt, pvFloat, pvString, pvArray, pvCallable, pvObject);
 
   TPhpValue = record
     Kind: TPhpValueKind;
     Int: Int64;            { also holds booleans }
     Float: Double;
     Str: RawByteString;
-    Ref: IInterface;       { array or callable; see PhpArray, PhpCallable }
+    Ref: IInterface;       { array, callable or object; see PhpArray, PhpCallable, PhpObjectRef }
     class function Null: TPhpValue; static;
     class function FromBool(Value: Boolean): TPhpValue; static;
     class function FromInt(Value: Int64): TPhpValue; static;

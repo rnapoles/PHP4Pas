@@ -42,6 +42,9 @@
       <Item><Filename Value="../src/components/PhpExt.Components.PHPClassMethod.pas"/><UnitName Value="PhpExt.Components.PHPClassMethod"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PHPClassMethods.pas"/><UnitName Value="PhpExt.Components.PHPClassMethods"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PHPExtension.pas"/><UnitName Value="PhpExt.Components.PHPExtension"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.PhpObjectRef.pas"/><UnitName Value="PhpExt.Core.PhpObjectRef"/></Item>
+      <Item><Filename Value="../src/core/PhpExt.Core.ObjectFactory.pas"/><UnitName Value="PhpExt.Core.ObjectFactory"/></Item>
+      <Item><Filename Value="../src/components/PhpExt.Components.DeclaredProperties.pas"/><UnitName Value="PhpExt.Components.DeclaredProperties"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PHPClass.pas"/><UnitName Value="PhpExt.Components.PHPClass"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PHPIniEntry.pas"/><UnitName Value="PhpExt.Components.PHPIniEntry"/></Item>
       <Item><Filename Value="../src/components/PhpExt.Components.PHPIniEntries.pas"/><UnitName Value="PhpExt.Components.PHPIniEntries"/></Item>
