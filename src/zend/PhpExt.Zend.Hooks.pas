@@ -16,7 +16,7 @@ procedure AttachHooks(Entry: PZendModuleEntry; const Api: TZendInfoApi;
 implementation
 
 uses
-  PhpExt.Core.InfoTable, PhpExt.Zend.InfoWriter;
+  PhpExt.Core.InfoTable, PhpExt.Zend.InfoWriter, PhpExt.Zend.Guard;
 
 var
   GApi: TZendInfoApi;
@@ -44,6 +44,7 @@ begin
   except
     Result := -1;
   end;
+  EndRequest; { after the hook, which may still use callables }
 end;
 
 procedure DescribeModule(const Name, Version: PAnsiChar);

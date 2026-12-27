@@ -21,7 +21,9 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF},
-  PhpExt.Core.Arrays, PhpExt.Core.ExtensionError, PhpExt.Core.PhpObjectRef;
+  PhpExt.Core.Arrays, PhpExt.Core.ExtensionError, PhpExt.Core.PhpObjectRef,
+  {$IFNDEF FPC}System.Math{$ELSE}Math{$ENDIF},
+  PhpExt.Core.ArgumentError;
 
 const
   MaxDepth = 32;
@@ -29,7 +31,22 @@ const
 function ToVariant(const Value: TPhpValue; Kind: TPhpType): Variant;
 var
   Text: string;
+  Invariant: TFormatSettings;
+
+  function Truncated(Number: Double): Int64;
+  begin
+    { out of range, Trunc silently yields Low(Int64) when the FPU is masked }
+    if IsNan(Number) or IsInfinite(Number) or
+      (Number >= 9223372036854775807.0) or (Number < -9223372036854775807.0) then
+      raise EPhpArgument.Create('Number is out of the integer range');
+    Result := Trunc(Number);
+  end;
+
 begin
+  { PHP numbers use a dot, whatever the operating system locale says }
+  Invariant := {$IFDEF FPC}DefaultFormatSettings{$ELSE}FormatSettings{$ENDIF};
+  Invariant.DecimalSeparator := '.';
+  Invariant.ThousandSeparator := #0;
   case Value.Kind of
     pvBool: Result := Value.Int <> 0;
     pvInt: Result := Value.Int;
@@ -45,19 +62,22 @@ begin
   end;
   if VarIsNull(Result) then
     Exit;
-  Text := VarToStr(Result);
+  if Value.Kind = pvFloat then
+    Text := FloatToStr(Value.Float, Invariant)
+  else
+    Text := VarToStr(Result);
   case Kind of
     ptString: Result := Text;
     ptInt:
       if Value.Kind = pvString then
         Result := StrToInt64Def(Text, 0)
       else if Value.Kind = pvFloat then
-        Result := Int64(Trunc(Value.Float))
+        Result := Truncated(Value.Float)
       else
         Result := Value.Int;
     ptFloat:
       if Value.Kind = pvString then
-        Result := StrToFloatDef(Text, 0)
+        Result := StrToFloatDef(Text, 0, Invariant)
       else if Value.Kind <> pvFloat then
         Result := Value.Int + 0.0;
     ptBool:

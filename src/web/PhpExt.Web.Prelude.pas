@@ -161,7 +161,7 @@ begin
   Result := Result + ']';
 end;
 
-function SessionArray(Session: TPhpSessionOptions): RawByteString;
+function SessionArray(Session: TPhpSessionOptions; Https: Boolean): RawByteString;
 const
   Flags: array[Boolean] of RawByteString = ('0', '1');
 begin
@@ -171,7 +171,8 @@ begin
     Pair('name', ToPhpBytes(Session.Name)) +
     Pair('path', ToPhpBytes(Session.CookiePath)) +
     Pair('lifetime', ToPhpBytes(IntToStr(Session.CookieLifetime))) +
-    Pair('secure', Flags[Session.CookieSecure]) +
+    { a cookie issued over HTTPS must never travel over HTTP }
+    Pair('secure', Flags[Session.CookieSecure or Https]) +
     Pair('httponly', Flags[Session.CookieHttpOnly]) +
     Pair('samesite', ToPhpBytes(Session.CookieSameSite));
   if Session.SavePath <> '' then
@@ -188,7 +189,7 @@ begin
     ServerArray(Request, ScriptName, ScriptFile) + ', ' +
     HeaderArray(Request) + ', ' +
     PhpStringLiteral(Request.Body) + ', ' +
-    SessionArray(Session) + ', ' +
+    SessionArray(Session, Request.Https) + ', ' +
     PhpStringLiteral(ReportFile) + ');' + #10;
 end;
 

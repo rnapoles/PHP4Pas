@@ -17,6 +17,12 @@ procedure ConfigureGuard(const Api: TZendNativeApi);
 /// Returns False when Body bailed out; ResumeBailout must then be called.
 function RunGuarded(Body: TGuardedProc; Data: Pointer): Boolean;
 function BailoutPending: Boolean;
+
+/// Identifies the running request of this thread. Zvals, objects and resources
+/// captured under another id point to memory PHP has already released.
+function CurrentRequest: NativeUInt;
+/// Called once at request shutdown.
+procedure EndRequest;
 /// Never returns. Call only with no live managed data.
 procedure ResumeBailout;
 
@@ -37,6 +43,7 @@ var
 
 threadvar
   GPending: Boolean;
+  GRequest: NativeUInt;
 
 procedure ConfigureGuard(const Api: TZendNativeApi);
 begin
@@ -83,6 +90,16 @@ begin
   Result := not Frame.Bailed;
   if not Result then
     GPending := True;
+end;
+
+function CurrentRequest: NativeUInt;
+begin
+  Result := GRequest;
+end;
+
+procedure EndRequest;
+begin
+  Inc(GRequest);
 end;
 
 function BailoutPending: Boolean;

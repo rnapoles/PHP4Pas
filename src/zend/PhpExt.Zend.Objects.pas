@@ -16,17 +16,19 @@ uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.ZvalReader, PhpExt.Zend.Marshal,
   PhpExt.Zend.Resources, PhpExt.Zend.Callables,
-  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpCallable, PhpExt.Core.Properties;
+  PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpCallable, PhpExt.Core.Properties, PhpExt.Zend.Guard;
 
 type
   TPhpObject = class(TInterfacedObject, IPhpObject, IPhpProperties)
   private
     FApi: TZendClassApi;
     FScope, FObj: Pointer;
+    FRequest: NativeUInt;
     FPins: array of PZendResource;
     function Fetch(const Name: RawByteString; var Buffer: TZval): PZval;
     procedure Write(const Name: RawByteString; Value: PZval);
     function Resource: PZendResource;
+    function Obj: Pointer;
   public
     destructor Destroy; override;
     procedure AttachNative(Instance: TObject);
@@ -48,10 +50,18 @@ type
     procedure SetString(const Name, Value: RawByteString);
   end;
 
+{ guards every access to an object kept after its request }
+function TPhpObject.Obj: Pointer;
+begin
+  if FRequest <> CurrentRequest then
+    raise EPhpExtension.Create('The object belongs to an earlier request');
+  Result := FObj;
+end;
+
 function TPhpObject.Fetch(const Name: RawByteString; var Buffer: TZval): PZval;
 begin
   FillChar(Buffer, SizeOf(Buffer), 0);
-  Result := FApi.ReadProperty(FScope, FObj, PAnsiChar(Name), Length(Name), True, @Buffer);
+  Result := FApi.ReadProperty(FScope, Obj, PAnsiChar(Name), Length(Name), True, @Buffer);
   if (Result.TypeInfo and ZvalTypeMask) = IS_REFERENCE then
     Result := @PZendReference(Result.Value.Ptr).Val;
 end;
@@ -59,7 +69,7 @@ end;
 { the property takes its own reference to Value }
 procedure TPhpObject.Write(const Name: RawByteString; Value: PZval);
 begin
-  NativeApi.UpdateProperty(FScope, FObj, PAnsiChar(Name), Length(Name), Value);
+  NativeApi.UpdateProperty(FScope, Obj, PAnsiChar(Name), Length(Name), Value);
 end;
 
 { nil unless the slot holds a live resource of this extension }
@@ -128,8 +138,9 @@ destructor TPhpObject.Destroy;
 var
   I: Integer;
 begin
-  for I := 0 to High(FPins) do
-    NativeApi.ListDelete(FPins[I]);
+  if FRequest = CurrentRequest then
+    for I := 0 to High(FPins) do
+      NativeApi.ListDelete(FPins[I]);
   inherited;
 end;
 
@@ -203,29 +214,29 @@ end;
 
 procedure TPhpObject.SetNull(const Name: RawByteString);
 begin
-  FApi.UpdateNull(FScope, FObj, PAnsiChar(Name), Length(Name));
+  FApi.UpdateNull(FScope, Obj, PAnsiChar(Name), Length(Name));
 end;
 
 procedure TPhpObject.SetBool(const Name: RawByteString; Value: Boolean);
 begin
-  FApi.UpdateBool(FScope, FObj, PAnsiChar(Name), Length(Name), Ord(Value));
+  FApi.UpdateBool(FScope, Obj, PAnsiChar(Name), Length(Name), Ord(Value));
 end;
 
 procedure TPhpObject.SetFloat(const Name: RawByteString; Value: Double);
 begin
-  FApi.UpdateDouble(FScope, FObj, PAnsiChar(Name), Length(Name), Value);
+  FApi.UpdateDouble(FScope, Obj, PAnsiChar(Name), Length(Name), Value);
 end;
 
 procedure TPhpObject.SetInt(const Name: RawByteString; Value: Int64);
 begin
-  FApi.UpdateLong(FScope, FObj, PAnsiChar(Name), Length(Name), Value);
+  FApi.UpdateLong(FScope, Obj, PAnsiChar(Name), Length(Name), Value);
 end;
 
 procedure TPhpObject.SetString(const Name, Value: RawByteString);
 begin
   if Length(Value) > MaxStringBytes then
     raise EPhpExtension.Create('String exceeds the size limit');
-  FApi.UpdateString(FScope, FObj, PAnsiChar(Name), Length(Name),
+  FApi.UpdateString(FScope, Obj, PAnsiChar(Name), Length(Name),
     PAnsiChar(Value), Length(Value));
 end;
 
@@ -237,6 +248,7 @@ begin
   Instance.FApi := Api;
   Instance.FScope := Scope;
   Instance.FObj := Obj;
+  Instance.FRequest := CurrentRequest;
   Result := Instance;
 end;
 

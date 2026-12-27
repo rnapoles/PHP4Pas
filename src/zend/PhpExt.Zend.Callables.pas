@@ -29,10 +29,12 @@ type
   TZendCallable = class(TInterfacedObject, IPhpCallable, IZvalHolder)
   private
     FValue: TZval;
+    FRequest: NativeUInt;
   public
     destructor Destroy; override;
     function Call(const Args: array of TPhpValue): TPhpValue;
     function Source: PZval;
+    function Alive: Boolean;
   end;
 
   TCallFrame = record
@@ -74,9 +76,15 @@ end;
 
 destructor TZendCallable.Destroy;
 begin
-  if not BailoutPending then
+  { a stale value was released by PHP together with its request }
+  if Alive and not BailoutPending then
     GApi.PtrDtor(@FValue);
   inherited;
+end;
+
+function TZendCallable.Alive: Boolean;
+begin
+  Result := FRequest = CurrentRequest;
 end;
 
 function TZendCallable.Source: PZval;
@@ -89,6 +97,8 @@ var
   Frame: TCallFrame;
   I: Integer;
 begin
+  if not Alive then
+    raise EPhpExtension.Create('The callable belongs to an earlier request');
   if Length(Args) > MaxCallbackArgs then
     raise EPhpExtension.Create('Too many callback arguments');
   if BailoutPending then
@@ -139,6 +149,7 @@ begin
     raise EPhpArgument.Create('Value is not callable');
   Instance := TZendCallable.Create;
   Instance.FValue := Source^;
+  Instance.FRequest := CurrentRequest;
   if (Source.TypeInfo and ZvalRefcountedFlags) <> 0 then
     Inc(PCardinal(Source.Value.Ptr)^);
   Result := CallableValue(Instance);
@@ -149,6 +160,8 @@ var
   Holder: IZvalHolder;
 begin
   Holder := Value as IZvalHolder;
+  if not Holder.Alive then
+    raise EPhpExtension.Create('The callable belongs to an earlier request');
   Result := Holder.Source;
 end;
 

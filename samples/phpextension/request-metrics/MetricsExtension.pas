@@ -11,7 +11,7 @@ uses
   PhpExt.Components.PHPExtension, PhpExt.Components.FunctionParams;
 
 type
-  /// Counters of this PHP process; thread safe builds would need a lock.
+  /// Counters of this PHP process, updated atomically for thread safe builds.
   TMetricsModule = class(TComponent)
   private
     FExtension: TPHPExtension;
@@ -63,7 +63,7 @@ end;
 
 procedure TMetricsModule.RequestStarted(Sender: TObject);
 begin
-  Inc(FRequests);
+  {$IFDEF FPC}InterlockedIncrement64(FRequests){$ELSE}AtomicIncrement(FRequests){$ENDIF};
 end;
 
 procedure TMetricsModule.Describe(Sender: TObject; const Table: IInfoTable);
@@ -81,8 +81,8 @@ begin
   Step := Parameters[0].Value;
   if (Step < 1) or (Step > MaxStep) then
     raise EPhpExtension.Create('Count must be between 1 and 1000000');
-  Inc(FHits, Step);
-  ReturnValue := FHits;
+  ReturnValue :=
+    {$IFDEF FPC}InterlockedExchangeAdd64(FHits, Step) + Step{$ELSE}AtomicIncrement(FHits, Step){$ENDIF};
 end;
 
 procedure TMetricsModule.Requests(Sender: TObject; Parameters: TFunctionParams;

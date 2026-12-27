@@ -38,6 +38,7 @@ function ZendStringToRaw(Source: PZendString): RawByteString;
 implementation
 
 uses
+  {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   PhpExt.Core.SafeMath, PhpExt.Core.Arrays,
   PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpArray, PhpExt.Zend.ZvalHolder;
 
@@ -193,7 +194,12 @@ procedure Measure(const Value: TPhpValue; Depth: Integer; var Budget: TBudget);
 var
   I: Integer;
   Key: TPhpKey;
+  Holder: IZvalHolder;
 begin
+  { WriteValue runs outside the exception handlers, so reject bad values here }
+  if (Value.Kind = pvObject) and
+    not (Supports(Value.Ref, IZvalHolder, Holder) and Holder.Alive) then
+    raise EPhpExtension.Create('The object cannot be handed back to PHP');
   if Value.Kind = pvCallable then
     raise EPhpExtension.Create('A callable cannot be handed back to PHP');
   if Value.Kind = pvString then

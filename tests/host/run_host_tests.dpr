@@ -11,6 +11,8 @@ uses
   TestApplication in 'TestApplication.pas',
   CountingLifecycle in 'CountingLifecycle.pas',
   HostFixture in 'HostFixture.pas',
+  CallableKeeper in 'CallableKeeper.pas',
+  HostCallableTests in 'HostCallableTests.pas',
   HostFunctionTests in 'HostFunctionTests.pas',
   HostClassTests in 'HostClassTests.pas',
   HostErrorTests in 'HostErrorTests.pas',

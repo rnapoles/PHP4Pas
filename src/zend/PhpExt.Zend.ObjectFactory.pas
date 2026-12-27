@@ -27,10 +27,12 @@ type
   private
     FValue: TZval;
     FScope: Pointer;
+    FRequest: NativeUInt;
   public
     destructor Destroy; override;
     function Properties: IPhpObject;
     function Source: PZval;
+    function Alive: Boolean;
   end;
 
   TInitFrame = record
@@ -43,13 +45,20 @@ type
 destructor TZendObjectRef.Destroy;
 begin
   { after a fatal error the engine reclaims request memory itself }
-  if not BailoutPending and ((FValue.TypeInfo and ZvalTypeMask) = IS_OBJECT) then
+  if Alive and not BailoutPending and ((FValue.TypeInfo and ZvalTypeMask) = IS_OBJECT) then
     GApi.PtrDtor(@FValue);
   inherited;
 end;
 
+function TZendObjectRef.Alive: Boolean;
+begin
+  Result := FRequest = CurrentRequest;
+end;
+
 function TZendObjectRef.Properties: IPhpObject;
 begin
+  if not Alive then
+    raise EPhpExtension.Create('The object belongs to an earlier request');
   Result := CreatePhpObject(GClassApi, FScope, FValue.Value.Ptr);
 end;
 
@@ -78,6 +87,7 @@ begin
   Instance := TZendObjectRef.Create;
   Result := Instance; { releases Instance if anything below raises }
   Instance.FScope := Definition.Entry;
+  Instance.FRequest := CurrentRequest;
   Frame.Target := @Instance.FValue;
   Frame.ClassEntry := Definition.Entry;
   Frame.Status := -1;

@@ -75,6 +75,7 @@ begin
   Name := NewZval(Api, TPhpValue.FromString(Item.Name));
   Api.AlterIni(Name.Value.Ptr, PAnsiChar(Item.Value.Str), Length(Item.Value.Str),
     ZendIniSystem, ZendIniStageRuntime);
+  Api.PtrDtor(@Name); { the engine does not take over the name }
 end;
 
 procedure ApplyContext(const Api: TZendApi; SymbolTable: Pointer;

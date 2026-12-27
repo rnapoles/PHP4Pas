@@ -1,5 +1,9 @@
 # Changes
 
+## Security review
+* See `docs/SECURITY-REVIEW.md`: stale callables and object references are now
+  refused, safer number conversion, `Secure` session cookies on HTTPS.
+
 ## Windows makefiles
 * `Makefile.fpc`, `Makefile-mingw32.delphi` and `Makefile.delphi` have the
   `samples`, `stubs`, `test-stubs`, `test-script`, `library` and `test-all` targets.

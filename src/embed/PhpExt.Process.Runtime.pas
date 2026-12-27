@@ -99,6 +99,9 @@ var
 
   procedure Add(const Value: string);
   begin
+    { a line break would turn one -d setting into several }
+    if (Pos(#10, Value) > 0) or (Pos(#13, Value) > 0) or (Pos(#0, Value) > 0) then
+      raise EPhpEmbed.Create('A process argument must be a single line');
     SetLength(Args, Length(Args) + 1);
     Args[High(Args)] := Value;
   end;

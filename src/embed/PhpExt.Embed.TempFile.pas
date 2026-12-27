@@ -88,6 +88,7 @@ end;
 
 function CreatePrivateFile(const Content: RawByteString): string;
 var
+  Written: Boolean;
   Handle: THandle;
   Stream: THandleStream;
 begin
@@ -95,16 +96,20 @@ begin
   Handle := OpenExclusive(Result);
   if Handle = THandle(-1) then
     raise EPhpEmbed.Create('Cannot create a temporary file');
+  Written := False;
   try
     Stream := THandleStream.Create(Handle);
     try
       if Length(Content) > 0 then
         Stream.WriteBuffer(Content[1], Length(Content));
+      Written := True;
     finally
       Stream.Free;
     end;
   finally
     FileClose(Handle);
+    if not Written then
+      {$IFNDEF FPC}System.{$ENDIF}SysUtils.DeleteFile(Result);
   end;
 end;
 
