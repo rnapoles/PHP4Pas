@@ -1,5 +1,14 @@
 # Changes
 
+## Native objects and arrays/callables in components
+* `TPHPClass.NativeObject`; `TPHPClassInstance.AttachNative`, `Native`,
+  `HasNative`, `ReleaseNative`.
+* `TFunctionParam.AsArray`, `AsCallable`, `Call`; events return arrays with
+  `ArrayToVariant` or a variant array.
+* Array and callable parameters are now declared to PHP even without
+  `StrictTypes`, so a wrong type raises instead of arriving as null.
+* `StrictTypes` accepts `ptArray` as `ReturnType`.
+
 ## Opt-in strict types
 * `StrictTypes`, `ReturnType` and `ReturnNullable` on component functions, class
   methods and interface methods; `Nullable` on parameters.

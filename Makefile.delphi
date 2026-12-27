@@ -98,21 +98,29 @@ samples: dirs
 	if not exist $(SAMPLES)\metrics mkdir $(SAMPLES)\metrics
 	if not exist $(SAMPLES)\payments mkdir $(SAMPLES)\payments
 	if not exist $(SAMPLES)\shipping mkdir $(SAMPLES)\shipping
+	if not exist $(SAMPLES)\journal mkdir $(SAMPLES)\journal
+	if not exist $(SAMPLES)\report mkdir $(SAMPLES)\report
 	$(DCC) $(FLAGS) -CC -E$(OUT) tools\pepatch.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\invoice -E$(SAMPLES) samples\phpclass\invoice\pas_invoice.dpr
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll $(PHP_LIB)
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\metrics -E$(SAMPLES) samples\phpextension\request-metrics\pas_metrics.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\payments -E$(SAMPLES) samples\phpclass\payments\pas_payments.dpr
 	$(DCC) $(FLAGS) -N0$(SAMPLES)\shipping -E$(SAMPLES) samples\phpextension\shipping-settings\pas_shipping.dpr
+	$(DCC) $(FLAGS) -N0$(SAMPLES)\journal -E$(SAMPLES) samples\nativeobject\journal\pas_journal.dpr
+	$(DCC) $(FLAGS) -N0$(SAMPLES)\report -E$(SAMPLES) samples\collections\order-report\pas_report.dpr
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll $(PHP_LIB)
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_payments.dll $(PHP_LIB)
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_shipping.dll $(PHP_LIB)
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_journal.dll $(PHP_LIB)
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_report.dll $(PHP_LIB)
 
 test-samples: samples
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_metrics.dll samples\phpextension\request-metrics\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_payments.dll samples\phpclass\payments\test.php
 	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_shipping.dll -d pas_shipping.free_from_cents=20000 samples\phpextension\shipping-settings\test.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_journal.dll samples\nativeobject\journal\test.php
+	$(PHP) -n -d extension=$(MAKEDIR)\$(SAMPLES)\pas_report.dll samples\collections\order-report\test.php
 
 clean:
 	if exist $(OUT) rmdir /s /q $(OUT)

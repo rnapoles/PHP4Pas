@@ -21,7 +21,7 @@ type
   published
     /// Declares each ParamType and ReturnType to PHP; mismatches raise TypeError.
     property StrictTypes: Boolean read FStrictTypes write FStrictTypes default False;
-    /// Used with StrictTypes: ptMixed, ptBool, ptInt, ptFloat, ptString or ptVoid.
+    /// Used with StrictTypes: ptMixed, ptBool, ptInt, ptFloat, ptString, ptArray or ptVoid.
     property ReturnType: TPhpType read FReturnType write FReturnType default ptMixed;
     property ReturnNullable: Boolean read FReturnNullable write FReturnNullable default False;
   end;

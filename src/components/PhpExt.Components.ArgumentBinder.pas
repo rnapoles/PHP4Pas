@@ -15,9 +15,6 @@ function CreateCallParams(Declared: TFunctionParams;
 
 implementation
 
-uses
-  PhpExt.Components.VariantValues;
-
 function CreateCallParams(Declared: TFunctionParams;
   const Args: IArgumentList): TFunctionParams;
 var
@@ -27,7 +24,7 @@ begin
   try
     for I := 0 to Result.Count - 1 do
     begin
-      Result[I].Value := ToVariant(Args.Value(I), Result[I].ParamType);
+      Result[I].Receive(Args.Value(I));
       Result[I].Supplied := Args.Supplied(I);
     end;
   except

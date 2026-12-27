@@ -6,16 +6,25 @@ unit PhpExt.Components.VariantValues;
 interface
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Signature;
+  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.PhpArray;
 
 /// Coerces an argument to the declared parameter type; null stays null.
 function ToVariant(const Value: TPhpValue; Kind: TPhpType): Variant;
+/// Also accepts a one-dimensional variant array (a PHP list) and the result of
+/// ArrayToVariant.
 function FromVariant(const Value: Variant): TPhpValue;
+
+/// Lets an event return an array: ReturnValue := ArrayToVariant(Items).
+function ArrayToVariant(const Value: IPhpArray): Variant;
 
 implementation
 
 uses
-  {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF};
+  {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF},
+  PhpExt.Core.Arrays, PhpExt.Core.ExtensionError;
+
+const
+  MaxDepth = 32;
 
 function ToVariant(const Value: TPhpValue; Kind: TPhpType): Variant;
 var
@@ -59,10 +68,42 @@ begin
   end;
 end;
 
-function FromVariant(const Value: Variant): TPhpValue;
+function ArrayToVariant(const Value: IPhpArray): Variant;
 begin
+  Result := IUnknown(Value);
+end;
+
+function Convert(const Value: Variant; Depth: Integer): TPhpValue; forward;
+
+function ConvertList(const Value: Variant; Depth: Integer): TPhpValue;
+var
+  Items: IPhpArray;
+  I: Integer;
+begin
+  if (Depth >= MaxDepth) or (VarArrayDimCount(Value) <> 1) then
+    raise EPhpExtension.Create('Only lists nested up to 32 levels can be returned');
+  Items := NewPhpArray;
+  for I := VarArrayLowBound(Value, 1) to VarArrayHighBound(Value, 1) do
+    Items.Append(Convert(Value[I], Depth + 1));
+  Result := ArrayValue(Items);
+end;
+
+function ConvertReference(const Value: Variant): TPhpValue;
+var
+  Items: IPhpArray;
+begin
+  if not Supports(IUnknown(Value), IPhpArray, Items) then
+    raise EPhpExtension.Create('This object cannot be returned to PHP');
+  Result := ArrayValue(Items);
+end;
+
+function Convert(const Value: Variant; Depth: Integer): TPhpValue;
+begin
+  if VarIsArray(Value) then
+    Exit(ConvertList(Value, Depth));
   case VarType(Value) and varTypeMask of
     varEmpty, varNull: Result := TPhpValue.Null;
+    varUnknown: Result := ConvertReference(Value);
     varBoolean: Result := TPhpValue.FromBool(Value);
     varSmallint, varInteger, varShortInt, varByte, varWord, varLongWord, varInt64:
       Result := TPhpValue.FromInt(Value);
@@ -70,6 +111,11 @@ begin
   else
     Result := TPhpValue.FromString(UTF8Encode(VarToStr(Value)));
   end;
+end;
+
+function FromVariant(const Value: Variant): TPhpValue;
+begin
+  Result := Convert(Value, 0);
 end;
 
 end.

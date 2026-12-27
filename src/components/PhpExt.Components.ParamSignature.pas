@@ -11,7 +11,7 @@ uses
 type
   TPhpParamArray = array of TPhpParam;
 
-/// Unless Strict, parameters are untyped in PHP.
+/// Unless Strict, parameters other than arrays and callables are untyped in PHP.
 function ParamsSignature(Params: TFunctionParams;
   Strict: Boolean = False): TPhpParamArray;
 
@@ -34,12 +34,12 @@ end;
 function DeclaredParam(Source: TFunctionParam; const Name: string;
   Strict: Boolean): TPhpParam;
 begin
-  if not Strict then
+  { arrays and callables are always declared: PHP has to marshal them }
+  if not Strict and not (Source.ParamType in [ptArray, ptCallable]) then
     Exit(Param(UTF8Encode(Name), ptMixed));
-  if Source.ParamType in [ptArray, ptCallable] then
-    raise EPhpExtension.CreateFmt('Parameter %s: events cannot receive this type', [Name]);
   Result := Param(UTF8Encode(Name), Source.ParamType);
-  if Source.Nullable and (Source.ParamType <> ptMixed) then
+  if (Source.Nullable or (Source.Optional and Source.DefaultIsNull)) and
+    (Source.ParamType <> ptMixed) then
     Result := Result.AsNullable;
 end;
 

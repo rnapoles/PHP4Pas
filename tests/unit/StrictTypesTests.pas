@@ -43,14 +43,9 @@ begin
   Check((Item.Kind = ptInt) and Item.Nullable, 'must be ?int');
 end;
 
-procedure BuildArray;
+procedure DeclaresArrays;
 begin
-  Signature(ptArray, False, True);
-end;
-
-procedure RejectsArray;
-begin
-  CheckRaises(BuildArray, EPhpExtension);
+  Check(Signature(ptArray, False, True).Kind = ptArray, 'must be array');
 end;
 
 procedure IgnoresReturnTypeUnlessStrict;
@@ -73,7 +68,7 @@ end;
 initialization
   Test('parameters stay untyped by default', StaysUntypedByDefault);
   Test('strict parameter declares type and null', DeclaresTypeAndNull);
-  Test('strict parameter rejects array', RejectsArray);
+  Test('array parameters are declared without StrictTypes', DeclaresArrays);
   Test('return type applies only when strict', IgnoresReturnTypeUnlessStrict);
 
 end.

@@ -21,7 +21,7 @@ begin
   if not Source.StrictTypes then
     Exit(ptMixed);
   Result := Source.ReturnType;
-  if not (Result in [ptMixed, ptBool, ptInt, ptFloat, ptString, ptVoid]) then
+  if not (Result in [ptMixed, ptBool, ptInt, ptFloat, ptString, ptArray, ptVoid]) then
     raise EPhpExtension.Create('Events cannot return this ReturnType');
 end;
 

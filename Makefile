@@ -35,17 +35,21 @@ test: test-unit test-integration test-process test-web test-samples
 SAMPLES := $(OUT)/samples
 
 samples:
-	@mkdir -p $(SAMPLES)/invoice $(SAMPLES)/metrics $(SAMPLES)/payments $(SAMPLES)/shipping
+	@mkdir -p $(SAMPLES)/invoice $(SAMPLES)/metrics $(SAMPLES)/payments $(SAMPLES)/shipping $(SAMPLES)/journal $(SAMPLES)/report
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/invoice -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_invoice.so samples/phpclass/invoice/pas_invoice.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/metrics -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_metrics.so samples/phpextension/request-metrics/pas_metrics.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/payments -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_payments.so samples/phpclass/payments/pas_payments.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/shipping -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_shipping.so samples/phpextension/shipping-settings/pas_shipping.dpr
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/journal -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_journal.so samples/nativeobject/journal/pas_journal.dpr
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/report -FE$(SAMPLES) -o$(abspath $(SAMPLES))/pas_report.so samples/collections/order-report/pas_report.dpr
 
 test-samples: samples
 	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_payments.so samples/phpclass/payments/test.php
 	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_shipping.so -d pas_shipping.free_from_cents=20000 samples/phpextension/shipping-settings/test.php
 	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_invoice.so samples/phpclass/invoice/test.php
 	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_metrics.so samples/phpextension/request-metrics/test.php
+	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_journal.so samples/nativeobject/journal/test.php
+	$(PHP) -n -d extension=$(abspath $(SAMPLES))/pas_report.so samples/collections/order-report/test.php
 
 # Web requests through the php executable and, when libphp is present, inside
 # the engine (PHP 8.0+).

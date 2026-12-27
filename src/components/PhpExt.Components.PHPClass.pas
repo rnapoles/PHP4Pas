@@ -23,6 +23,7 @@ type
     FBuiltInParent: TBuiltInParent;
     FImplements: TStrings;
     FConstants: TPHPConstants;
+    FNativeObject: Boolean;
     procedure SetImplements(Value: TStrings);
     procedure SetConstants(Value: TPHPConstants);
     procedure SetProperties(Value: TClassProperties);
@@ -45,6 +46,10 @@ type
       default bpNone;
     /// Names of TPHPInterfaces of the same module.
     property ImplementsInterfaces: TStrings read FImplements write SetImplements;
+    /// Lets methods attach a Pascal object that PHP frees with the instance.
+    /// Only this class's own methods reach it, and clones share it.
+    property NativeObject: Boolean read FNativeObject write FNativeObject
+      default False;
     /// The module that exposes the class.
     property Extension: TPHPExtension read FExtension write SetExtension;
   end;

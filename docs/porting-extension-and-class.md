@@ -39,3 +39,17 @@
 `ModuleType`, the `About` property, `ProduceInstance` (creating an object from
 Pascal) and `.dfm` design-time modules as the extension entry point.
 The samples create the components in code.
+
+## Native objects
+Set `TPHPClass.NativeObject`, then use `AttachNative`, `Native(AClass)`,
+`HasNative` and `ReleaseNative` on the instance. PHP frees the object with the
+last PHP object that holds it. Only the declaring class's methods reach it, and
+clones share it. See `samples/nativeobject/journal`.
+
+## Arrays and callables
+Give a parameter `ParamType` `ptArray` or `ptCallable` and read `AsArray` or
+`AsCallable` (`Value` stays null). `Call` invokes the callable with variants.
+Return an array with `ArrayToVariant` or a one-dimensional variant array.
+Callables are valid only during the call that received them; to keep one, use
+`Instance.PhpObject.SetCallable`. Returning a callable is not supported.
+See `samples/collections/order-report`.

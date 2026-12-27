@@ -61,7 +61,7 @@ begin
     Nullable := DeclaredReturnNullable(Source);
   end;
   Adapter := TExtensionMethod.Create(Extension, Source,
-    DeclaredProperties(Extension, Owner, False));
+    DeclaredProperties(Extension, Owner, False), Owner.NativeObject);
   Target.AddEventMethod(UTF8Encode(Source.Name),
     ParamsSignature(Source.Parameters, Source.StrictTypes), Returns,
     Adapter.Invoke, Nullable);
@@ -90,6 +90,8 @@ var
   Item: TClassProperty;
 begin
   Target := Definition.Classes.Add(UTF8Encode(Source.PHPClassName));
+  if Source.NativeObject then
+    Target.EnableNative;
   AddBases(Source, Definition, Target);
   for I := 0 to Source.Constants.Count - 1 do
     Target.AddConstant(UTF8Encode(Source.Constants[I].Name),

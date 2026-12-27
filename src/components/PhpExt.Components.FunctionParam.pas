@@ -7,7 +7,8 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Core.Signature;
+  PhpExt.Core.Signature, PhpExt.Core.Types, PhpExt.Core.PhpArray,
+  PhpExt.Core.PhpCallable;
 
 const
   { PHP4Delphi names of the core types, for existing code }
@@ -26,10 +27,21 @@ type
     FValue: Variant;
     FSupplied, FOptional, FDefaultIsNull, FNullable: Boolean;
     FDefaultValue: string;
+    FArray: IPhpArray;
+    FCallable: IPhpCallable;
   public
     constructor Create(ACollection: TCollection); override;
     procedure Assign(Source: TPersistent); override;
-    /// The argument of the current call.
+    /// Sets Value, AsArray and AsCallable from the argument of a call.
+    procedure Receive(const Argument: TPhpValue);
+    /// Calls AsCallable. An array result comes back as ArrayToVariant.
+    function Call(const Args: array of Variant): Variant;
+    /// Nil unless the argument is an array.
+    property AsArray: IPhpArray read FArray;
+    /// Nil unless the parameter is ptCallable and one was passed. Valid only
+    /// during the current call.
+    property AsCallable: IPhpCallable read FCallable;
+    /// The argument of the current call. Null for arrays and callables.
     property Value: Variant read FValue write FValue;
     /// False when the current call omitted the argument and Value is the default.
     property Supplied: Boolean read FSupplied write FSupplied;
@@ -50,10 +62,38 @@ type
 
 implementation
 
+uses
+  PhpExt.Core.ExtensionError, PhpExt.Components.VariantValues;
+
 constructor TFunctionParam.Create(ACollection: TCollection);
 begin
   inherited;
   FParamType := ptString;
+end;
+
+procedure TFunctionParam.Receive(const Argument: TPhpValue);
+begin
+  FArray := ArrayOf(Argument);
+  FCallable := CallableOf(Argument);
+  FValue := ToVariant(Argument, FParamType);
+end;
+
+function TFunctionParam.Call(const Args: array of Variant): Variant;
+var
+  Values: array of TPhpValue;
+  Answer: TPhpValue;
+  I: Integer;
+begin
+  if FCallable = nil then
+    raise EPhpExtension.CreateFmt('Parameter %s holds no callable', [FName]);
+  SetLength(Values, Length(Args));
+  for I := 0 to High(Args) do
+    Values[I] := FromVariant(Args[I]);
+  Answer := FCallable.Call(Values);
+  if Answer.Kind = pvArray then
+    Result := ArrayToVariant(ArrayOf(Answer))
+  else
+    Result := ToVariant(Answer, ptMixed);
 end;
 
 procedure TFunctionParam.Assign(Source: TPersistent);
@@ -63,6 +103,8 @@ begin
     FName := TFunctionParam(Source).FName;
     FParamType := TFunctionParam(Source).FParamType;
     FValue := TFunctionParam(Source).FValue;
+    FArray := TFunctionParam(Source).FArray;
+    FCallable := TFunctionParam(Source).FCallable;
     FSupplied := TFunctionParam(Source).FSupplied;
     FOptional := TFunctionParam(Source).FOptional;
     FDefaultValue := TFunctionParam(Source).FDefaultValue;

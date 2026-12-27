@@ -100,21 +100,29 @@ samples: dirs
 	if not exist $(SAMPLES)\metrics mkdir $(SAMPLES)\metrics
 	if not exist $(SAMPLES)\payments mkdir $(SAMPLES)\payments
 	if not exist $(SAMPLES)\shipping mkdir $(SAMPLES)\shipping
+	if not exist $(SAMPLES)\journal mkdir $(SAMPLES)\journal
+	if not exist $(SAMPLES)\report mkdir $(SAMPLES)\report
 	$(FPC) -FU$(OUT)/units -FE$(OUT) tools/pepatch.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/invoice -FE$(SAMPLES) -opas_invoice.dll samples/phpclass/invoice/pas_invoice.dpr
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_invoice.dll "$(PHP_DLL)"
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/metrics -FE$(SAMPLES) -opas_metrics.dll samples/phpextension/request-metrics/pas_metrics.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/payments -FE$(SAMPLES) -opas_payments.dll samples/phpclass/payments/pas_payments.dpr
 	$(FPC) $(FLAGS) -FU$(SAMPLES)/shipping -FE$(SAMPLES) -opas_shipping.dll samples/phpextension/shipping-settings/pas_shipping.dpr
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/journal -FE$(SAMPLES) -opas_journal.dll samples/nativeobject/journal/pas_journal.dpr
+	$(FPC) $(FLAGS) -FU$(SAMPLES)/report -FE$(SAMPLES) -opas_report.dll samples/collections/order-report/pas_report.dpr
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_metrics.dll "$(PHP_DLL)"
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_payments.dll "$(PHP_DLL)"
 	$(OUT)\pepatch.exe $(SAMPLES)\pas_shipping.dll "$(PHP_DLL)"
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_journal.dll "$(PHP_DLL)"
+	$(OUT)\pepatch.exe $(SAMPLES)\pas_report.dll "$(PHP_DLL)"
 
 test-samples: samples
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_invoice.dll samples\phpclass\invoice\test.php
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_metrics.dll samples\phpextension\request-metrics\test.php
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_payments.dll samples\phpclass\payments\test.php
 	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_shipping.dll -d pas_shipping.free_from_cents=20000 samples\phpextension\shipping-settings\test.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_journal.dll samples\nativeobject\journal\test.php
+	$(PHP) -n -d extension=$(CURDIR)\$(SAMPLES)\pas_report.dll samples\collections\order-report\test.php
 
 clean:
 	if exist build\win64-fpc rmdir /s /q build\win64-fpc

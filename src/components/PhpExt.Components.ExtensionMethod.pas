@@ -15,9 +15,10 @@ type
   private
     FTarget: TPHPClassMethod;
     FDeclared: TClassPropertyArray;
+    FNativeObject: Boolean;
   public
     constructor Create(AOwner: TComponent; ATarget: TPHPClassMethod;
-      const ADeclared: TClassPropertyArray); reintroduce;
+      const ADeclared: TClassPropertyArray; ANativeObject: Boolean = False); reintroduce;
     function Invoke(const Target: IPhpObject; const Args: IArgumentList): TPhpValue;
   end;
 
@@ -30,11 +31,12 @@ uses
   PhpExt.Components.PHPClassInstance;
 
 constructor TExtensionMethod.Create(AOwner: TComponent; ATarget: TPHPClassMethod;
-  const ADeclared: TClassPropertyArray);
+  const ADeclared: TClassPropertyArray; ANativeObject: Boolean);
 begin
   inherited Create(AOwner);
   FTarget := ATarget;
   FDeclared := ADeclared;
+  FNativeObject := ANativeObject;
 end;
 
 function TExtensionMethod.Invoke(const Target: IPhpObject;
@@ -44,7 +46,7 @@ var
   Returned: Variant;
   Params: TFunctionParams;
 begin
-  Instance := TPHPClassInstance.Create(Target, FDeclared);
+  Instance := TPHPClassInstance.Create(Target, FDeclared, FNativeObject);
   try
     Params := CreateCallParams(FTarget.Parameters, Args);
     try
