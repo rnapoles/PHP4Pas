@@ -165,6 +165,8 @@ begin
         Result := Result + '''';
       end;
   else
+    if Value.Kind <> pvArray then
+      raise EPhpExtension.Create('This value cannot be a default');
     if (Value.Ref <> nil) and (ArrayOf(Value).Count > 0) then
       raise EPhpExtension.Create('Only an empty array can be a default');
     Result := '[]';

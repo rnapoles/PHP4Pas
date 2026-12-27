@@ -8,6 +8,7 @@
 | `TClassProperty`, `TClassProperties` | `Components.ClassProperty`, `ClassProperties` |
 | `TPHPClassMethod`, `TPHPClassMethods` | `Components.PHPClassMethod`, `PHPClassMethods` |
 | `TPHPClassInstance` | `Components.PHPClassInstance` |
+| `TPHPClass.ProduceInstance` | `Components.PHPClass`, `Core.ObjectFactory`, `Zend.ObjectFactory` |
 | class registration | `Core.ClassDefinition`, `ClassRegistry`, `ClassValidator` |
 
 ## Differences to adapt when migrating
@@ -34,10 +35,26 @@
 * INI names start with `<ModuleName>.`.
 * Static properties are reachable from static methods only.
 
+## ProduceInstance
+The legacy procedure filled a `pzval`. It now returns a `TPHPClassInstance`:
+
+    Item := TicketClass.ProduceInstance;
+    try
+      Item['title'] := 'Printer is down';
+      ReturnValue := Item.ToVariant;
+    finally
+      Item.Free;
+    end;
+
+It works inside `OnExecute` of an extension and does not call `__construct`.
+Neither the instance nor a `Variant` holding the object may be kept after the
+call. A function with `StrictTypes` cannot return it, because there is no object
+return type. `TPHPLibrary` in an embedding host does not support it.
+See `samples/phpclass/support-tickets`.
+
 ## Not ported
 `TPHPApplication` and its module pooling, `OnActivation`, `OnDeactivation`,
-`ModuleType`, the `About` property, `ProduceInstance` (creating an object from
-Pascal) and `.dfm` design-time modules as the extension entry point.
+`ModuleType`, the `About` property and `.dfm` design-time modules as the extension entry point.
 The samples create the components in code.
 
 ## Native objects

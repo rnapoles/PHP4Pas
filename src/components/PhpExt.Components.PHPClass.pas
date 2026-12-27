@@ -7,10 +7,10 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Core.Members,
+  PhpExt.Core.Members, PhpExt.Core.ClassDefinition,
   PhpExt.Components.ClassProperties, PhpExt.Components.PHPClassMethods,
   PhpExt.Components.Constants,
-  PhpExt.Components.PHPExtension;
+  PhpExt.Components.PHPExtension, PhpExt.Components.PHPClassInstance;
 
 type
   TPHPClass = class(TComponent)
@@ -24,6 +24,7 @@ type
     FImplements: TStrings;
     FConstants: TPHPConstants;
     FNativeObject: Boolean;
+    FDefinition: TClassDefinition;
     procedure SetImplements(Value: TStrings);
     procedure SetConstants(Value: TPHPConstants);
     procedure SetProperties(Value: TClassProperties);
@@ -34,6 +35,12 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// Called by ClassBuilder. The definition must outlive the component's use.
+    procedure BindDefinition(ADefinition: TClassDefinition);
+    /// A new PHP object of this class, for use inside an OnExecute event.
+    /// Property defaults apply and __construct is not called. Free the result;
+    /// the PHP object survives when ToVariant was handed to PHP.
+    function ProduceInstance: TPHPClassInstance;
   published
     property PHPClassName: string read FPHPClassName write FPHPClassName;
     property Properties: TClassProperties read FProperties write SetProperties;
@@ -55,6 +62,23 @@ type
   end;
 
 implementation
+
+uses
+  PhpExt.Core.ObjectFactory, PhpExt.Core.ExtensionError,
+  PhpExt.Components.DeclaredProperties;
+
+procedure TPHPClass.BindDefinition(ADefinition: TClassDefinition);
+begin
+  FDefinition := ADefinition;
+end;
+
+function TPHPClass.ProduceInstance: TPHPClassInstance;
+begin
+  if FDefinition = nil then
+    raise EPhpExtension.CreateFmt('Class %s is not part of a module', [FPHPClassName]);
+  Result := TPHPClassInstance.CreateProduced(NewPhpObject(FDefinition),
+    DeclaredProperties(FExtension, Self, False), FNativeObject);
+end;
 
 constructor TPHPClass.Create(AOwner: TComponent);
 begin

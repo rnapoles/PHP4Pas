@@ -31,6 +31,7 @@ type
       once PHP has started, which for a host is after this record is loaded }
     InternStringVariable: Pointer;
     StdHandlers: Pointer;
+    InitObject: function(Target: PZval; ClassEntry: Pointer): Integer; cdecl;
     RegisterClass: function(Template, Parent: Pointer): Pointer; cdecl;
     RegisterInterface: function(Template: Pointer): Pointer; cdecl;
     { variadic in C; always called with exactly one interface }
@@ -151,6 +152,7 @@ begin
     Exit(False);
   Api.InternStringVariable := Variable;
   Api.StdHandlers := ResolveSymbol('std_object_handlers', 0);
+  @Api.InitObject := ResolveSymbol('object_init_ex', 16);
   @Api.RegisterClass := ResolveSymbol('zend_register_internal_class_ex', 16);
   @Api.RegisterInterface := ResolveSymbol('zend_register_internal_interface', 8);
   @Api.ImplementInterface := ResolveSymbol('zend_class_implements', 24);
@@ -180,6 +182,7 @@ begin
   @Api.UpdateString := ResolveSymbol('zend_update_property_stringl', 48);
   @Api.ReadProperty := ResolveSymbol('zend_read_property', 48);
   Result := (Api.StdHandlers <> nil) and
+    Assigned(Api.InitObject) and
     Assigned(Api.RegisterClass) and
     Assigned(Api.RegisterInterface) and
     Assigned(Api.ImplementInterface) and

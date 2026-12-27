@@ -1,5 +1,10 @@
 # Changes
 
+## ProduceInstance
+* `TPHPClass.ProduceInstance` and `TPHPClassInstance.ToVariant` create PHP
+  objects from Pascal. New value kind `pvObject`.
+* Sample `samples/phpclass/support-tickets`.
+
 ## Native objects and arrays/callables in components
 * `TPHPClass.NativeObject`; `TPHPClassInstance.AttachNative`, `Native`,
   `HasNative`, `ReleaseNative`.

@@ -21,7 +21,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF},
-  PhpExt.Core.Arrays, PhpExt.Core.ExtensionError;
+  PhpExt.Core.Arrays, PhpExt.Core.ExtensionError, PhpExt.Core.PhpObjectRef;
 
 const
   MaxDepth = 32;
@@ -91,7 +91,10 @@ end;
 function ConvertReference(const Value: Variant): TPhpValue;
 var
   Items: IPhpArray;
+  Target: IPhpObjectRef;
 begin
+  if Supports(IUnknown(Value), IPhpObjectRef, Target) then
+    Exit(ObjectValue(Target));
   if not Supports(IUnknown(Value), IPhpArray, Items) then
     raise EPhpExtension.Create('This object cannot be returned to PHP');
   Result := ArrayValue(Items);
