@@ -20,6 +20,7 @@ type
   public
     /// The definitions must outlive the table.
     /// Abstract entries (see Flags) get no handler.
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { FPC 3.2 misreads const open arrays }
     constructor Create(const Signatures: array of TPhpSignature;
       const Flags: array of Cardinal; Handler: TZifHandler);
     function First: PZendFunctionEntry;
@@ -49,6 +50,7 @@ begin
   for I := 0 to High(Signatures) do
     Build(I, Signatures[I], Handler, Flags[I]);
 end;
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
 
 procedure TFunctionTable.Build(Index: Integer; Signature: TPhpSignature;
   Handler: TZifHandler; Flags: Cardinal);
@@ -59,7 +61,9 @@ begin
   SetLength(FArgInfos[Index], Signature.Count + 1);
   FillChar(FArgInfos[Index][0], Length(FArgInfos[Index]) * SizeOf(TZendArgInfo), 0);
   { entry 0: number of required arguments and the return type }
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { pointer arithmetic is intended here }
   FArgInfos[Index][0].Name := Pointer(NativeUInt(Signature.Required));
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
   FArgInfos[Index][0].TypeMask := TypeMask(Signature.Returns, Signature.ReturnNullable);
   for I := 0 to Signature.Count - 1 do
   begin

@@ -43,13 +43,15 @@ begin
   FName := Name;
   FVersion := Version;
   FBuildId := AnsiString('API' + IntToStr(PhpModuleApi) + PhpThreadTag + PhpBuildSystem);
+  Signatures := nil;
   SetLength(Signatures, Registry.Count);
   for I := 0 to Registry.Count - 1 do
     Signatures[I] := Registry[I].Signature;
+  Flags := nil;
   SetLength(Flags, Registry.Count); { plain functions have no flags }
   FTable := TFunctionTable.Create(Signatures, Flags, Handler);
 
-  FillChar(FEntry, SizeOf(FEntry), 0);
+  FEntry := Default(TZendModuleEntry);
   FEntry.Size := SizeOf(FEntry);
   FEntry.ZendApi := PhpModuleApi;
   FEntry.Zts := PhpZts;

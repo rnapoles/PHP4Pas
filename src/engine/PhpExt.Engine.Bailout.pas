@@ -28,9 +28,9 @@ procedure zend_bind(const Api: TZendApi; BailoutSlot: PPointer);
 
 /// Runs Body; returns False if it bailed out. The previous bailout target is
 /// restored before returning, as zend_catch and zend_end_try do in C.
-function zend_try(var Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
+function zend_try(out Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
 /// Like zend_try, but hides any outer target while Body runs and after it.
-function zend_first_try(var Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
+function zend_first_try(out Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
 /// True when the protected body bailed out.
 function zend_catch(const Frame: TZendFrame): Boolean;
 procedure zend_end_try(var Frame: TZendFrame);
@@ -40,7 +40,6 @@ procedure zend_bailout;
 implementation
 
 uses
-  PhpExt.Embed.Contracts,
   PhpExt.Embed.EmbedError;
 
 var
@@ -67,20 +66,22 @@ begin
   GSlot^ := Frame.Previous;
 end;
 
-function zend_try(var Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
+function zend_try(out Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
 var
   Target: Pointer;
 begin
   if GSlot = nil then
     raise EPhpEmbed.Create('zend_bind has not been called');
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { pointer arithmetic is intended here }
   Target := Pointer((NativeUInt(@Frame.Buffer) + 15) and not NativeUInt(15));
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
   Frame.Previous := GSlot^;
   Frame.Bailed := False;
   Protect(Frame, Target, Body, Data);
   Result := not Frame.Bailed;
 end;
 
-function zend_first_try(var Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
+function zend_first_try(out Frame: TZendFrame; Body: TZendProc; Data: Pointer): Boolean;
 var
   Outer: Pointer;
 begin

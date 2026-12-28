@@ -22,6 +22,9 @@ uses
   PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.Members,
   PhpExt.Core.ClassDefinition, PhpExt.Zend.FunctionTable;
 
+type
+  TClassBuffer = array[0..ClassBufferSize - 1] of Byte;
+
 const
   AccessFlags: array[TVisibility] of Cardinal =
     (ZendAccPublic, ZendAccProtected, ZendAccPrivate);
@@ -44,7 +47,9 @@ var
   Flags: array of Cardinal;
   I: Integer;
 begin
+  Signatures := nil;
   SetLength(Signatures, Definition.Methods.Count);
+  Flags := nil;
   SetLength(Flags, Definition.Methods.Count);
   for I := 0 to High(Signatures) do
     with Definition.Methods[I] do
@@ -67,7 +72,7 @@ var
   Kind: TZendType;
   Access: Cardinal;
 begin
-  FillChar(Value, SizeOf(Value), 0);
+  Value := Default(TZval);
   case Item.Default.Kind of
     pvBool:
       if Item.Default.Int <> 0 then
@@ -92,7 +97,7 @@ begin
   else
     Value.TypeInfo := IS_NULL;
   end;
-  FillChar(Kind, SizeOf(Kind), 0);
+  Kind := Default(TZendType);
   Kind.TypeMask := PropertyMasks[Item.Kind];
   if Item.Nullable then
     Kind.TypeMask := Kind.TypeMask or MayBeNull;
@@ -138,16 +143,17 @@ end;
 
 procedure RegisterOne(Definition: TClassDefinition);
 var
-  Buffer: array[0..ClassBufferSize - 1] of Byte;
+  Buffer: TClassBuffer;
   Contract: TClassDefinition;
   Constant_: TClassConstantDefinition;
   Item: TPropertyDefinition;
 begin
-  FillChar(Buffer, SizeOf(Buffer), 0);
+  Buffer := Default(TClassBuffer);
   PPointer(@Buffer[ClassNameOffset])^ := Intern(Definition.Name);
   PPointer(@Buffer[ClassFunctionsOffset])^ := BuildTable(Definition).First;
-  if ClassHandlersOffset > 0 then
-    PPointer(@Buffer[ClassHandlersOffset])^ := GApi.StdHandlers;
+{$IFDEF PHP830} { earlier releases assign the handlers themselves }
+  PPointer(@Buffer[ClassHandlersOffset])^ := GApi.StdHandlers;
+{$ENDIF}
 
   if Definition.Kind = ckInterface then
     Definition.Entry := GApi.RegisterInterface(@Buffer)

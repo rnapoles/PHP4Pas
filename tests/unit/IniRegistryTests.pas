@@ -7,7 +7,7 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.Types, PhpExt.Core.IniRegistry,
+  TestKit, PhpExt.Core.IniRegistry,
   PhpExt.Core.ExtensionError;
 
 procedure AddForeign;

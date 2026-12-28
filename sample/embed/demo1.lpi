@@ -42,5 +42,8 @@
         <DebugInfoType Value="dsDwarf3"/>
       </Debugging>
     </Linking>
+    <Other>
+      <CustomOptions Value="-vm4046,5024,5062,5071,6058"/>
+    </Other>
   </CompilerOptions>
 </CONFIG>

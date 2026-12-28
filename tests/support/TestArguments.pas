@@ -27,7 +27,9 @@ var
   Signature: TPhpSignature;
   I: Integer;
 begin
+  Params := nil;
   SetLength(Params, Length(Values));
+  Present := nil;
   SetLength(Present, Length(Values));
   for I := 0 to High(Values) do
   begin

@@ -18,7 +18,7 @@ implementation
 uses
   {$IFDEF PHPHOSTFUNCTIONS}
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Embed.HostExtension,
+  PhpExt.Core.Signature, PhpExt.Embed.HostExtension,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
   PhpExt.Components.FunctionProxy, PhpExt.Components.ObjectFunctions,
   PhpExt.Components.DeclaredReturn, PhpExt.Components.ParamSignature,
@@ -34,7 +34,6 @@ var
   Extension: THostExtension;
   Source: TPHPLibrary;
   Target: TPHPFunction;
-  Proxy: TFunctionProxy;
   L, F: Integer;
 begin
   Extension := THostExtension.Create('pas_library');
@@ -49,10 +48,11 @@ begin
       Target := Source.Functions[F];
       if not Assigned(Target.OnExecute) then
         raise EPhpEmbed.CreateFmt('Function %s has no OnExecute', [Target.FunctionName]);
-      Proxy := TFunctionProxy.Create(GProxies, Source, Target);
       Extension.Definition.Functions.AddEvent(UTF8Encode(Target.FunctionName),
         ParamsSignature(Target.Parameters, Target.StrictTypes),
-        DeclaredReturn(Target), Proxy.Invoke, DeclaredReturnNullable(Target));
+        DeclaredReturn(Target),
+        TFunctionProxy.Create(GProxies, Source, Target).Invoke,
+        DeclaredReturnNullable(Target));
       Extension.Definition.Functions.Find(UTF8Encode(Target.FunctionName))
         .Signature.TypeErrors := Target.StrictTypes;
     end;
@@ -61,6 +61,7 @@ end;
 {$ELSE}
 function BuildLibraryModule(Libraries: TList; WithObjects: Boolean): IPhpHostModule;
 begin
+  Result := nil;
   raise EPhpEmbed.Create('Libraries and objects need a build with one of PHP80 ... PHP86');
 end;
 {$ENDIF}

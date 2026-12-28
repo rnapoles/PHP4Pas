@@ -12,7 +12,11 @@ OUT     := build/win64-fpc
 # cmd.exe reads "/" as a switch in commands, so programs need backslashes.
 WOUT    := $(subst /,\,$(OUT))
 EXT     := $(OUT)/php_pas_sample.dll
-FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
+# Diagnostics no code change can remove: parameters fixed by events and
+# interfaces (5024), and FPC 3.2 RTL generics (4046, 5062, 5071, 6058).
+QUIET := -vm4046,5024,5062,5071,6058
+
+FLAGS   := -B -Twin64 -Px86_64 -O2 -Cr -Co -vewnh $(QUIET) -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
 .PHONY: all dirs cli samples stubs test test-all test-unit test-integration test-process test-web test-engine \
 	test-thread test-host test-script test-cli test-samples test-stubs lazarus lazarus-objects library clean

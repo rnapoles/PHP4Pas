@@ -18,7 +18,7 @@ uses
   PhpExt.Core.ExtensionError, PhpExt.Zend.Api, PhpExt.Zend.NativeApi,
   PhpExt.Zend.InfoApi, PhpExt.Zend.Module, PhpExt.Zend.Dispatch,
   PhpExt.Zend.Guard, PhpExt.Zend.Callables, PhpExt.Zend.Resources,
-  PhpExt.Zend.Config, PhpExt.Zend.Lifecycle, PhpExt.Zend.Hooks,
+  PhpExt.Zend.Lifecycle, PhpExt.Zend.Hooks,
   PhpExt.Zend.ObjectFactory;
 
 var

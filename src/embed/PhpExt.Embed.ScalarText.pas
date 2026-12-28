@@ -20,7 +20,7 @@ uses
 
 function Dot: TFormatSettings;
 begin
-  FillChar(Result, SizeOf(Result), 0);
+  Result := Default(TFormatSettings);
   Result.DecimalSeparator := '.';
 end;
 

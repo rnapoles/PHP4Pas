@@ -78,6 +78,7 @@ function TClientSocket.Receive(MaxBytes: Integer): RawByteString;
 var
   Got: Integer;
 begin
+  Result := '';
   SetLength(Result, MaxBytes);
   Got := {$IFDEF FPC}FSocket.Read(Result[1], MaxBytes)
     {$ELSE}FSocket.Receive(Result[1], MaxBytes){$ENDIF};

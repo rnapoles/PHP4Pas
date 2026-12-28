@@ -16,7 +16,7 @@ implementation
 
 uses
   PhpExt.Core.Types, PhpExt.Core.ExtensionError, PhpExt.Zend.Abi,
-  PhpExt.Zend.Marshal, PhpExt.Zend.ZvalReader;
+  PhpExt.Zend.ZvalReader;
 
 type
   TStaticProperties = class(TInterfacedObject, IPhpProperties)

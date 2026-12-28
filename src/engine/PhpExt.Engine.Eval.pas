@@ -75,6 +75,7 @@ begin
   try
     if Stream.Size > 8 * 1024 * 1024 then
       raise EPhpEmbed.Create('Script is too large');
+    Result := '';
     SetLength(Result, Integer(Stream.Size));
     if Stream.Size > 0 then
       Stream.ReadBuffer(Result[1], Length(Result));

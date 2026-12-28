@@ -1,5 +1,11 @@
 # Changes
 
+## Compiler diagnostics
+* Fixed unused units and variables, uninitialised-value hints, unreachable code
+  and a method that hid `TObject.Dispatch`.
+* The build files now hide the diagnostics that code cannot remove
+  (`-vm4046,5024,5062,5071,6058`).
+
 ## Security review
 * See `docs/SECURITY-REVIEW.md`: stale callables and object references are now
   refused, safer number conversion, `Secure` session cookies on HTTPS.

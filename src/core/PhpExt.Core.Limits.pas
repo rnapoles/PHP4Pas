@@ -28,7 +28,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.Signature,
   PhpExt.Core.ExtensionError;
 
 const

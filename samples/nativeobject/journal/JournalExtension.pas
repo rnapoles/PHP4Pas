@@ -31,7 +31,6 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils, System.Variants{$ELSE}SysUtils, Variants{$ENDIF},
-  PhpExt.Core.Signature, PhpExt.Core.ExtensionError,
   PhpExt.Components.PHPClassMethod, JournalFile;
 
 constructor TJournalModule.Create(AOwner: TComponent);

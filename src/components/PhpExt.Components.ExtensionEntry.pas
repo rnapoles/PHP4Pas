@@ -39,7 +39,7 @@ end;
 function GetExtensionModule(Factory: TPHPExtensionFactory;
   const ModuleName: PAnsiChar): PZendModuleEntry;
 begin
-  FillChar(GRejected, SizeOf(GRejected), 0);
+  GRejected := Default(TZendModuleEntry);
   GRejected.Size := SizeOf(GRejected);
   GRejected.Name := ModuleName;
   Result := @GRejected;

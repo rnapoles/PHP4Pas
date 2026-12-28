@@ -6,8 +6,7 @@ unit Sample.LineFile;
 interface
 
 uses
-  {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Core.Types;
+  {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF};
 
 const
   MaxLineBytes = 1024 * 1024;

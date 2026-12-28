@@ -21,7 +21,6 @@ uses
 {$ENDIF}
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
   {$IFNDEF FPC}System.SyncObjs{$ELSE}SyncObjs{$ENDIF},
-  PhpExt.Embed.Contracts,
   PhpExt.Embed.EmbedError;
 
 function TempDirectory: string;

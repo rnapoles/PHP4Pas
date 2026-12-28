@@ -113,7 +113,7 @@ var
   Path: UTF8String;
 begin
   Path := UTF8Encode(FileName);
-  FillChar(Call.Handle, SizeOf(Call.Handle), 0);
+  Call := Default(TLintCall);
   Call.Api := FHost.Api;
   Call.FileName := PAnsiChar(Path);
   Call.Passed := False;

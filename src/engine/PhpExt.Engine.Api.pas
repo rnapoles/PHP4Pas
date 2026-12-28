@@ -68,7 +68,6 @@ uses
 {$ELSE}
   dl,
 {$ENDIF}
-  PhpExt.Embed.Contracts,
   PhpExt.Embed.EmbedError;
 
 type
@@ -152,7 +151,7 @@ procedure LoadZendApi(const LibraryPath: string; out Api: TZendApi);
 var
   M: TLibrary;
 begin
-  FillChar(Api, SizeOf(Api), 0);
+  Api := Default(TZendApi);
   M := OpenLibrary(LibraryPath);
   @Api.Version := Need(M, 'get_zend_version', 0);
   @Api.VersionId := Find(M, 'php_version_id', 0);

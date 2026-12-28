@@ -26,17 +26,15 @@ procedure AddFunctions(Extension: TPHPExtension; Definition: TModuleDefinition);
 var
   I: Integer;
   Source: TPHPFunction;
-  Adapter: TExtensionFunction;
 begin
   for I := 0 to Extension.Functions.Count - 1 do
   begin
     Source := Extension.Functions[I];
     if not Assigned(Source.OnExecute) then
       raise EPhpExtension.CreateFmt('Function %s has no OnExecute', [Source.FunctionName]);
-    Adapter := TExtensionFunction.Create(Extension, Source);
     Definition.Functions.AddEvent(UTF8Encode(Source.FunctionName),
       ParamsSignature(Source.Parameters, Source.StrictTypes),
-      DeclaredReturn(Source), Adapter.Invoke, DeclaredReturnNullable(Source));
+      DeclaredReturn(Source), TExtensionFunction.Create(Extension, Source).Invoke, DeclaredReturnNullable(Source));
     Definition.Functions.Find(UTF8Encode(Source.FunctionName))
       .Signature.TypeErrors := Source.StrictTypes;
   end;

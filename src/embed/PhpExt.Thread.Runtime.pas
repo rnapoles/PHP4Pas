@@ -23,7 +23,7 @@ type
     procedure BuildInner;
     procedure ReleaseInner;
     procedure CheckOpen;
-    function Dispatch(const FileName: string; SyntaxOnly: Boolean;
+    function RunOnThread(const FileName: string; SyntaxOnly: Boolean;
       Context: TPhpRunContext = nil): TPhpRunResult;
   public
     /// Factory is called on Thread.
@@ -77,7 +77,7 @@ begin
     raise EPhpEmbed.Create('The PHP engine is closed');
 end;
 
-function TPhpThreadRuntime.Dispatch(const FileName: string;
+function TPhpThreadRuntime.RunOnThread(const FileName: string;
   SyntaxOnly: Boolean; Context: TPhpRunContext): TPhpRunResult;
 var
   Thread: IPhpThread;
@@ -96,12 +96,12 @@ end;
 
 function TPhpThreadRuntime.RunFile(const FileName: string): TPhpRunResult;
 begin
-  Result := Dispatch(FileName, False);
+  Result := RunOnThread(FileName, False);
 end;
 
 function TPhpThreadRuntime.CheckSyntax(const FileName: string): TPhpRunResult;
 begin
-  Result := Dispatch(FileName, True);
+  Result := RunOnThread(FileName, True);
 end;
 
 function TPhpThreadRuntime.NativeValues: Boolean;
@@ -114,7 +114,7 @@ end;
 function TPhpThreadRuntime.RunFileWith(const FileName: string;
   Context: TPhpRunContext): TPhpRunResult;
 begin
-  Result := Dispatch(FileName, False, Context);
+  Result := RunOnThread(FileName, False, Context);
 end;
 
 procedure TPhpThreadRuntime.Post(Method: TThreadMethod);

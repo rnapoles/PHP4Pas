@@ -8,7 +8,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  TestKit, PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.ExtensionError,
+  TestKit, PhpExt.Core.ExtensionError,
   PhpExt.Core.ModuleDefinition, PhpExt.Components.PHPExtension,
   PhpExt.Components.ExtensionBuilder, PhpExt.Components.PHPClass;
 

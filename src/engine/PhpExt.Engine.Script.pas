@@ -83,8 +83,7 @@ var
   Path: UTF8String;
 begin
   Path := UTF8Encode(FileName);
-  FillChar(Call.Handle, SizeOf(Call.Handle), 0);
-  FillChar(Call.ReturnValue, SizeOf(Call.ReturnValue), 0); { IS_UNDEF }
+  Call := Default(TExecuteCall); { zeroed: ReturnValue is IS_UNDEF }
   Call.Api := Host.Api;
   Call.Method := FMethod;
   Call.Context := FContext;

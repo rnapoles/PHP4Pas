@@ -550,6 +550,7 @@ begin
   try
     if Source.Size > MaxScriptBytes then
       raise EPhpEmbed.Create('Script is too large');
+    Code := '';
     SetLength(Code, Integer(Source.Size));
     if Code <> '' then
       Source.ReadBuffer(Code[1], Length(Code));

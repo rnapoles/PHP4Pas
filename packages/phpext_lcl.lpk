@@ -11,7 +11,7 @@
         <UnitOutputDirectory Value="../build/lazarus/package"/>
       </SearchPaths>
       <Other>
-        <CustomOptions Value="$Env(PHPEXT_OPTS)"/>
+        <CustomOptions Value="-vm4046,5023,5024,5062,5071,6058 $Env(PHPEXT_OPTS)"/>
       </Other>
     </CompilerOptions>
     <Files>

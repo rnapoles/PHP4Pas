@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
-  PhpExt.Embed.Contracts, PhpExt.Embed.PhpRuntime, PhpExt.Embed.HostModule, PhpExt.Core.Limits,
+  PhpExt.Embed.PhpRuntime, PhpExt.Embed.HostModule, PhpExt.Core.Limits,
   PhpExt.Components.Options, PhpExt.Components.EngineClient,
   PhpExt.Components.PhpLibrary;
 
@@ -114,7 +114,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Embed.EmbedError, PhpExt.Embed.Script, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
+  PhpExt.Embed.EmbedError, PhpExt.Engine.Script, PhpExt.Engine.Eval, PhpExt.Process.Runtime,
   PhpExt.Embed.TempFile, PhpExt.Thread.BackgroundRuntime, PhpExt.Thread.Runtime,
   PhpExt.Thread.Shared, PhpExt.Embed.Context, PhpExt.Embed.Locate,
   PhpExt.Components.Settings, PhpExt.Components.LibraryModule;

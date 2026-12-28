@@ -5,6 +5,7 @@ program run_process_tests;
 {$I ../../src/PhpExt.inc}
 {$IFDEF MSWINDOWS}{$APPTYPE CONSOLE}{$ENDIF}
 
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { units listed only for the IDE project are not hints worth showing }
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   TestKit,

@@ -9,7 +9,7 @@ implementation
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.IOUtils,{$ENDIF}
-  TestKit, PhpExt.Core.Types, Sample.LineFile,
+  TestKit, Sample.LineFile,
   PhpExt.Core.ArgumentError;
 
 procedure ReadsWhatWasWritten;

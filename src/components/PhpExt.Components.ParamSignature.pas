@@ -49,6 +49,7 @@ var
   I: Integer;
   Name: string;
 begin
+  Result := nil;
   SetLength(Result, Params.Count);
   for I := 0 to High(Result) do
   begin

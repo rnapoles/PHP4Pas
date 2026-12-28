@@ -6,7 +6,6 @@ unit PhpExt.Core.PhpObject;
 interface
 
 uses
-  PhpExt.Core.Types,
   PhpExt.Core.PhpCallable,
   PhpExt.Core.Properties;
 

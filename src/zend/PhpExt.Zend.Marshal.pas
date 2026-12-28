@@ -169,7 +169,9 @@ begin
   Count := Integer(ExecuteData.This.Extra);
   if Count > Declared then
     Count := Declared + 1;
+  Values := nil;
   SetLength(Values, Count);
+  Present := nil;
   SetLength(Present, Count);
   NewBudget(Budget);
   for I := 0 to Count - 1 do
@@ -232,14 +234,18 @@ var
   Terminator: PByte;
 begin
   { header + bytes + NUL; the length was bounded by the caller }
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { offsetof idiom }
   if not TryAddSize(NativeUInt(@PZendString(nil).Val), NativeUInt(Length(Value)) + 1, Size) then
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
     Exit;
   Str := Api.Alloc(Size);
   Str.RefCount := 1;
   Str.TypeInfo := ZendStringGcInfo;
   Str.Hash := 0;
   Str.Len := NativeUInt(Length(Value));
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { pointer arithmetic is intended here }
   Terminator := PByte(Str) + NativeUInt(@PZendString(nil).Val);
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
   if Length(Value) > 0 then
     Move(Pointer(Value)^, Terminator^, Length(Value));
   Inc(Terminator, Length(Value));
@@ -259,7 +265,7 @@ begin
   for I := 0 to Source.Count - 1 do
   begin
     Key := Source.Key(I);
-    FillChar(Item, SizeOf(Item), 0);
+    Item := Default(TZval);
     WriteValue(Api, @Item, Source.Value(I));
     { the table takes over the reference held by Item }
     if Key.IsString then
@@ -329,7 +335,7 @@ begin
     if (Slot.TypeInfo and ZvalTypeMask) <> IS_REFERENCE then
       Continue;
     Ref := Slot.Value.Ptr;
-    FillChar(Fresh, SizeOf(Fresh), 0);
+    Fresh := Default(TZval);
     WriteValue(Api, @Fresh, Value);
     if Ref.Sources <> nil then
       Api.AssignTypedRef(Ref, @Fresh) { enforces the property type }

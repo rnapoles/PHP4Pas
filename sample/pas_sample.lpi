@@ -21,6 +21,6 @@
       <RelocatableUnit Value="True"/>
       <Checks><RangeChecks Value="True"/><OverflowChecks Value="True"/></Checks>
     </CodeGeneration>
-    <Other><CustomOptions Value="-dPHP83"/></Other>
+    <Other><CustomOptions Value="-vm4046,5024,5062,5071,6058 -dPHP83"/></Other>
   </CompilerOptions>
 </CONFIG>

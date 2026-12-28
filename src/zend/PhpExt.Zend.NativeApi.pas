@@ -71,7 +71,7 @@ end;
 
 function LoadZendNativeApi(out Api: TZendNativeApi): Boolean;
 begin
-  FillChar(Api, SizeOf(Api), 0);
+  Api := Default(TZendNativeApi);
   @Api.IsCallable := Resolve('zend_is_callable_ex', 48);
   @Api.CallUser := Resolve('_call_user_function_impl', 48);
   @Api.RegisterDestructors := Resolve('zend_register_list_destructors_ex', 32);

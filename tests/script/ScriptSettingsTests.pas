@@ -15,8 +15,7 @@ uses
   TestKit, ScriptHandlers, TestTarget, PhpExt.Core.Types, PhpExt.Components.ObjectMethods, PhpExt.Core.Signature, PhpExt.Components.Engine, PhpExt.Components.Script,
   PhpExt.Components.PhpLibrary, PhpExt.Components.PhpFunction,
   PhpExt.Components.FunctionParam, PhpExt.Components.Options,
-  PhpExt.Components.Variables, PhpExt.Components.Constants,
-  PhpExt.Components.ScriptErrors;
+  PhpExt.Components.Variables, PhpExt.Components.ScriptErrors;
 
 var
   Handlers: THandlers;

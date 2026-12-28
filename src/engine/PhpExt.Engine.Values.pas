@@ -26,7 +26,7 @@ uses
 { request memory: the engine releases it when the request ends }
 function NewZval(const Api: TZendApi; const Value: TPhpValue): TZval;
 begin
-  FillChar(Result, SizeOf(Result), 0);
+  Result := Default(TZval);
   WriteValue(Api.Zend, @Result, Value);
 end;
 

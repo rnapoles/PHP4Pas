@@ -19,10 +19,12 @@ uses
   {$IFNDEF FPC}Vcl.ValEdit{$ELSE}ValEdit{$ENDIF},
   PhpExt.Embed.Errors,
   PhpExt.Components.Script,
+  {$IFDEF DEMOOBJECTS}
+  PhpExt.Core.Signature,
   PhpExt.Components.PhpLibrary,
   PhpExt.Components.PhpFunction,
-  PhpExt.Components.FunctionParams,
-  PhpExt.Core.Signature
+  {$ENDIF}
+  PhpExt.Components.FunctionParams
   ;
 
 type
@@ -88,8 +90,10 @@ const
 constructor TDemoForm.CreateDemo(const LibraryPath: string);
 var
   Engine: TPhpEngine;
+{$IFDEF DEMOOBJECTS}
   Lib: TPHPLibrary;
   Func: TPHPFunction;
+{$ENDIF}
 
   function AddMemo(AAlign: TAlign): TMemo;
   begin

@@ -4,6 +4,7 @@ library pas_journal;
 
 {$I ../../../src/PhpExt.inc}
 
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { units listed only for the IDE project are not hints worth showing }
 uses
   {$IFDEF UNIX}{$IFDEF PHPZTS}cthreads,{$ENDIF}{$ENDIF}
   PhpExt.Zend.Abi,

@@ -20,9 +20,12 @@ function Run(const Code: RawByteString): TPhpRunResult;
 implementation
 
 uses
-  PhpExt.Core.Types, PhpExt.Core.Signature, PhpExt.Core.ClassDefinition,
+  PhpExt.Core.Signature, PhpExt.Core.ClassDefinition,
   PhpExt.Embed.Script, PhpExt.Embed.HostExtension, PhpExt.Engine.Script,
   CallableKeeper;
+
+var
+  GKeeper: TCallableKeeper;
 
 procedure Reentry;
 begin
@@ -32,13 +35,12 @@ end;
 procedure Declare(Extension: THostExtension);
 var
   Window: TClassDefinition;
-  Keeper: TCallableKeeper;
 begin
-  Keeper := TCallableKeeper.Create; { lives as long as the engine }
+  GKeeper := TCallableKeeper.Create; { freed with the unit }
   with Extension.Definition.Functions do
   begin
-    AddEvent('app_keep', [Param('callback', ptCallable)], ptVoid, Keeper.Keep);
-    AddEvent('app_call_kept', [], ptMixed, Keeper.CallKept);
+    AddEvent('app_keep', [Param('callback', ptCallable)], ptVoid, GKeeper.Keep);
+    AddEvent('app_call_kept', [], ptMixed, GKeeper.CallKept);
     AddEvent('app_title', [], ptString, Application.GetTitle);
     AddEvent('app_set_title', [Param('title', ptString)], ptVoid, Application.SetTitle);
     AddEvent('app_fail', [], ptVoid, Application.Fail);
@@ -65,5 +67,8 @@ function Run(const Code: RawByteString): TPhpRunResult;
 begin
   Result := RunScript(Runtime, Code, nil);
 end;
+
+finalization
+  GKeeper.Free;
 
 end.

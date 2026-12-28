@@ -19,6 +19,7 @@ var
   I: Integer;
 begin
   Source := Args.AsString(0);
+  Target := '';
   SetLength(Target, Length(Source));
   for I := 1 to Length(Source) do
     Target[I] := Source[Length(Source) - I + 1];

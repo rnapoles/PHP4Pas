@@ -85,8 +85,12 @@ begin
   Slot := BailoutSlot;
   Frame.Previous := Slot^;
   Frame.Bailed := False;
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { pointer alignment is intended }
   Protect(Frame, Slot,
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { pointer arithmetic is intended here }
     Pointer((NativeUInt(@Frame.Buffer) + 15) and not NativeUInt(15)), Body, Data);
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
   Result := not Frame.Bailed;
   if not Result then
     GPending := True;

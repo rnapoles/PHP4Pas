@@ -147,7 +147,7 @@ begin
       begin
         if IsNan(Value.Float) or IsInfinite(Value.Float) then
           raise EPhpExtension.Create('A float default must be finite');
-        FillChar(Format, SizeOf(Format), 0);
+        Format := Default(TFormatSettings);
         Format.DecimalSeparator := '.';
         Result := RawByteString(AnsiString(FloatToStrF(Value.Float, ffExponent, 17, 1, Format)));
       end;

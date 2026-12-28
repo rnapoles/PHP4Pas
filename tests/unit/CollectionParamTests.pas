@@ -14,6 +14,7 @@ uses
   PhpExt.Core.ExtensionError, PhpExt.Components.FunctionParams,
   PhpExt.Components.FunctionParam, PhpExt.Components.ArgumentBinder;
 
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { FPC 3.2 misreads const open arrays }
 type
   TSum = class(TInterfacedObject, IPhpCallable)
     function Call(const Args: array of TPhpValue): TPhpValue;
@@ -23,6 +24,7 @@ function TSum.Call(const Args: array of TPhpValue): TPhpValue;
 begin
   Result := TPhpValue.FromInt(Args[0].Int + Args[1].Int);
 end;
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
 
 function Bound(Kind: TPhpType; const Argument: TPhpValue): TFunctionParams;
 var

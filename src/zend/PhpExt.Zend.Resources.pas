@@ -18,7 +18,6 @@ function NativeKind: Integer;
 implementation
 
 uses
-  PhpExt.Core.Types,
   PhpExt.Core.ExtensionError;
 
 var

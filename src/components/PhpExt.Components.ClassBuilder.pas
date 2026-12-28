@@ -33,22 +33,18 @@ end;
 
 procedure AddStatic(Extension: TPHPExtension; Owner: TPHPClass;
   Source: TPHPClassMethod; Target: TClassDefinition);
-var
-  Adapter: TExtensionStaticMethod;
 begin
   RequireHandler(Assigned(Source.OnExecuteStatic), Owner, Source);
-  Adapter := TExtensionStaticMethod.Create(Extension, Source,
-    DeclaredProperties(Extension, Owner, True));
   Target.AddStaticEventMethod(UTF8Encode(Source.Name),
     ParamsSignature(Source.Parameters, Source.StrictTypes),
-    DeclaredReturn(Source), Adapter.Invoke, DeclaredReturnNullable(Source));
+    DeclaredReturn(Source), TExtensionStaticMethod.Create(Extension, Source,
+    DeclaredProperties(Extension, Owner, True)).Invoke, DeclaredReturnNullable(Source));
   Target.FindMethod(UTF8Encode(Source.Name)).Signature.TypeErrors := Source.StrictTypes;
 end;
 
 procedure AddInstance(Extension: TPHPExtension; Owner: TPHPClass;
   Source: TPHPClassMethod; Target: TClassDefinition);
 var
-  Adapter: TExtensionMethod;
   Returns: TPhpType;
   Nullable: Boolean;
 begin
@@ -60,11 +56,10 @@ begin
     Returns := DeclaredReturn(Source);
     Nullable := DeclaredReturnNullable(Source);
   end;
-  Adapter := TExtensionMethod.Create(Extension, Source,
-    DeclaredProperties(Extension, Owner, False), Owner.NativeObject);
   Target.AddEventMethod(UTF8Encode(Source.Name),
     ParamsSignature(Source.Parameters, Source.StrictTypes), Returns,
-    Adapter.Invoke, Nullable);
+    TExtensionMethod.Create(Extension, Source,
+    DeclaredProperties(Extension, Owner, False), Owner.NativeObject).Invoke, Nullable);
   Target.FindMethod(UTF8Encode(Source.Name)).Signature.TypeErrors := Source.StrictTypes;
 end;
 

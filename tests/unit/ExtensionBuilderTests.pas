@@ -10,7 +10,7 @@ uses
   {$IFNDEF FPC}System.Classes, System.Variants{$ELSE}Classes, Variants{$ENDIF},
   TestKit, TestArguments, PhpExt.Core.Types, PhpExt.Core.ExtensionError,
   PhpExt.Core.ModuleDefinition, PhpExt.Components.PHPExtension,
-  PhpExt.Components.PHPClass, PhpExt.Components.FunctionParams,
+  PhpExt.Components.FunctionParams,
   PhpExt.Components.PhpFunction, PhpExt.Components.ExtensionBuilder;
 
 type

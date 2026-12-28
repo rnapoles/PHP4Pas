@@ -25,12 +25,12 @@ uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
   {$IFNDEF FPC}System.Classes{$ELSE}Classes{$ENDIF},
 {$IFDEF FPC}
-  Process,
+  Process;
 {$ELSE}
   Winapi.Windows,
+  PhpExt.Embed.EmbedError,
+  PhpExt.Embed.Contracts;
 {$ENDIF}
-  PhpExt.Embed.Contracts,
-  PhpExt.Embed.EmbedError;
 
 function QuoteWindowsArgument(const Value: string): string;
 var
@@ -70,6 +70,7 @@ end;
 
 function Contents(Source: TMemoryStream): RawByteString;
 begin
+  Result := '';
   SetLength(Result, Integer(Source.Size));
   if Source.Size > 0 then
     Move(Source.Memory^, Result[1], Integer(Source.Size));
@@ -170,7 +171,7 @@ begin
     CommandLine := CommandLine + ' ' + QuoteWindowsArgument(Args[I]);
   UniqueString(CommandLine); { CreateProcessW may modify the buffer }
 
-  FillChar(Security, SizeOf(Security), 0);
+  Security := Default(TSecurityAttributes);
   Security.nLength := SizeOf(Security);
   Security.bInheritHandle := True;
   Win32Check(CreatePipe(ReadEnd, WriteEnd, @Security, 0));
@@ -180,7 +181,7 @@ begin
     Win32Check(SetHandleInformation(ReadEnd, HANDLE_FLAG_INHERIT, 0));
     NullInput := CreateFile('NUL', GENERIC_READ, FILE_SHARE_READ, @Security,
       OPEN_EXISTING, 0, 0);
-    FillChar(Startup, SizeOf(Startup), 0);
+    Startup := Default(TStartupInfo);
     Startup.cb := SizeOf(Startup);
     Startup.dwFlags := STARTF_USESTDHANDLES;
     Startup.hStdInput := NullInput;

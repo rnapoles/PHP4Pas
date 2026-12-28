@@ -14,7 +14,7 @@ procedure BuildInterface(Source: TPHPInterface; Definition: TModuleDefinition);
 implementation
 
 uses
-  PhpExt.Core.Signature, PhpExt.Core.ClassDefinition,
+  PhpExt.Core.ClassDefinition,
   PhpExt.Components.DeclaredReturn, PhpExt.Components.ParamSignature;
 
 procedure BuildInterface(Source: TPHPInterface; Definition: TModuleDefinition);

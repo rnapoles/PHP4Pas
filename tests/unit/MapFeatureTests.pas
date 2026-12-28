@@ -10,6 +10,7 @@ uses
   TestKit, TestArguments, PhpExt.Core.Types, Sample.Map,
   PhpExt.Core.PhpCallable, PhpExt.Core.PhpArray;
 
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { FPC 3.2 misreads const open arrays }
 type
   TDouble = class(TInterfacedObject, IPhpCallable)
     function Call(const Values: array of TPhpValue): TPhpValue;
@@ -19,6 +20,7 @@ function TDouble.Call(const Values: array of TPhpValue): TPhpValue;
 begin
   Result := TPhpValue.FromInt(Values[0].Int * 2);
 end;
+{$IFDEF FPC}{$HINTS ON}{$ENDIF}
 
 procedure MapsItems;
 var R: TPhpValue;

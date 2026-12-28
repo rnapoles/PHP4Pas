@@ -86,6 +86,7 @@ var
 begin
   if FCallable = nil then
     raise EPhpExtension.CreateFmt('Parameter %s holds no callable', [FName]);
+  Values := nil;
   SetLength(Values, Length(Args));
   for I := 0 to High(Args) do
     Values[I] := FromVariant(Args[I]);

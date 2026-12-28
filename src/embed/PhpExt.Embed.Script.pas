@@ -121,6 +121,7 @@ begin
     Size := Stream.Size;
     if Size > MaxReportBytes then
       Size := MaxReportBytes;
+    Result := '';
     SetLength(Result, Integer(Size));
     if Size > 0 then
       Stream.ReadBuffer(Result[1], Integer(Size));

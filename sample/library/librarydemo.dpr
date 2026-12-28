@@ -8,6 +8,7 @@ program librarydemo;
 
 {$I ../../src/PhpExt.inc}
 
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { units listed only for the IDE project are not hints worth showing }
 uses
   {$IFDEF FPC}{$IFDEF UNIX}cthreads,{$ENDIF}{$ENDIF}
   {$IFNDEF FPC}System.Classes, System.SysUtils,{$ELSE}Classes, SysUtils,{$ENDIF}

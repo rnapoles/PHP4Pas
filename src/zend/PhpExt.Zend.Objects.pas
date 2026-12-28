@@ -14,8 +14,7 @@ implementation
 
 uses
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.ZvalReader, PhpExt.Zend.Marshal,
-  PhpExt.Zend.Resources, PhpExt.Zend.Callables,
+  PhpExt.Core.Types, PhpExt.Zend.Abi, PhpExt.Zend.ZvalReader, PhpExt.Zend.Resources, PhpExt.Zend.Callables,
   PhpExt.Core.ExtensionError, PhpExt.Core.ArgumentError, PhpExt.Core.PhpCallable, PhpExt.Core.Properties, PhpExt.Zend.Guard;
 
 type
@@ -25,7 +24,7 @@ type
     FScope, FObj: Pointer;
     FRequest: NativeUInt;
     FPins: array of PZendResource;
-    function Fetch(const Name: RawByteString; var Buffer: TZval): PZval;
+    function Fetch(const Name: RawByteString; out Buffer: TZval): PZval;
     procedure Write(const Name: RawByteString; Value: PZval);
     function Resource: PZendResource;
     function Obj: Pointer;
@@ -58,9 +57,9 @@ begin
   Result := FObj;
 end;
 
-function TPhpObject.Fetch(const Name: RawByteString; var Buffer: TZval): PZval;
+function TPhpObject.Fetch(const Name: RawByteString; out Buffer: TZval): PZval;
 begin
-  FillChar(Buffer, SizeOf(Buffer), 0);
+  Buffer := Default(TZval);
   Result := FApi.ReadProperty(FScope, Obj, PAnsiChar(Name), Length(Name), True, @Buffer);
   if (Result.TypeInfo and ZvalTypeMask) = IS_REFERENCE then
     Result := @PZendReference(Result.Value.Ptr).Val;
@@ -98,7 +97,7 @@ begin
     raise EPhpExtension.Create('Cannot attach a native object');
   end;
   Created := NativeApi.RegisterResource(Instance, NativeKind);
-  FillChar(Value, SizeOf(Value), 0);
+  Value := Default(TZval);
   Value.Value.Ptr := Created;
   Value.TypeInfo := ZvalResourceRefcounted;
   Write(NativeProperty, @Value);
@@ -129,7 +128,7 @@ procedure TPhpObject.ReleaseNative;
 var
   Value: TZval;
 begin
-  FillChar(Value, SizeOf(Value), 0);
+  Value := Default(TZval);
   Value.TypeInfo := IS_NULL;
   Write(NativeProperty, @Value);
 end;

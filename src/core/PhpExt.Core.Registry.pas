@@ -7,7 +7,7 @@ interface
 
 uses
   {$IFNDEF FPC}System.Generics.Collections{$ELSE}Generics.Collections{$ENDIF},
-  PhpExt.Core.Types, PhpExt.Core.Signature,
+  PhpExt.Core.Signature,
   PhpExt.Core.Callbacks, PhpExt.Core.FunctionDefinition;
 
 type

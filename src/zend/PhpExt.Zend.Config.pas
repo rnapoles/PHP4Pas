@@ -7,7 +7,7 @@ interface
 
 uses
   PhpExt.Core.Constants, PhpExt.Core.IniRegistry, PhpExt.Core.Settings,
-  PhpExt.Zend.Abi, PhpExt.Zend.Api;
+  PhpExt.Zend.Api;
 
 type
   { layout of zend_ini_entry_def, equal for PHP 8.0 - 8.6 }
@@ -32,7 +32,7 @@ function CreateSettingsReader(const Api: TZendConfigApi): ISettingsReader;
 implementation
 
 uses
-  PhpExt.Core.Types, PhpExt.Zend.Marshal;
+  PhpExt.Core.Types;
 
 const
   ConstPersistent = 1;
@@ -51,6 +51,7 @@ function BuildIniTable(Registry: TIniRegistry): TZendIniTable;
 var
   I: Integer;
 begin
+  Result := nil;
   SetLength(Result, Registry.Count + 1);
   FillChar(Result[0], Length(Result) * SizeOf(TZendIniEntryDef), 0);
   for I := 0 to Registry.Count - 1 do

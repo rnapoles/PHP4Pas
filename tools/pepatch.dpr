@@ -19,16 +19,20 @@ var
   HeaderStart, Signature: Cardinal;
 begin
   Stream.Position := 0;
+  Magic := 0;
   Stream.ReadBuffer(Magic, SizeOf(Magic));
   if Magic <> $5A4D then
     raise Exception.Create('Not an executable image');
   Stream.Position := $3C;
+  HeaderStart := 0;
   Stream.ReadBuffer(HeaderStart, SizeOf(HeaderStart));
   if Int64(HeaderStart) + 28 > Stream.Size then
     raise Exception.Create('Truncated image');
   Stream.Position := HeaderStart;
+  Signature := 0;
   Stream.ReadBuffer(Signature, SizeOf(Signature));
   Stream.Position := Int64(HeaderStart) + 24; { signature + COFF header }
+  OptionalMagic := 0;
   Stream.ReadBuffer(OptionalMagic, SizeOf(OptionalMagic));
   if (Signature <> $00004550) or ((OptionalMagic <> $10B) and (OptionalMagic <> $20B)) then
     raise Exception.Create('Not a PE image');
@@ -43,6 +47,7 @@ begin
   Stream := TFileStream.Create(Reference, fmOpenRead or fmShareDenyWrite);
   try
     Stream.Position := LinkerVersionOffset(Stream);
+    Version := 0;
     Stream.ReadBuffer(Version, SizeOf(Version));
   finally
     Stream.Free;

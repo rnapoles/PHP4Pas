@@ -2,6 +2,7 @@ library pas_sample;
 
 {$I ../src/PhpExt.inc}
 
+{$IFDEF FPC}{$HINTS OFF}{$ENDIF} { units listed only for the IDE project are not hints worth showing }
 uses
   {$IFDEF UNIX}{$IFDEF PHPZTS}cthreads,{$ENDIF}{$ENDIF}
   {$IFNDEF FPC}System.SysUtils{$ELSE}SysUtils{$ENDIF},

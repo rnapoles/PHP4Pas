@@ -108,7 +108,7 @@ begin
   for I := 0 to High(Args) do
     ValidateValue(Args[I]);
 
-  FillChar(Frame, SizeOf(Frame), 0);
+  Frame := Default(TCallFrame);
   Frame.Func := @FValue;
   Frame.Count := Length(Args);
   for I := 0 to High(Args) do

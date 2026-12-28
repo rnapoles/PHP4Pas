@@ -70,6 +70,7 @@ var
   I: Integer;
 begin
   List := Args.AsArray(2);
+  Values := nil;
   SetLength(Values, List.Count);
   for I := 0 to High(Values) do
     Values[I] := List.Value(I);

@@ -38,6 +38,7 @@ end;
 
 function TTestApplication.Fail(const Args: IArgumentList): TPhpValue;
 begin
+  Result := TPhpValue.Null;
   raise EPhpExtension.Create('application says no');
 end;
 

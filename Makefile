@@ -11,7 +11,11 @@ ZTS_DEF    := $(shell $(PHP) -r 'echo PHP_ZTS ? "-dPHPZTS" : "";')
 OUT   := build/linux
 EXT   := $(OUT)/pas_sample.so
 PHP_LIB ?= $(firstword $(wildcard /usr/lib/libphp.so /usr/local/lib/libphp.so))
-FLAGS := -B -Cg -O2 -Cr -Co -vewn -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
+# Diagnostics no code change can remove: parameters fixed by events and
+# interfaces (5024), and FPC 3.2 RTL generics (4046, 5062, 5071, 6058).
+QUIET := -vm4046,5024,5062,5071,6058
+
+FLAGS := -B -Cg -O2 -Cr -Co -vewnh $(QUIET) -d$(PHP_DEF) $(ZTS_DEF) -Fusrc/core -Fusrc/zend -Fusrc/embed -Fusrc/components -Fusrc/engine -Fusrc/web -Fisrc
 
 .PHONY: all stubs test-stubs samples test-samples test test-all test-process test-unit test-integration test-engine test-thread test-host test-web test-script web cli library test-cli lazarus lazarus-objects clean
 

@@ -7,14 +7,12 @@ interface
 implementation
 
 uses
-  TestKit, PhpExt.Core.ExtensionError, PhpExt.Core.Types, PhpExt.Core.Signature,
-  PhpExt.Core.Members, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject,
-  PhpExt.Core.ClassDefinition, PhpExt.Core.ClassRegistry, PhpExt.Core.ClassValidator;
+  TestKit, PhpExt.Core.ExtensionError, PhpExt.Core.Types, PhpExt.Core.ClassDefinition, PhpExt.Core.ClassRegistry;
 
 procedure Twice;
 var
   R: TClassRegistry;
-  A, B: TClassDefinition;
+  A: TClassDefinition;
 begin
   R := TClassRegistry.Create;
   try

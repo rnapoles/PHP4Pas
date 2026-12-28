@@ -8,7 +8,7 @@ implementation
 
 uses
   TestKit, PhpExt.Core.ExtensionError, PhpExt.Core.Types, PhpExt.Core.Signature,
-  PhpExt.Core.Members, PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject,
+  PhpExt.Core.ArgumentList, PhpExt.Core.PhpObject,
   PhpExt.Core.ClassDefinition, PhpExt.Core.ClassRegistry, PhpExt.Core.ClassValidator;
 
 function Dummy(const Self: IPhpObject; const Args: IArgumentList): TPhpValue;

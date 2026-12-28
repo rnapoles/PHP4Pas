@@ -12,7 +12,7 @@ uses
 procedure WritesInteger;
 var Api: TZendApi; Z: TZval;
 begin
-  FillChar(Api, SizeOf(Api), 0);
+  Api := Default(TZendApi);
   WriteValue(Api, @Z, TPhpValue.FromInt(42));
   CheckEquals(IS_LONG, Z.TypeInfo);
   CheckEquals(42, Z.Value.Lval);
@@ -21,7 +21,7 @@ end;
 procedure WritesBoolean;
 var Api: TZendApi; Z: TZval;
 begin
-  FillChar(Api, SizeOf(Api), 0);
+  Api := Default(TZendApi);
   WriteValue(Api, @Z, TPhpValue.FromBool(True));
   CheckEquals(IS_TRUE, Z.TypeInfo);
 end;
